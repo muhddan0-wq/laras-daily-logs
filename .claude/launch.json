@@ -1,1 +1,1 @@
-{"version":"0.0.1","configurations":[{"name":"app","runtimeExecutable":"python","runtimeArgs":["-m","http.server","8792","--bind","127.0.0.1","--directory","."],"port":8792}]}
+{"version":"0.0.1","configurations":[{"name":"app","runtimeExecutable":"node","runtimeArgs":["tools/serve.mjs"],"port":8792}]}
