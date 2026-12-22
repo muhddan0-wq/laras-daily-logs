@@ -3,9 +3,11 @@ import { Squish, squeezable, FEELS, MARGIN } from './squish.js';
 import { drawButton, SHAPES, COLOURS } from './buttons.js';
 import { chibi, cleanUs, POSES, SKINS, HAIRCOLOURS, TOPCOLOURS, CHOICES, LIPNAMES } from './chibi.js';
 import { burst, flakes, isCalm } from './fx.js';
+import { tune, refresh, hush, music, openedFromSpotify, FORMS } from './music.js';
+import { cutSticker, squishyMaker } from './maker.js';
 
 const $ = s => document.querySelector(s);
-const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+export const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const icon = id => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + id); s.setAttribute('aria-hidden', 'true'); s.append(u); return s; };
 const tool = (id, name, fn) => { const k = el('span', { className: 'knob' }, icon('i-' + id)), b = el('button', { onclick: fn }, k, name); b.dataset.t = id; sewn(b, k); return b; };
 
@@ -39,13 +41,13 @@ let S, page = null, board = null;
 const cleanSettings = s => ({
   name: String(s?.name || FRESH.name).slice(0, 40), cover: COVERS[s?.cover] ? s.cover : 'rose', paper: PAPERS.includes(s?.paper) ? s.paper : 'dots', v: 2,
   btn: { shape: SHAPES.includes(s?.btn?.shape) ? s.btn.shape : 'flower', colour: Object.hasOwn(COLOURS, s?.btn?.colour) ? s.btn.colour : 'rose', feel: Object.hasOwn(FEELS, s?.btn?.feel) ? s.btn.feel : 'gel' },
-  open: Object.hasOwn(OPENINGS, s?.open) ? s.open : 'petals', pops: s?.pops !== false, us: cleanUs(s?.us), hi: String(s?.hi ?? '').slice(0, 10),
+  open: Object.hasOwn(OPENINGS, s?.open) ? s.open : 'petals', pops: s?.pops !== false, remind: s?.remind !== false, asked: String(s?.asked ?? '').slice(0, 10), saved: Number(s?.saved) || 0, us: cleanUs(s?.us), hi: String(s?.hi ?? '').slice(0, 10),
   covers: Object.fromEntries(Object.keys(COVERS).filter(k => s?.covers?.[k]).map(k => [k, { pic: /^[\w-]{36}$/.test(s.covers[k].pic) ? s.covers[k].pic : null, items: cleanItems(s.covers[k].items).map(it => s.v === 2 ? it : taller(it)) }])),
 });
 
 let toastT;
-function toast(msg, stay) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); if (!stay) toastT = setTimeout(() => t.classList.remove('on'), 3200); }
-const oops = e => { console.error(e); toast(e?.name === 'QuotaExceededError' ? 'Your phone is full, so that was not saved' : 'Oh no, that did not save. Please try again'); };
+export function toast(msg, stay) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); if (!stay) toastT = setTimeout(() => t.classList.remove('on'), 3200); }
+export const oops = e => { console.error(e); toast(e?.name === 'QuotaExceededError' ? 'Your phone is full, so that was not saved' : 'Oh no, that did not save. Please try again'); };
 
 /* saving: shortly after each change, and at once when the app is closed */
 const dirty = new Map();
@@ -84,7 +86,7 @@ const soon = fn => () => setTimeout(fn, 190); // a moment to see the squish befo
 let palT;
 function pal(pose, who, text) {
   if (!S.pops || pop.open || !$('#draw').hidden) return;
-  const p = $('#pal'); clearTimeout(palT); p.innerHTML = chibi(pose, who, S.us, text); p.className = POSES[pose].two ? 'two on' : 'on';
+  const p = $('#pal'); clearTimeout(palT); p.innerHTML = chibi(pose, who, S.us, text); p.className = POSES[pose].two || POSES[pose].bubble ? 'two on' : 'on';
   palT = setTimeout(() => { p.className = p.className.replace('on', ''); palT = setTimeout(() => p.replaceChildren(), 500); }, 3400);
 }
 
@@ -95,8 +97,11 @@ const loaded = new Map(); // each sticker picture is only fetched and opened onc
 const loadPic = src => { if (!loaded.has(src)) loaded.set(src, picSrc(src).then(u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { loaded.delete(src); no(new Error('no picture ' + src)); }; i.src = u; }))); return loaded.get(src); };
 // Turns a box into a squishy: the picture fills it, with spare room around for the bulge.
 async function squishy(box, src, feel, width) {
-  const pic = await loadPic(src), art = src.startsWith('f:') || PAINTED.test(src.slice(2));
-  const s = new Squish(pic, src, { feel, puff: art ? .35 : 1, shade: src.startsWith('f:') ? 0 : .3, onFlake: (x, y) => { const r = box.getBoundingClientRect(); flakes(r.left + x * r.width, r.top + y * r.width, '#fff1e6'); } });
+  const art = src.startsWith('f:') || PAINTED.test(src.slice(2));
+  return squishBox(box, await loadPic(src), src, width, { feel, puff: art ? .35 : src.startsWith('m:') ? .8 : 1, shade: src.startsWith('f:') ? 0 : .3 });
+}
+export function squishBox(box, pic, key, width, look) {
+  const s = new Squish(pic, key, { ...look, onFlake: (x, y) => { const r = box.getBoundingClientRect(); flakes(r.left + x * r.width, r.top + y * r.width, '#fff1e6'); } });
   s.canvas.style.cssText = `left:${-MARGIN * 100}%;top:${-MARGIN * 100 / s.asp}%;width:${(1 + 2 * MARGIN) * 100}%`;
   s.size(width); box.style.aspectRatio = 1 / s.asp; box.prepend(s.canvas); return s;
 }
@@ -104,13 +109,15 @@ async function squishy(box, src, feel, width) {
 const watcher = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)));
 function drawItem(it, live, flat) {
   const d = el('div', { className: 'item' });
-  const place = () => { d.style.cssText = `left:${it.x}px;top:${it.y}px;width:${it.w}px;rotate:${it.r}deg${d.sq ? `;aspect-ratio:${1 / d.sq.asp}` : ''}`; };
+  const place = () => { d.style.cssText = `left:${it.x}px;top:${it.y}px;width:${it.w}px;rotate:${it.r}deg${it.k === 'music' ? `;font-size:${it.w * .094}px` : ''}${d.sq ? `;aspect-ratio:${1 / d.sq.asp}` : ''}`; };
   place(); d.place = place;
   if (it.k === 'text') {
     const w = el('div', { className: 'words', textContent: it.text }); w.dataset.hint = 'write here…'; w.style.fontSize = it.fs + 'px'; d.append(w);
   } else if (it.k === 'chibi') {
     d.classList.add('who'); d.innerHTML = chibi(it.pose, it.who, S.us, it.text); if (!flat) watcher.observe(d);
-  } else if (it.k === 'pic' && !it.src.startsWith('m:') && !flat) {
+  } else if (it.k === 'music') {
+    d.append(tune(it)); if (!flat) watcher.observe(d);
+  } else if (it.k === 'pic' && (it.feel || !it.src.startsWith('m:')) && !flat) {
     d.classList.add('squishy'); if (it.src.startsWith('f:')) d.classList.add('fl');
     squishy(d, it.src, feelOf(it), it.w).then(s => { d.sq = s; live?.fit(); }).catch(e => console.warn(e));
     squeezable(d, () => d.sq);
@@ -126,7 +133,7 @@ function drawItem(it, live, flat) {
       const cap = el('div', { className: 'cap', textContent: it.text }); cap.dataset.hint = 'add a caption';
       d.append(el('i', { className: 'tape t' + it.tape }), cap);
     }
-    if (it.k === 'video') { const b = el('button', { className: 'play', onclick: e => { e.stopPropagation(); playVideo(it.src.slice(2)); } }); b.setAttribute('aria-label', 'Play video'); d.append(b); }
+    if (it.k === 'video') playable(d, img, it.src.slice(2));
   }
   return d;
 }
@@ -143,7 +150,7 @@ class Board {
       if (step && this.sel === it) { e.preventDefault(); it.x += step[0]; it.y += step[1]; d.place(); this.save(); this.fit(); }
     };
     d.onclick = e => { if (this.locked) return; e.stopPropagation(); if (this.sel !== it) this.select(it, e); };
-    d.onpointerdown = e => { if (this.sel === it && !e.target.closest('.words,.cap,.grip,.play')) this.drag(e, it, d); };
+    d.onpointerdown = e => { if (this.sel === it && !e.target.closest('.words,.cap,.grip,.play,a')) this.drag(e, it, d); };
     return d;
   }
   drag(e, it, d, size) {
@@ -202,13 +209,22 @@ class Board {
 function showItemBar(b, it) {
   const bar = $('#itemBar'); bar.replaceChildren(); bar.hidden = false; $('#addBar').hidden = true;
   const redo = () => { it.start = false; b.save(); b.unselect(); b.render(); };
-  if (it.k === 'pic' || it.k === 'photo') bar.append(tool('swap', 'change', () => pickPicture(src => { it.src = src; delete it.feel; redo(); }, false, it.k === 'pic')));
+  if (it.k === 'pic' || it.k === 'photo') bar.append(tool('swap', 'change', () => pickPicture((src, _, feel) => { it.src = src; delete it.feel; if (feel && it.k === 'pic') it.feel = feel; redo(); }, false, it.k === 'pic')));
   if (it.k === 'pic' && !it.src.startsWith('m:')) {
     const all = Object.keys(FEELS), t = tool('feel', FEELS[feelOf(it)], () => { // each tap tries the next texture, and shows it off
       it.feel = all[(all.indexOf(feelOf(it)) + 1) % all.length]; t.lastChild.textContent = FEELS[it.feel]; b.save();
       const s = b.nodes.get(it)?.sq; if (s) { s.feel = it.feel; s.dents = []; s.cracks = []; s.held = null; s.press(.5, s.asp / 2); setTimeout(() => s.release(), 260); }
     }); bar.append(t);
   }
+  if (it.k === 'pic' && it.src.startsWith('m:')) { // her own pictures can be flat or squishy
+    const all = [undefined, ...Object.keys(FEELS)], next = all[(all.indexOf(it.feel) + 1) % all.length];
+    bar.append(tool('feel', FEELS[it.feel] ?? 'flat', () => { if (next) it.feel = next; else delete it.feel; b.save(); b.unselect(); b.render(); b.select(it); setTimeout(() => { const s = b.nodes.get(it)?.sq; s?.press(.5, s.asp / 2); setTimeout(() => s?.release(), 260); }, 120); }));
+  }
+  if (it.src?.startsWith('m:') && it.k !== 'chibi') bar.append(tool('cut', 'cut out', async () => {
+    const m = await get('media', it.src.slice(2)); if (!m) return; b.unselect();
+    cutSticker(m.blob, src => { if (it.k !== 'pic') return addPic('pic', src); it.src = src; redo(); });
+  }));
+  if (it.k === 'music') bar.append(tool('swap', 'change', () => music(m => { Object.assign(it, m); redo(); })), tool('look', 'player', () => { const all = Object.keys(FORMS); it.form = all[(all.indexOf(it.form) + 1) % all.length]; b.save(); b.unselect(); b.render(); b.select(it); }));
   if (it.k === 'chibi') bar.append(tool('swap', 'change', () => pickUs((pose, who) => { Object.assign(it, { pose, who, text: POSES[pose].say }); redo(); })), tool('write', 'words', () => {
     const box = el('input', { type: 'text', value: it.text, maxLength: 24, autocomplete: 'off', oninput: () => { it.text = box.value; b.nodes.get(it).innerHTML = chibi(it.pose, it.who, S.us, it.text); b.save(); } });
     box.setAttribute('aria-label', 'Words under the character'); b.unselect(); sheet('what do they say?', box);
@@ -225,22 +241,23 @@ function fillAddBar(cover) {
     tool('photo', 'photo', () => pickPicture((src, i) => addPic('photo', src, i), true)),
     ...(cover ? [tool('paper', 'backdrop', coverBack)] : [tool('video', 'video', () => fromPhone('video/*', addVideo))]),
     tool('draw', 'draw', startDrawing),
-    tool('sticker', 'stickers', () => pickPicture((src, i) => addPic('pic', src, i), true, true)),
-    tool('us', 'us', () => pickUs((pose, who) => { const w = POSES[pose].two ? 210 : 130; board.add({ k: 'chibi', pose, who, text: POSES[pose].say, w, r: 0, ...board.spot(w) }); })),
+    tool('sticker', 'stickers', () => pickPicture((src, i, feel) => addPic('pic', src, i, feel), true, true)),
+    ...(cover ? [] : [tool('music', 'music', () => music(m => board.add({ k: 'music', ...m, r: 0, w: 176, ...board.spot(176) })))]),
+    tool('us', 'us', () => pickUs((pose, who) => { const w = POSES[pose].two ? 210 : POSES[pose].bubble ? 190 : 130; board.add({ k: 'chibi', pose, who, text: POSES[pose].say, w, r: 0, ...board.spot(w) }); })),
     ...(cover ? [tool('tick', 'done', () => decorate(false))] : [tool('write', 'write', () => board.add({ k: 'text', text: '', fs: 21, r: 0, w: 230, ...board.spot(230) }))]));
 }
-function addPic(k, src, last = true) { const w = k === 'photo' ? 190 : 140; board.add({ k, src, w, r: Math.random() * 10 - 5, text: '', tape: 1 + Math.floor(Math.random() * 3), ...board.spot(w) }, last); }
+function addPic(k, src, last = true, feel) { const w = k === 'photo' ? 190 : 140; board.add({ k, src, ...(feel && { feel }), w, r: Math.random() * 10 - 5, text: '', tape: 1 + Math.floor(Math.random() * 3), ...board.spot(w) }, last); }
 
 /* sheets that slide up */
-const pop = $('#pop');
-function sheet(title, ...kids) {
+export const pop = $('#pop');
+export function sheet(title, ...kids) {
   const x = el('button', { className: 'x', textContent: '×', onclick: () => pop.close() }); x.setAttribute('aria-label', 'Close');
   pop.replaceChildren(el('h2', { textContent: title }), x, ...kids);
   if (!pop.open) pop.showModal();
   pop.scrollTop = 0;
 }
 pop.onclick = e => { if (e.target === pop && e.clientY < pop.getBoundingClientRect().top) pop.close(); };
-function fromPhone(accept, fn, multiple) {
+export function fromPhone(accept, fn, multiple) {
   const i = el('input', { type: 'file', accept, multiple: !!multiple, hidden: true, onchange: () => { fn([...i.files]); i.remove(); }, oncancel: () => i.remove() });
   document.body.append(i); i.click();
 }
@@ -250,8 +267,8 @@ async function savePictures(files) {
   return ids;
 }
 async function pickPicture(onPick, many, stickers) {
-  const mine = (await all('media')).filter(m => m.kind === 'pic').sort((a, b) => b.added - a.added);
-  const choose = src => { pop.close(); onPick(src, true); };
+  const pics = (await all('media')).filter(m => m.kind === 'pic').sort((a, b) => b.added - a.added), mine = pics.filter(m => !m.feel), made = pics.filter(m => m.feel);
+  const choose = (src, feel) => { pop.close(); onPick(src, true, feel); };
   const add = el('button', { className: 'add', textContent: '+ add from phone', onclick: () => fromPhone('image/*', async fs => {
     const ids = await savePictures(fs); if (!ids.length) return;
     pop.close(); ids.forEach((id, i) => onPick('m:' + id, i === ids.length - 1));
@@ -260,19 +277,21 @@ async function pickPicture(onPick, many, stickers) {
   const own = [el('h3', { textContent: 'my pictures and GIFs' }), el('div', { className: 'grid' }, add, ...mine.map(m => tile('m:' + m.id, 'my picture')))];
   const flowers = [el('h3', { textContent: 'flowers' }), el('div', { className: 'grid' }, ...FLOWERS.map(n => tile('f:' + n, n + ' flower')))];
   if (!stickers) return sheet('pick a picture', ...own, ...flowers);
-  const soft = Object.keys(FEELS).flatMap(feel => [el('h4', { textContent: FEELS[feel] }), el('div', { className: 'grid soft' }, ...Object.keys(STICKERS).filter(n => STICKERS[n] === feel).map(n => {
-    const box = el('span', { className: 'squishy' }), b = el('button', { onclick: soon(() => choose('s:' + n)) }, box); let sq; b.setAttribute('aria-label', n.replace('-', ' ') + ' sticker');
-    squishy(box, 's:' + n, feel, 58).then(s => { sq = s; if (s.asp > 1) box.style.width = 100 / s.asp + '%'; }).catch(e => console.warn(e));
+  const squish = (src, feel, name, own) => {
+    const box = el('span', { className: 'squishy' }), b = el('button', { onclick: soon(() => choose(src, own && feel)) }, box); let sq; b.setAttribute('aria-label', name);
+    squishy(box, src, feel, 58).then(s => { sq = s; if (s.asp > 1) box.style.width = 100 / s.asp + '%'; }).catch(e => console.warn(e));
     b.onpointerdown = () => sq?.press(.5, sq.asp / 2); b.onpointerup = b.onpointercancel = b.onpointerleave = () => sq?.release(); return b;
-  }))]);
-  sheet('stickers', el('h3', { textContent: 'squishy stickers' }), el('p', { className: 'note', textContent: 'Stick one on, then poke it.' }), ...soft, ...flowers, ...own);
+  };
+  const soft = Object.keys(FEELS).flatMap(feel => [el('h4', { textContent: FEELS[feel] }), el('div', { className: 'grid soft' }, ...Object.keys(STICKERS).filter(n => STICKERS[n] === feel).map(n => squish('s:' + n, feel, n.replace('-', ' ') + ' sticker')))]);
+  const shop = el('div', { className: 'row menu' }, pill('make a cut-out', () => fromPhone('image/*,video/*', ([f]) => f && cutSticker(f, choose))), pill('build a squishy', () => squishyMaker(choose)));
+  sheet('stickers', shop, ...(made.length ? [el('h3', { textContent: 'my squishies' }), el('div', { className: 'grid soft' }, ...made.map(m => squish('m:' + m.id, m.feel, 'my squishy', true)))] : []), el('h3', { textContent: 'squishy stickers' }), el('p', { className: 'note', textContent: 'Stick one on, then poke it.' }), ...soft, ...flowers, ...own);
 }
 let usTab = 2;
 function pickUs(onPick) {
   const grid = el('div', { className: 'grid us' }), tabs = el('div', { className: 'row tabs' }), names = [S.us[0].name, S.us[1].name, 'both of us'];
   const show = () => {
     [...tabs.children].forEach((t, i) => t.setAttribute('aria-pressed', i === usTab)); grid.classList.toggle('two', usTab === 2);
-    grid.replaceChildren(...Object.keys(POSES).filter(p => !!POSES[p].two === (usTab === 2)).map(p => { const b = el('button', { onclick: () => { pop.close(); onPick(p, usTab); } }); b.innerHTML = chibi(p, usTab, S.us); return b; }));
+    grid.replaceChildren(...Object.keys(POSES).filter(p => !!POSES[p].two === (usTab === 2)).map(p => { const b = el('button', { className: POSES[p].bubble ? 'wide' : '', onclick: () => { pop.close(); onPick(p, usTab); } }); b.innerHTML = chibi(p, usTab, S.us); return b; }));
   };
   tabs.append(...names.map((n, i) => el('button', { className: 'pill', textContent: n, onclick: () => { usTab = i; show(); } })));
   show(); sheet('us', tabs, grid, el('div', { className: 'row' }, el('button', { className: 'pill', textContent: 'change how we look', onclick: () => dressUp(() => pickUs(onPick)) })));
@@ -306,11 +325,22 @@ async function addVideo([file]) {
     toast(v.shrunk ? `video added: ${mb(file.size)} is now ${mb(v.blob.size)}` : `video added at its original size (${mb(file.size)})`);
   } catch (e) { oops(e); } finally { lock?.release(); }
 }
-async function playVideo(id) {
-  const v = $('#viewer video'); v.src = await mediaURL(id) || ''; $('#viewer').showModal(); v.play().catch(() => {});
+// Videos play right where they are stuck. One tap pauses, two quick taps make it big.
+function playable(d, img, id) {
+  const b = el('button', { className: 'play' }), v = el('video', { playsInline: true, preload: 'metadata', hidden: true }); b.setAttribute('aria-label', 'Play video'); v.setAttribute('playsinline', '');
+  let film, last = 0; mediaURL(id).then(u => { film = u; }); d.append(b); img.after(v); // the address is fetched early: iPhones only play what starts straight from the tap
+  const play = () => { if (!film) return; if (!v.src) { v.src = film; v.style.aspectRatio = img.naturalWidth ? `${img.naturalWidth}/${img.naturalHeight}` : ''; } img.hidden = true; v.hidden = false; hush(); document.querySelectorAll('.item video').forEach(o => o !== v && o.pause()); v.play().catch(e => { if (e.name !== 'AbortError') { console.warn(e); toast('That video would not play'); } }); };
+  v.onplay = () => { b.hidden = true; }; v.onpause = v.onended = () => { b.hidden = false; };
+  d.addEventListener('click', e => {
+    if (e.target.closest('.cap,.grip')) return; const quick = e.timeStamp - last < 350; last = quick ? 0 : e.timeStamp;
+    if (quick) { e.stopPropagation(); v.pause(); return playBig(film, v); }
+    if (!v.paused) { e.stopPropagation(); v.pause(); } else if (e.target === b) { e.stopPropagation(); play(); }
+  }, true);
 }
+let small;
+function playBig(film, from) { if (!film) return; hush(); small = from; const v = $('#viewer video'); v.src = film; v.currentTime = from.currentTime || 0; $('#viewer').showModal(); v.play().catch(() => {}); }
 $('#viewer button').onclick = () => $('#viewer').close();
-$('#viewer').onclose = () => { const v = $('#viewer video'); v.pause(); v.removeAttribute('src'); v.load(); };
+$('#viewer').onclose = () => { const v = $('#viewer video'); if (small?.src && !v.ended) small.currentTime = v.currentTime; v.pause(); v.removeAttribute('src'); v.load(); };
 
 /* drawing */
 const INKS = ['#5a4a4f', '#c9738a', '#e98a7b', '#e2b25f', '#8fa58a', '#7f9cc0', '#a68fc4', '#ffffff'];
@@ -438,7 +468,7 @@ const day = t => when(t, { weekday: 'long' }), stamp = t => `${when(t, { day: 'n
 const star = on => { const s = icon('star'); s.classList.add('st'); if (on) s.classList.add('on'); return s; };
 async function showList() {
   board = null; await flush();
-  if (page && page.edited > opened && (page.title || page.items.length > 3 || page.items.some(i => i.text))) new Date().getHours() >= 21 ? pal('sleepy', 1, `night, ${S.us[0].name}`) : pal(...[['love', 1], ['lean', 2], ['plush', 1], ['blow', 0]][Math.floor(Math.random() * 4)]);
+  if (page && page.edited > opened && (page.title || page.items.length > 3 || page.items.some(i => i.text))) new Date().getHours() >= 21 ? pal('sleepy', 1, `night, ${S.us[0].name}`) : pal(...[['love', 1], ['lean', 2], ['plush', 1], ['blow', 0], ['bil', 0]][Math.floor(Math.random() * 5)]);
   // A page she opened but never touched isn't worth keeping.
   if (page && !page.title && !page.stars && !page.pic && page.items.every(i => i.start && (i.k !== 'text' || !i.text))) await del('pages', page.id);
   page = null; showBars();
@@ -492,10 +522,10 @@ $('#pageBin').onclick = async () => {
 };
 
 /* the menu behind the one button on the front, and what it opens */
-const pill = (t, fn, on) => { const b = el('button', { className: 'pill', textContent: t, onclick: fn }); if (on !== undefined) b.setAttribute('aria-pressed', on); return b; };
+export const pill = (t, fn, on) => { const b = el('button', { className: 'pill', textContent: t, onclick: fn }); if (on !== undefined) b.setAttribute('aria-pressed', on); return b; };
 function menu() {
   sheet('my diary', el('h3', { textContent: 'cover' }), swatches(),
-    el('div', { className: 'row menu' }, pill('decorate the cover', () => { pop.close(); decorate(true); }), pill('our characters', () => dressUp(menu)), pill('buttons and animations', feelings), pill('name, paper and backup', settings)));
+    el('div', { className: 'row menu' }, pill('decorate the cover', () => { pop.close(); decorate(true); }), pill('our characters', () => dressUp(menu)), pill('build a squishy', () => squishyMaker(() => toast('saved. It is with your stickers now'))), pill('music', () => music()), pill('buttons and animations', feelings), pill('name, paper and backup', settings)));
 }
 function feelings() {
   const set = (k, v) => { S.btn[k] = v; saveSettings(); reskin(); show(); }, body = el('div'), try_ = el('button', { className: 'trybtn', type: 'button' }); try_.setAttribute('aria-label', 'Try your button'); sewn(try_, try_, 'plain');
@@ -507,24 +537,38 @@ function feelings() {
     el('h3', { textContent: 'our characters popping up' }), el('div', { className: 'row' }, pill('yes please', () => { S.pops = true; saveSettings(); show(); }, S.pops), pill('no thank you', () => { S.pops = false; saveSettings(); show(); }, !S.pops)));
   show(); sheet('buttons and animations', el('div', { className: 'try' }, try_, el('p', { textContent: 'squish me' })), body); requestAnimationFrame(reskin);
 }
-function settings() {
-  const name = el('input', { type: 'text', value: S.name, maxLength: 40, autocomplete: 'off', oninput: () => { S.name = name.value.trim() || FRESH.name; saveSettings(); } });
-  name.setAttribute('aria-label', 'Name on the cover');
+function backupPill() {
   const back = pill('make a backup', async () => {
     try {
       back.textContent = 'getting it ready…'; await flush();
-      const file = new File([await makeBackup()], `laras-daily-logs-${new Date().toISOString().slice(0, 10)}.backup`, { type: 'application/octet-stream' });
+      const file = new File([await makeBackup()], `laras-daily-logs-${new Date().toISOString().slice(0, 10)}.backup`, { type: 'application/octet-stream' }), saved = () => { S.saved = Date.now(); saveSettings(); };
       back.textContent = 'save the backup file'; back.onclick = async () => {
-        try { if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
-        const a = el('a', { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return saved(); } } catch (e) { if (e.name === 'AbortError') return; }
+        const a = el('a', { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); saved();
       };
     } catch (e) { back.textContent = 'make a backup'; oops(e); }
   });
+  return back;
+}
+// Once a week, the first time the diary is opened from Monday on, unless she has already made a backup that week.
+async function monday() {
+  const d = new Date(), first = !S.asked; d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); const week = d.toLocaleDateString('en-CA');
+  if (!S.remind || S.asked === week || pop.open || $('#cover').hidden || !board?.locked) return false;
+  S.asked = week; saveSettings(); if (S.saved >= d.getTime() || (first && new Date().getDay() !== 1) || !(await all('pages')).length) return false;
+  const us = el('div', { className: 'mondayus' }); us.innerHTML = chibi('plush', 0, S.us, 'backup time!');
+  sheet('your weekly reminder', us, el('p', { textContent: 'Would you like to save a copy of your diary? It only takes a moment, and then your pages are safe even if the phone is not.' }), el('div', { className: 'row menu' }, backupPill(), pill('maybe later', () => pop.close()))); return true;
+}
+function settings() {
+  const name = el('input', { type: 'text', value: S.name, maxLength: 40, autocomplete: 'off', oninput: () => { S.name = name.value.trim() || FRESH.name; saveSettings(); } });
+  name.setAttribute('aria-label', 'Name on the cover');
+  const back = backupPill();
+  const remind = el('div', { className: 'row' }), ask = () => remind.replaceChildren(...[[true, 'yes please'], [false, 'no thank you']].map(([v, t]) => pill(t, () => { S.remind = v; saveSettings(); ask(); }, S.remind === v))); ask();
   const [, papers] = paperSheet('', S.paper, n => { S.paper = n; saveSettings(); toast('new pages will use this paper'); });
   sheet('name, paper and backup', el('h3', { textContent: 'name on the cover' }), name,
     el('h3', { textContent: 'pictures' }), el('div', { className: 'row' }, pill('tidy my pictures', tidyPictures)),
     el('h3', { textContent: 'paper for new pages' }), papers,
     el('h3', { textContent: 'keep it safe' }), el('div', { className: 'row' }, back, pill('bring back a backup', () => fromPhone('', restore))),
+    el('h3', { textContent: 'remind me every Monday' }), remind,
     el('p', { className: 'note', textContent: 'Everything stays on this phone. If the app or the phone goes, so does the diary, so save a backup now and then.' }));
 }
 pop.onclose = () => { if ($('#cover').hidden === false && !$('#cover').classList.contains('decorating')) showCover(); };
@@ -547,17 +591,19 @@ async function tidyPictures() {
 // Videos and doodles that are no longer on any page would only fill up the phone.
 async function tidy() { await flush(); const used = await usedMedia(); for (const m of await all('media')) if (m.kind !== 'pic' && !used.has(m.id)) await dropMedia(m.id); }
 
-function go(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; requestAnimationFrame(reskin); }
+function go(id) { document.querySelectorAll('.item video').forEach(v => v.pause()); for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; requestAnimationFrame(() => { reskin(); refresh(); }); }
 document.querySelectorAll('[data-go]').forEach(b => { sewn(b); b.onclick = soon(() => { board?.unselect(); b.dataset.go === 'cover' ? closeBook() : showList(); }); });
 sewn($('#toMenu'), $('#toMenu'), 'plain').onclick = soon(function open() { turning ? setTimeout(open, 60) : menu(); }); sewn($('#pagePaper')); sewn($('#pageBin')); sewn($('#newPage'), $('#newPage'), 'pill');
 $('#openDiary').onclick = openBook; $('#book').onclick = openBook; $('#newPage').onclick = soon(newPage);
-$('#app').addEventListener('click', e => { if (board?.sel && !e.target.closest('.item,.bar')) board.unselect(); });
+$('#app').addEventListener('click', e => { if (board?.sel && e.target.isConnected && !e.target.closest('.item,.bar')) board.unselect(); });
 document.addEventListener('focusout', () => scrollTo(0, 0)); // iOS leaves the page shifted after the keyboard closes
 
 try {
   S = cleanSettings(await get('kv', 'settings'));
   await document.fonts.load('700 50px Gwendolyn'); await tidy(); await showCover();
-  const today = new Date().toLocaleDateString('en-CA'); if (S.hi !== today) { S.hi = today; saveSettings(); setTimeout(() => $('#cover').hidden || pal('wave', 1, `hi ${S.us[0].name}!`), 700); }
+  const back = await openedFromSpotify().catch(e => (console.warn(e), false)), asked = !back && await monday();
+  document.addEventListener('visibilitychange', () => document.hidden || monday().catch(console.warn));
+  const today = new Date().toLocaleDateString('en-CA'); if (!back && !asked && S.hi !== today) { S.hi = today; saveSettings(); setTimeout(() => $('#cover').hidden || pal('wave', 1, `hi ${S.us[0].name}!`), 700); }
 } catch (e) { console.error(e); toast('The diary could not open its storage. Close the app and try again', true); }
 navigator.storage?.persist?.();
 $('#install').hidden = !/iPhone|iPad/.test(navigator.userAgent) || navigator.standalone === true;

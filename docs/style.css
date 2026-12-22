@@ -103,6 +103,7 @@ svg{fill:none;stroke:var(--rose);stroke-width:1.9;stroke-linecap:round;stroke-li
 .item{position:absolute;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .item.sel{touch-action:none;outline:2px dashed var(--rose);outline-offset:5px}
 .item img{display:block;width:100%;min-height:24px;pointer-events:none}
+.item video{display:block;width:100%;object-fit:contain;background:#5a4a4f}
 .fl{mix-blend-mode:multiply}
 .pol{background:#fffefb;padding:9px 9px 0;box-shadow:0 5px 14px #7a5a5a3d}
 .pol .cap{min-height:33px;padding:3px 0 5px;text-align:center;font-size:19px;outline:0;overflow-wrap:anywhere}
@@ -120,7 +121,7 @@ svg{fill:none;stroke:var(--rose);stroke-width:1.9;stroke-linecap:round;stroke-li
 .grip.size{right:-24px;bottom:-24px}.grip.size.l{right:auto;left:-24px}.grip.size.t{bottom:auto;top:-24px}.grip.move{left:-22px;top:-30px}
 
 .bar{position:absolute;left:10px;right:10px;bottom:max(14px,env(safe-area-inset-bottom));height:78px;background:var(--card);border-radius:24px 28px 22px 30px;box-shadow:0 4px 18px #7a5a5a44;display:flex;justify-content:space-around;align-items:center;z-index:5}
-.bar button{min-width:52px;height:70px;font-size:16px;line-height:1}
+.bar button{min-width:48px;height:70px;font-size:16px;line-height:1}
 .bar button[aria-pressed=true]{background:var(--blush);border-radius:16px}
 
 #draw{position:absolute;inset:0;z-index:10}
@@ -161,7 +162,7 @@ dialog::backdrop{background:#5a4a4f80}
 .grid.soft button{overflow:visible;box-shadow:none;background:none!important}
 .grid.soft .squishy{width:88%}
 .grid.us{grid-template-columns:repeat(3,1fr);padding:14px 0}.grid.us.two{grid-template-columns:repeat(2,1fr)}
-.grid.us button{aspect-ratio:auto;padding:8px 6px 6px;overflow:hidden}
+.grid.us .wide{grid-column:span 2}.grid.us button{aspect-ratio:auto;padding:8px 6px 6px;overflow:hidden}
 .tabs .pill{flex:1;text-align:center}
 .mirror{width:150px;margin:-6px auto 6px;position:sticky;top:-20px;z-index:2;filter:drop-shadow(0 0 10px #fffaf3) drop-shadow(0 0 10px #fffaf3)}
 .dabs{gap:8px}
@@ -169,4 +170,9 @@ dialog::backdrop{background:#5a4a4f80}
 .dabs [aria-pressed=true]{outline:2.5px solid var(--rose);outline-offset:2px}
 .try{display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 0 4px}
 .trybtn{width:92px;height:92px}
+.pill.main{background:var(--rose);color:#fff;font-weight:700}.pill:disabled{opacity:.45}
+.cutview{display:block;margin:10px auto 14px;max-width:100%;max-height:46vh;touch-action:none;cursor:crosshair;border-radius:14px;background:repeating-conic-gradient(#f7dfe0 0 25%,#fffdf9 0 50%) 0 0/22px 22px}
+.last{padding-top:18px}.last .pill{flex:1;text-align:center}
+.bench{display:grid;place-items:center;min-height:226px;padding:18px 0 8px}.squeeze{display:block;touch-action:none}
+.mondayus{width:150px;margin:0 auto 6px}.mondayus svg{width:100%;height:auto;stroke:none}
 @media (prefers-reduced-motion:reduce){#openDiary{animation:none}#pal{transition:none}}

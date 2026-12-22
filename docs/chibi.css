@@ -105,4 +105,52 @@
 @keyframes c-restA{0%,100%{transform:rotate(9deg)}50%{transform:rotate(13deg)}}@keyframes c-restB{0%,100%{transform:rotate(-13deg)}50%{transform:rotate(-9deg)}}
 .c-fall{animation:c-fall 3.2s linear infinite}@keyframes c-fall{0%{transform:translate(0,-14px);opacity:0}12%{opacity:1}50%{transform:translate(-14px,80px)}88%{opacity:1}100%{transform:translate(8px,190px);opacity:0}}
 .p-lean .d1{animation-delay:-1.1s!important}.p-lean .d2{animation-delay:-2.2s!important}
+/* bil: says it, then looks away, not impressed */
+.p-bil .c-armR{transform:rotate(74deg)}.p-bil .c-armL{transform:rotate(-74deg)}
+.p-bil .c-head{transform:rotate(-3deg);animation:c-unimpressed 3.6s ease-in-out infinite}@keyframes c-unimpressed{0%,100%{transform:rotate(-3deg)}8%{transform:rotate(1deg) translateY(2px)}16%,45%{transform:rotate(-3deg)}58%,88%{transform:rotate(-9deg) translate(-3px,2px)}}
+.p-bil .c-mouth{animation:c-bil 3.6s infinite}@keyframes c-bil{0%,3%,15%,100%{transform:none}7%{transform:scale(.75,2.6)}11%{transform:scale(1.15,1.2)}}
+.c-look{animation:c-look 3.6s ease-in-out infinite}@keyframes c-look{0%,45%,100%{transform:none}58%,86%{transform:translateX(-9px)}}
+.p-bil .c-eyes{animation:c-slowblink 3.6s infinite}@keyframes c-slowblink{0%,46%,56%,100%{transform:none}50%,52%{transform:scaleY(.08)}}
+.c-bubble{transform-origin:172px 112px;animation:c-bubble 3.6s infinite}@keyframes c-bubble{0%,3%{transform:scale(.2);opacity:0}9%{transform:scale(1.12);opacity:1}14%,88%{transform:scale(1);opacity:1}97%,100%{transform:scale(.8);opacity:0}}
+.c-vein{transform-origin:148px 50px;animation:c-throb .7s ease-in-out infinite}@keyframes c-throb{50%{transform:scale(1.3)}}
+
+/* the gross ones */
+.p-vomit .c-head{transform:rotate(4deg) translateY(4px);animation:c-hurl 2.6s infinite}@keyframes c-hurl{0%,100%{transform:none}12%{transform:translateY(-5px) scale(1.03,.98)}22%,68%{transform:rotate(3deg) translateY(7px)}24%,30%,36%,42%,48%,54%,60%{transform:rotate(4deg) translate(1px,7px)}27%,33%,39%,45%,51%,57%{transform:rotate(2deg) translate(-1px,6px)}}
+.p-vomit .c-armR,.p-toilet .c-armR,.p-burp .c-armL{transform:rotate(58deg)}.p-vomit .c-armL,.p-toilet .c-armL{transform:rotate(-58deg)}
+.p-burp .c-armL{transform:rotate(-58deg)}
+.c-spew{transform-origin:100px 116px;animation:c-spew 2.6s infinite}@keyframes c-spew{0%,18%{transform:scaleY(0)}26%,62%{transform:scaleY(1)}32%,44%,56%{transform:scale(1.09,1)}38%,50%{transform:scale(.93,1)}74%{transform:translateY(90px) scaleY(.1);opacity:1}75%,100%{transform:scaleY(0);opacity:0}}
+.c-puddle{transform-origin:100px 212px;animation:c-puddle 2.6s infinite}@keyframes c-puddle{0%,24%{transform:scale(0)}40%{transform:scale(.8)}66%,90%{transform:scale(1.06);opacity:1}100%{transform:scale(1.06);opacity:0}}
+.c-sick{animation:c-sick 2.6s infinite}@keyframes c-sick{0%,70%{opacity:.5}90%{opacity:.15}}
+.p-fart .c-all{animation:c-lift 2.4s infinite}@keyframes c-lift{0%,100%{transform:none}22%{transform:rotate(-9deg)}30%,38%,46%,54%{transform:rotate(-11deg) translateY(-2px)}34%,42%,50%{transform:rotate(-8deg) translateY(1px)}72%{transform:rotate(2deg)}}
+.c-gas{transform-origin:132px 194px;animation:c-gas 2.4s ease-out infinite}@keyframes c-gas{0%,26%{transform:scale(0);opacity:0}38%{transform:scale(.8);opacity:1}60%{transform:scale(1.15);opacity:1}100%{transform:translate(16px,-34px) scale(1.5);opacity:0}}
+.c-toot{animation:c-toot 2.4s infinite}@keyframes c-toot{0%,26%,58%,100%{opacity:0}30%,42%,50%{opacity:1}36%,46%{opacity:.2}}
+.p-burp .c-all{animation:c-gulp 2.4s infinite}@keyframes c-gulp{0%,100%{transform:none}16%{transform:scale(1.07,.92)}28%,56%{transform:scale(.96,1.05)}32%,40%,48%{transform:scale(1,1.03)}36%,44%,52%{transform:scale(.96,1.06)}70%{transform:none}}
+.p-burp .c-mouth{animation:c-belchm 2.4s infinite}@keyframes c-belchm{0%,20%,64%,100%{transform:scale(.45,.25)}30%,54%{transform:scale(1.25,1.35)}42%{transform:scale(1.1,1.15)}}
+.c-belch{transform-origin:112px 116px;animation:c-gas 2.4s ease-out infinite}.c-ring{animation:c-toot 2.4s infinite}
+.p-toilet .c-all{animation:c-push 1.8s infinite}@keyframes c-push{0%,100%{transform:none}10%,30%,50%{transform:translate(1.5px,2px) scale(1.03,.96)}20%,40%,60%{transform:translate(-1.5px,2px) scale(1.03,.96)}76%{transform:scale(.98,1.03)}}
+.c-sweat{animation:c-tear 1.8s ease-in infinite}.c-stink{animation:c-stink 1.8s ease-in-out infinite}@keyframes c-stink{0%,100%{transform:translateY(6px);opacity:.2}50%{transform:translateY(-6px) scaleX(-1) translateX(-46px);opacity:1}}
+.p-achoo .c-head{transform:rotate(-8deg);animation:c-sneeze 2.4s infinite}@keyframes c-sneeze{0%,100%{transform:none}16%{transform:rotate(7deg) translateY(-3px)}34%{transform:rotate(12deg) translateY(-6px)}42%{transform:rotate(-13deg) translateY(8px)}54%,72%{transform:rotate(-8deg) translateY(5px)}}
+.p-achoo .c-mouth{animation:c-sneezem 2.4s infinite}@keyframes c-sneezem{0%,100%{transform:scale(.6)}34%{transform:scale(1.2,1.3)}42%{transform:scale(1.1,.7)}}
+.c-snot{transform-origin:101px 108px;animation:c-snot 2.4s infinite}@keyframes c-snot{0%,38%{transform:scale(0)}46%{transform:scale(1.15)}56%{transform:scale(.95,1.05)}66%{transform:scale(1.02,1.1) rotate(-4deg)}84%{transform:scale(.9,1.25) rotate(-8deg);opacity:1}94%,100%{transform:scale(.7,1.4);opacity:0}}
+.c-spray{transform-origin:96px 112px;animation:c-spray 2.4s ease-out infinite}@keyframes c-spray{0%,39%{transform:scale(0);opacity:0}48%{transform:scale(1);opacity:1}72%,100%{transform:translate(-8px,10px) scale(1.2);opacity:0}}
+.p-rage .c-all{animation:c-shake .22s linear infinite}@keyframes c-shake{0%,100%{transform:translateX(-1.8px)}50%{transform:translateX(1.8px) rotate(.8deg)}}
+.p-rage .c-armR{transform:rotate(-112deg) scale(1,1.2)}.p-rage .c-armL{transform:rotate(112deg) scale(1,1.2)}
+.c-hot{animation:c-hot 1.2s ease-in-out infinite}@keyframes c-hot{0%,100%{opacity:.25}50%{opacity:.55}}
+.c-steam{animation:c-hiss 1.2s ease-out infinite}@keyframes c-hiss{0%{opacity:0;transform:translateY(12px)}30%{opacity:1}100%{opacity:0;transform:translateY(-28px)}}
+.c-fire{transform-origin:98px 28px;animation:c-flick .36s ease-in-out infinite alternate}@keyframes c-flick{from{transform:scale(1,.92)}to{transform:scale(.94,1.12) skewX(3deg)}}
+.p-smooch .w0{--d:30px;transform-origin:100px 212px;transform:rotate(5deg);animation:c-smA 2.6s cubic-bezier(.5,0,.3,1) infinite}.p-smooch .w1{--d:-30px;transform-origin:100px 212px;transform:rotate(-5deg);animation:c-smB 2.6s cubic-bezier(.5,0,.3,1) infinite}
+@keyframes c-smA{0%,100%{transform:translateX(-4px) rotate(-6deg)}26%{transform:rotate(4deg)}32%,44%,56%{transform:rotate(6deg) scale(1.02,.98)}38%,50%,62%{transform:rotate(4deg) scale(.98,1.02)}74%{transform:translateX(-10px) rotate(-8deg)}}
+@keyframes c-smB{0%,100%{transform:translateX(4px) rotate(6deg)}26%{transform:rotate(-4deg)}32%,44%,56%{transform:rotate(-6deg) scale(1.02,.98)}38%,50%,62%{transform:rotate(-4deg) scale(.98,1.02)}74%{transform:translateX(10px) rotate(8deg)}}
+.p-smooch .c-mouth{transform:translateX(var(--d)) scale(1.6);animation:c-suckm 2.6s infinite}@keyframes c-suckm{0%,100%{transform:scale(1.1)}26%,62%{transform:translateX(var(--d)) scale(1.65)}44%{transform:translateX(var(--d)) scale(1.4,1.7)}72%{transform:translateX(calc(var(--d)*.5)) scale(2,1.5)}80%{transform:scale(1.1)}}
+.p-smooch .c-armR{transform:rotate(60deg)}.p-smooch .c-armL{transform:rotate(-60deg)}
+.c-burst{transform-origin:160px 80px;animation:c-burst 2.6s infinite}@keyframes c-burst{0%,64%{transform:scale(0);opacity:0}74%{transform:scale(1.15);opacity:1}88%{transform:scale(1.05);opacity:1}100%{transform:translateY(-14px) scale(1.2);opacity:0}}
+.c-suck{animation:c-toot 2.6s infinite}
+.p-stinky .w1 .c-all{animation:c-lift 3s infinite}.p-stinky .w0{transform-origin:100px 212px;animation:c-faint 3s infinite}@keyframes c-faint{0%,42%{transform:none}50%,58%{transform:rotate(-3deg)}54%{transform:rotate(3deg)}72%,90%{transform:rotate(-17deg) translateY(3px)}100%{transform:none}}
+.p-stinky .w0 .c-cheeks{fill:#8fae3f;animation:none;opacity:.75}
+.c-gas2{transform-origin:196px 196px;animation:c-gas2 3s ease-out infinite}@keyframes c-gas2{0%,20%{transform:scale(0);opacity:0}34%{transform:scale(.7);opacity:1}58%{transform:scale(1.08);opacity:.95}86%,100%{transform:translate(-14px,-22px) scale(1.25);opacity:0}}
+.c-fly2{animation:c-fly2 1.5s linear infinite}@keyframes c-fly2{25%{transform:translate(8px,-8px)}50%{transform:translate(-4px,-12px)}75%{transform:translate(-10px,2px)}}
+.p-bonk .w0 .c-armR{display:none}.p-bonk .w1{transform-origin:100px 212px;animation:c-hit 1.8s infinite}@keyframes c-hit{0%,36%,100%{transform:none}42%{transform:scale(1.12,.82)}54%{transform:scale(.97,1.04) rotate(5deg)}66%{transform:rotate(-3deg)}80%{transform:none}}
+.c-swing{transform-origin:125px 149px;transform:rotate(24deg);animation:c-swing 1.8s infinite}@keyframes c-swing{0%,100%{transform:rotate(-6deg)}24%{transform:rotate(-14deg)}40%,58%{transform:rotate(26deg)}}
+.p-bonk .w0{transform-origin:100px 212px;animation:c-wind 1.8s infinite}@keyframes c-wind{0%,100%{transform:rotate(-4deg)}24%{transform:rotate(-9deg)}40%,58%{transform:rotate(3deg)}}
+.c-star{transform-origin:224px 40px;animation:c-star 1.8s infinite}@keyframes c-star{0%,38%{transform:scale(0);opacity:0}48%{transform:scale(1.15);opacity:1}80%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}
 @media (prefers-reduced-motion:reduce){.chibi *{animation:none!important}}

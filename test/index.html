@@ -21,6 +21,9 @@ try {
   log('bad items are dropped', cleanItems([{ k: 'pic', src: 'https://evil/x' }, { k: 'zzz' }, null, { k: 'text', x: 'a;b' }]).length === 1);
   const kept = cleanItems([{ k: 'pic', src: 's:button-heart', feel: 'gel' }, { k: 'pic', src: 's:../x' }, { k: 'chibi', pose: 'hug', who: 2, text: 'hi' }, { k: 'chibi', pose: '<b>', who: 1 }, { k: 'pic', src: 'f:rosa', feel: 'lava' }]);
   log('squishy stickers and characters are kept, broken ones dropped', kept.length === 3 && kept[0].feel === 'gel' && kept[1].who === 2 && kept[1].pose === 'hug' && !('feel' in kept[2]));
+  const T = { k: 'music', uri: 'spotify:track:' + 'a'.repeat(22), form: 'jukebox', title: '<b>x', art: 'https://i.scdn.co/image/x' }, tunes = cleanItems([T, { ...T, art: 'https://evil.example/i.scdn.co/' }, { ...T, uri: 'javascript:alert(1)' }, { ...T, form: '<x>' }]);
+  log('music is kept, odd links are dropped', tunes.length === 3 && tunes[0].art === T.art && tunes[0].uri === T.uri && tunes[1].art === '' && tunes[2].form === 'vinyl');
+  const sq = await addMedia('pic', new Blob(['png'], { type: 'image/png' }), { feel: 'wax' }), sf = await makeBackup(); await dropMedia(sq); await readBackup(sf); log('a home-made squishy keeps its texture in a backup', (await get('media', sq)).feel === 'wax'); await dropMedia(sq);
   const us = cleanUs([{ name: '<img src=x>', hair: 'constructor', skin: 'f' }]);
   log('characters only wear what the app knows', us.length === 2 && us[0].hair === 'long' && us[0].skin === 'f' && !chibi('wave', 0, us, '<img src=x>').includes('<img'));
   log('GIF is not re-encoded', (await shrinkPhoto(new File(['GIF89a-hello'], 'a.gif', { type: 'image/gif' }))).size === 12);

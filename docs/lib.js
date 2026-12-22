@@ -110,8 +110,10 @@ export async function makeBackup() {
 const num = (v, d) => Number.isFinite(+v) ? +v : d;
 const src = s => /^(f:[a-z]+|s:[a-z-]+|m:[\w-]{36})$/.test(s) ? s : null;
 const mid = s => /^[\w-]{36}$/.test(s) ? s : null;
-export const cleanItems = l => (Array.isArray(l) ? l : []).filter(i => i && (i.k === 'text' || (i.k === 'chibi' && /^[a-z]+$/.test(i.pose)) || (['pic', 'photo', 'video'].includes(i.k) && src(i.src))))
-  .map(i => ({ k: i.k, src: src(i.src), x: num(i.x, 40), y: num(i.y, 260), w: num(i.w, 160), r: num(i.r, 0), fs: num(i.fs, 21), tape: num(i.tape, 1), text: String(i.text ?? ''), ...(['wax', 'gel', 'foam'].includes(i.feel) && { feel: i.feel }), ...(i.k === 'chibi' && { pose: i.pose, who: [0, 1, 2].includes(i.who) ? i.who : 0 }) }));
+const TUNE = /^spotify:(track|playlist|album):[A-Za-z0-9]{22}$/, ARTWORK = /^https:\/\/([a-z0-9-]+\.)+(scdn\.co|spotifycdn\.com)\//;
+const feel = v => ['wax', 'gel', 'foam'].includes(v) && { feel: v };
+export const cleanItems = l => (Array.isArray(l) ? l : []).filter(i => i && (i.k === 'text' || (i.k === 'music' && TUNE.test(i.uri)) || (i.k === 'chibi' && /^[a-z]+$/.test(i.pose)) || (['pic', 'photo', 'video'].includes(i.k) && src(i.src))))
+  .map(i => ({ k: i.k, src: src(i.src), x: num(i.x, 40), y: num(i.y, 260), w: num(i.w, 160), r: num(i.r, 0), fs: num(i.fs, 21), tape: num(i.tape, 1), text: String(i.text ?? ''), ...feel(i.feel), ...(i.k === 'music' && { uri: i.uri, form: /^[a-z]+$/.test(i.form) ? i.form : 'vinyl', title: String(i.title ?? ''), artist: String(i.artist ?? ''), art: ARTWORK.test(i.art) ? i.art : '' }), ...(i.k === 'chibi' && { pose: i.pose, who: [0, 1, 2].includes(i.who) ? i.who : 0 }) }));
 
 export async function readBackup(file) {
   const n = new DataView(await file.slice(0, 4).arrayBuffer()).getUint32(0, true);
@@ -126,7 +128,7 @@ export async function readBackup(file) {
     const blob = file.slice(at, at += m.size, m.type), poster = m.psize ? file.slice(at, at += m.psize, 'image/jpeg') : null;
     if (mid(m.id) && !await get('media', m.id)) {
       const copy = async b => b && new Blob([await b.arrayBuffer()], { type: b.type });
-      await put('media', { id: m.id, kind: ['pic', 'video', 'doodle'].includes(m.kind) ? m.kind : 'pic', added: num(m.added, 0), blob: await copy(blob), poster: await copy(poster) });
+      await put('media', { id: m.id, kind: ['pic', 'video', 'doodle'].includes(m.kind) ? m.kind : 'pic', added: num(m.added, 0), ...feel(m.feel), blob: await copy(blob), poster: await copy(poster) });
     }
   }
   let added = 0;

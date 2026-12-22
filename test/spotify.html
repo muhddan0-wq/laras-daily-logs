@@ -1,0 +1,46 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Spotify check</title><pre id="o"></pre>
+<script type="module">
+// Checks the Spotify code against a pretend Spotify. Nothing here goes to the internet. Put back what was there after.
+import { get, put, del } from '../docs/lib.js';
+const log = (n, ok, x = '') => { o.textContent += `${ok ? 'PASS' : 'FAIL'} ${n} ${x}\n`; }, before = await get('kv', 'spotify'), ID = 'a'.repeat(32), calls = [], real = fetch;
+const uri = n => 'spotify:track:' + String(n).padStart(22, '0'), track = n => ({ uri: uri(n), name: 'song ' + n, artists: [{ name: 'A' }, { name: 'B' }], album: { images: [{ url: 'big' }, { url: 'https://i.scdn.co/image/x' }] } });
+let answer = {}, given = 0, sdkOK = true, lastPlayer;
+const reply = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status });
+window.fetch = async (u, q = {}) => {
+  u = String(u); if (!/spotify\.com/.test(u)) return real(u, q); calls.push([q.method ?? 'GET', u, q.body && String(q.body), q.headers?.Authorization]);
+  for (const k in answer) if (u.includes(k)) { const r = answer[k]; return r(u, q); }
+  if (u.includes('/api/token')) return reply(200, { access_token: 'key' + ++given, refresh_token: 'again' + given, expires_in: 3600 });
+  if (u.includes('/search')) return reply(200, { tracks: { items: [track(1), null, { uri: 'spotify:local:x' }], next: null } });
+  return reply(204);
+};
+const add = document.head.append.bind(document.head); // the player script is swapped for a pretend one
+document.head.append = s => { if (!s.src?.includes('spotify-player.js')) return add(s); setTimeout(() => window.onSpotifyWebPlaybackSDKReady()); };
+window.Spotify = { Player: class { constructor(q) { this.q = q; this.on = {}; lastPlayer = this; } addListener(n, f) { this.on[n] = f; } activateElement() {} connect() { setTimeout(() => sdkOK ? this.on.ready({ device_id: 'here' }) : this.on.account_error({ message: 'free account' })); } disconnect() { this.off = true; } async pause() { this.on.player_state_changed({ paused: true }); } async resume() { this.on.player_state_changed({ paused: false }); } async nextTrack() {} } };
+const S = await import('../docs/spotify.js?' + Math.random());
+try {
+  await del('kv', 'spotify');
+  log('an ordinary opening is left alone', await S.cameBack() === undefined && !(await S.account()).on);
+  const a = new URL(await S.signInAddress(ID)), saved = await get('kv', 'spotify'), hash = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(saved.verifier))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  log('sign-in address is right and holds no secret', a.origin === 'https://accounts.spotify.com' && a.searchParams.get('code_challenge') === hash && a.searchParams.get('redirect_uri') === S.HOME && !a.href.includes(saved.verifier));
+  history.replaceState(null, '', S.HOME + '?code=abc&state=somebody-else'); let r = await S.cameBack(); log('an answer meant for another window is not used', r.code === 'abc' && !(await S.account()).on && !location.search);
+  history.replaceState(null, '', S.HOME + '?error=access_denied&state=' + saved.state); r = await S.cameBack(); log('saying no at Spotify is fine', !!r.no);
+  history.replaceState(null, '', S.HOME + '?code=abc&state=' + saved.state); r = await S.cameBack(); const t = calls.find(c => c[1].includes('/api/token'));
+  log('signing in works', r.ok && (await S.account()).on && t[2].includes('code_verifier=' + saved.verifier) && !t[2].includes('secret') && !location.search);
+  const f = await S.search('x & y'); log('searching works and odd results are dropped', f.list.length === 1 && f.list[0].artist === 'A, B' && f.list[0].art.includes('i.scdn.co') && calls.at(-1)[1].includes('q=x+%26+y'));
+  await new Promise(r => setTimeout(r, 50)); await S.play({ uri: uri(1), title: 'song 1' }); const p = calls.find(c => c[1].includes('player/play'));
+  log('a song plays inside the diary', p[0] === 'PUT' && p[1].endsWith('device_id=here') && p[2] === JSON.stringify({ uris: [uri(1)] }) && S.now.playing);
+  lastPlayer.on.player_state_changed({ paused: false, track_window: { current_track: track(5) } }); log('it knows which song is on', S.now.track.title === 'song 5');
+  await S.toggle({ uri: uri(1) }); const paused = !S.now.playing; await S.toggle({ uri: uri(1) }); log('pause and play', paused && S.now.playing);
+  await S.play({ uri: 'spotify:playlist:' + 'p'.repeat(22), title: 'mix' }); log('a playlist plays', calls.filter(c => c[1].includes('player/play')).at(-1)[2].includes('context_uri'));
+  let old = true; answer = { '/search': (u, q) => old && q.headers.Authorization === 'Bearer key1' ? reply(401, {}) : reply(200, { tracks: { items: [track(2)] } }) };
+  const many = await Promise.all([S.search('a'), S.search('b'), S.search('c')]); log('an old key is renewed once, not three times', many.every(m => m.list.length === 1) && given === 2, `keys given: ${given}`);
+  const why = async (status, body) => { answer = { '/search': () => reply(status, body) }; return S.search('z').then(() => '', e => e.kind); };
+  log('each refusal is told apart', await why(429, { error: { reason: 'QUOTA_EXCEEDED' } }) === 'quota' && await why(429, {}) === 'busy' && await why(403, {}) === 'guest' && await why(404, {}) === 'gone');
+  answer = {}; lastPlayer.on.account_error({ message: 'free' }); lastPlayer.on.not_ready({}); answer = { 'me/player/devices': () => reply(200, { devices: [] }) };
+  log('with nowhere to play it says so', await S.play({ uri: uri(3) }).then(() => '', e => e.kind) === 'nowhere' && S.now === null);
+  answer = { 'me/player/devices': () => reply(200, { devices: [{ id: 'phone', is_active: false, is_restricted: false }] }) }; await S.play({ uri: uri(3) }); log('otherwise the Spotify app plays it', calls.at(-1)[1].endsWith('device_id=phone'));
+  await S.disconnect(); const left = await get('kv', 'spotify'); log('disconnecting forgets the keys', lastPlayer.off && !left.access && !left.refresh && !(await S.account()).on && S.now === null);
+} catch (e) { log('stopped', false, e.stack); }
+before ? await put('kv', before, 'spotify') : await del('kv', 'spotify');
+o.textContent += 'DONE';
+</script>

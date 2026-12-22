@@ -1,0 +1,30 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Cut-out check</title><style>body{background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/20px 20px}img,canvas{height:230px;margin:6px;border:1px solid #888}</style><pre id="o" style="background:#fff"></pre><div id="v"></div>
+<script type="module">
+// Cuts a painting, a moving GIF and a short video, and checks what comes out. Needs a local server.
+import { framesOf, cutAll, maskOf } from '../docs/cutout.js';
+const log = (n, ok, x = '') => { o.textContent += `${ok ? 'PASS' : 'FAIL'} ${n} ${x}\n`; }, show = b => { const i = new Image(); i.src = URL.createObjectURL(b); v.append(i); return i; };
+const stats = async b => { const d = new ImageDecoder({ data: await b.arrayBuffer(), type: b.type }); await d.tracks.ready; await d.completed; const n = d.tracks.selectedTrack.frameCount, { image } = await d.decode({ frameIndex: n - 1 }); return { n, w: image.displayWidth, h: image.displayHeight }; };
+try {
+  let t = performance.now(); const pic = await (await fetch('../raw/1963.594.7.a.jpg')).blob(), F = await framesOf(pic); v.append(F.frames[0]);
+  const still = await cutAll(F, [{ keep: true, pts: [[.36, .4], [.36, .44], [.37, .48]] }]); show(still); const s = await stats(still);
+  log('a painting is cut out', s.n === 1 && s.w < F.frames[0].width, `${F.frames[0].width}x${F.frames[0].height} -> ${s.w}x${s.h}, ${Math.round(still.size / 1000)} KB, ${Math.round(performance.now() - t)} ms with loading`);
+  t = performance.now(); await maskOf(F.frames[0], [{ keep: true, pts: [[.36, .44]] }, { keep: false, pts: [[.1, .9]] }]); log('changing the marks is quick', true, Math.round(performance.now() - t) + ' ms');
+
+  // A peach sliding across a room, as a GIF (3 pictures, one kept on screen, one wiped) and as a video.
+  const peach = new Image(); peach.src = '../docs/art/stickers/peach.webp'; await peach.decode();
+  const c = Object.assign(document.createElement('canvas'), { width: 320, height: 240 }), g = c.getContext('2d', { willReadFrequently: true });
+  const draw = x => { const w = g.createLinearGradient(0, 0, 0, 240); w.addColorStop(0, '#8fa7b5'); w.addColorStop(1, '#50606b'); g.fillStyle = w; g.fillRect(0, 0, 320, 240); g.fillStyle = '#3c2f2a'; g.fillRect(0, 190, 320, 50); g.drawImage(peach, x, 70, 120, 120 * peach.naturalHeight / peach.naturalWidth); };
+  const G = {}; new Function('exports', await (await fetch('../docs/vendor/omggif.mjs')).text().then(t => t.replace('export { GifReader };', 'exports.GifWriter = GifWriter;')))(G);
+  const buf = new Uint8Array(2e6), w = new G.GifWriter(buf, 320, 240, { loop: 0 }), pal = Array.from({ length: 256 }, (_, i) => (i >> 5) * 36 << 16 | (i >> 2 & 7) * 36 << 8 | (i & 3) * 85);
+  for (let i = 0; i < 6; i++) { draw(20 + i * 30); const d = g.getImageData(0, 0, 320, 240).data, ix = new Uint8Array(320 * 240); for (let k = 0; k < ix.length; k++) ix[k] = Math.min(7, Math.round(d[k * 4] / 36)) << 5 | Math.min(7, Math.round(d[k * 4 + 1] / 36)) << 2 | Math.round(d[k * 4 + 2] / 85); w.addFrame(0, 0, 320, 240, ix, { palette: pal, delay: 12, disposal: i % 3 }); }
+  const gif = new Blob([buf.slice(0, w.end())], { type: 'image/gif' }); show(gif);
+  t = performance.now(); const GF = await framesOf(gif), gc = await cutAll(GF, [{ keep: true, pts: [[.22, .5], [.28, .55]] }]); show(gc); const gs = await stats(gc);
+  log('a GIF is cut out and still moves', gs.n === 6 && Math.abs(GF.delay - 120) < 1, `${gs.n} pictures, ${gs.w}x${gs.h}, ${Math.round(gc.size / 1000)} KB, ${Math.round((performance.now() - t) / 6)} ms each`);
+
+  const type = ['video/mp4;codecs=avc1.42001f', 'video/webm;codecs=vp8'].find(t => MediaRecorder.isTypeSupported(t)), rec = new MediaRecorder(c.captureStream(30), { mimeType: type }), parts = []; rec.ondataavailable = e => parts.push(e.data); rec.start();
+  for (let i = 0; i < 60; i++) { draw(20 + i * 2.6); await new Promise(r => setTimeout(r, 33)); } await new Promise(r => { rec.onstop = r; rec.stop(); });
+  t = performance.now(); const VF = await framesOf(new File(parts, 'v', { type })), vc = await cutAll(VF, [{ keep: true, pts: [[.22, .5], [.28, .55]] }]); show(vc); const vs = await stats(vc);
+  log('a video is cut out and moves', vs.n >= 10, `${vs.n} pictures, ${vs.w}x${vs.h}, ${Math.round(vc.size / 1000)} KB, ${Math.round((performance.now() - t) / vs.n)} ms each`);
+} catch (e) { log('stopped', false, e.stack); }
+o.textContent += 'DONE';
+</script>
