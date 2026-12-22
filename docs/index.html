@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="art/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="chibi.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -33,21 +34,15 @@
   <symbol id="i-rub" viewBox="0 0 24 24"><path d="M9 19l-5-5L14 4l6 6-9 9zM9 9l6 6M7 20h13"/></symbol>
   <symbol id="i-big" viewBox="0 0 24 24"><path d="M3 19l5-13 5 13M5 15h6M18 8v8M14 12h8"/></symbol>
   <symbol id="i-small" viewBox="0 0 24 24"><path d="M3 19l5-13 5 13M5 15h6M15 12h7"/></symbol>
+  <symbol id="i-us" viewBox="0 0 24 24"><path d="M12 20C4 15 2.500 11 3.500 7.500C4.800 3.800 9.800 3.800 12 8C14.200 3.800 19.200 3.800 20.500 7.500C21.500 11 20 15 12 20zM8.500 11v.1M15.500 11v.1M10 14q2 1.600 4 0"/></symbol>
+  <symbol id="i-feel" viewBox="0 0 24 24"><path d="M3 17c0-4 3-5 5-5 1.500 0 2 2 4 2s2.500-2 4-2c2 0 5 1 5 5 0 2-2 3-9 3s-9-1-9-3zM12 3v7M9 7.500l3 3 3-3"/></symbol>
 </defs></svg>
 
 <div id="app">
   <section id="cover" class="screen">
-    <div class="corner">
-      <button id="toDecorate"><svg><use href="#i-draw"/></svg>decorate</button>
-      <button id="toSettings"><svg><use href="#i-gear"/></svg>settings</button>
-    </div>
-    <div class="book" id="book"></div>
-    <div class="undercover">
-      <button class="big" id="openDiary">open my diary</button>
-      <p>change cover</p>
-      <div id="swatches"></div>
-      <p id="install" hidden>To keep your diary safe, tap Share, then “Add to Home Screen”, and write from there.</p>
-    </div>
+    <div id="stage"><div class="pages"></div><div class="leaf"></div><div class="leaf"></div><div class="flap"><div class="book" id="book"></div><div class="inside"></div></div></div>
+    <div class="under"><button id="openDiary">tap to open</button><button id="toMenu" aria-label="Covers and settings"></button></div>
+    <p id="install" hidden>To keep your diary safe, tap Share, then “Add to Home Screen”, and write from there.</p>
   </section>
 
   <section id="list" class="screen" hidden>
@@ -70,6 +65,7 @@
   <nav class="bar" id="addBar" hidden></nav>
   <nav class="bar" id="itemBar" hidden></nav>
   <div id="draw" hidden><canvas></canvas><div class="pens"></div><nav class="bar"></nav></div>
+  <div id="pal" aria-hidden="true"></div>
   <div id="toast" role="status"></div>
 </div>
 <dialog id="pop"></dialog>

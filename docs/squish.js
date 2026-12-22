@@ -32,7 +32,7 @@ void main(){
   }
   vec4 a=pic(s);
   vec2 u=vec2(s.x,s.y/asp);
-  float soft=smoothstep(0.,.75,high(s-vec2(.025,.05)*(1.-.4*clamp(S,0.,1.))))*shade;
+  float soft=smoothstep(0.,.75,high(s-vec2(.025,.05)*min(1.,asp*1.6)*(1.-.4*clamp(S,0.,1.))))*shade;
   if(a.a<.004){ gl_FragColor=vec4(vec3(.42,.28,.30)*soft,soft); return; }
   vec3 base=a.rgb/a.a;
   vec2 n=(texture2D(nrm,u).xy*2.-1.)*1.5*puff-dip*.42;

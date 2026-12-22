@@ -108,10 +108,10 @@ export async function makeBackup() {
 }
 
 const num = (v, d) => Number.isFinite(+v) ? +v : d;
-const src = s => /^(f:[a-z]+|m:[\w-]{36})$/.test(s) ? s : null;
+const src = s => /^(f:[a-z]+|s:[a-z-]+|m:[\w-]{36})$/.test(s) ? s : null;
 const mid = s => /^[\w-]{36}$/.test(s) ? s : null;
-export const cleanItems = l => (Array.isArray(l) ? l : []).filter(i => i && (i.k === 'text' || (['pic', 'photo', 'video'].includes(i.k) && src(i.src))))
-  .map(i => ({ k: i.k, src: src(i.src), x: num(i.x, 40), y: num(i.y, 260), w: num(i.w, 160), r: num(i.r, 0), fs: num(i.fs, 21), tape: num(i.tape, 1), text: String(i.text ?? '') }));
+export const cleanItems = l => (Array.isArray(l) ? l : []).filter(i => i && (i.k === 'text' || (i.k === 'chibi' && /^[a-z]+$/.test(i.pose)) || (['pic', 'photo', 'video'].includes(i.k) && src(i.src))))
+  .map(i => ({ k: i.k, src: src(i.src), x: num(i.x, 40), y: num(i.y, 260), w: num(i.w, 160), r: num(i.r, 0), fs: num(i.fs, 21), tape: num(i.tape, 1), text: String(i.text ?? ''), ...(['wax', 'gel', 'foam'].includes(i.feel) && { feel: i.feel }), ...(i.k === 'chibi' && { pose: i.pose, who: [0, 1, 2].includes(i.who) ? i.who : 0 }) }));
 
 export async function readBackup(file) {
   const n = new DataView(await file.slice(0, 4).arrayBuffer()).getUint32(0, true);

@@ -2,6 +2,7 @@
 <script type="module">
 // Run with a local server and open /test/. Uses its own records and removes them after.
 import { get, put, del, addMedia, dropMedia, makeBackup, readBackup, shrinkVideo, shrinkPhoto, cleanItems } from '../docs/lib.js';
+import { chibi, cleanUs } from '../docs/chibi.js';
 const log = (n, ok, x = '') => { o.textContent += `${ok ? 'PASS' : 'FAIL'} ${n} ${x}\n`; };
 const text = async b => new TextDecoder().decode(await b.arrayBuffer());
 try {
@@ -18,6 +19,10 @@ try {
   log('a newer page is not overwritten', (await get('pages', pg.id)).title === 'newer');
   for (const [n, b] of [['a cut-short backup', f.slice(0, f.size - 3)], ['a random file', new Blob(['hello there, not a backup'])]]) log(n + ' is refused', await readBackup(b).then(() => false, () => true));
   log('bad items are dropped', cleanItems([{ k: 'pic', src: 'https://evil/x' }, { k: 'zzz' }, null, { k: 'text', x: 'a;b' }]).length === 1);
+  const kept = cleanItems([{ k: 'pic', src: 's:button-heart', feel: 'gel' }, { k: 'pic', src: 's:../x' }, { k: 'chibi', pose: 'hug', who: 2, text: 'hi' }, { k: 'chibi', pose: '<b>', who: 1 }, { k: 'pic', src: 'f:rosa', feel: 'lava' }]);
+  log('squishy stickers and characters are kept, broken ones dropped', kept.length === 3 && kept[0].feel === 'gel' && kept[1].who === 2 && kept[1].pose === 'hug' && !('feel' in kept[2]));
+  const us = cleanUs([{ name: '<img src=x>', hair: 'constructor', skin: 'f' }]);
+  log('characters only wear what the app knows', us.length === 2 && us[0].hair === 'long' && us[0].skin === 'f' && !chibi('wave', 0, us, '<img src=x>').includes('<img'));
   log('GIF is not re-encoded', (await shrinkPhoto(new File(['GIF89a-hello'], 'a.gif', { type: 'image/gif' }))).size === 12);
   const c = document.createElement('canvas'); c.width = 4000; c.height = 3000; c.getContext('2d').fillRect(0, 0, 4000, 3000);
   const bm = await createImageBitmap(await shrinkPhoto(await new Promise(r => c.toBlob(r, 'image/jpeg'))));
