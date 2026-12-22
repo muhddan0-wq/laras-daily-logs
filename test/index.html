@@ -1,0 +1,39 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Self-check</title><pre id="o"></pre>
+<script type="module">
+// Run with a local server and open /test/. Uses its own records and removes them after.
+import { get, put, del, addMedia, dropMedia, makeBackup, readBackup, shrinkVideo, shrinkPhoto, cleanItems } from '../docs/lib.js';
+const log = (n, ok, x = '') => { o.textContent += `${ok ? 'PASS' : 'FAIL'} ${n} ${x}\n`; };
+const text = async b => new TextDecoder().decode(await b.arrayBuffer());
+try {
+  const a = await addMedia('pic', new Blob(['GIF89a-hello'], { type: 'image/gif' })), v = await addMedia('video', new Blob(['videodata']), { poster: new Blob(['poster']) });
+  const pg = { id: crypto.randomUUID(), created: 1, edited: 5, title: 'Olá ❤ tést', stars: 4, paper: 'dots', pic: null, items: [{ k: 'photo', src: 'm:' + a, x: 1, y: 2, w: 3, r: 4, text: 'cap' }, { k: 'video', src: 'm:' + v, x: 1, y: 2, w: 3, r: 4 }] };
+  await put('pages', pg);
+  const f = await makeBackup();
+  await del('pages', pg.id); await dropMedia(a); await dropMedia(v);
+  await readBackup(f);
+  const p2 = await get('pages', pg.id), a2 = await get('media', a), v2 = await get('media', v);
+  log('backup brings a page back', p2.title === pg.title && p2.stars === 4 && p2.items.length === 2 && p2.items[0].text === 'cap');
+  log('backup brings pictures and videos back', await text(a2.blob) === 'GIF89a-hello' && a2.blob.type === 'image/gif' && await text(v2.blob) === 'videodata' && await text(v2.poster) === 'poster');
+  await put('pages', { ...p2, edited: 9, title: 'newer' }); await readBackup(f);
+  log('a newer page is not overwritten', (await get('pages', pg.id)).title === 'newer');
+  for (const [n, b] of [['a cut-short backup', f.slice(0, f.size - 3)], ['a random file', new Blob(['hello there, not a backup'])]]) log(n + ' is refused', await readBackup(b).then(() => false, () => true));
+  log('bad items are dropped', cleanItems([{ k: 'pic', src: 'https://evil/x' }, { k: 'zzz' }, null, { k: 'text', x: 'a;b' }]).length === 1);
+  log('GIF is not re-encoded', (await shrinkPhoto(new File(['GIF89a-hello'], 'a.gif', { type: 'image/gif' }))).size === 12);
+  const c = document.createElement('canvas'); c.width = 4000; c.height = 3000; c.getContext('2d').fillRect(0, 0, 4000, 3000);
+  const bm = await createImageBitmap(await shrinkPhoto(await new Promise(r => c.toBlob(r, 'image/jpeg'))));
+  log('big photo is made smaller', bm.width === 1600 && bm.height === 1200);
+  await del('pages', pg.id); await dropMedia(a); await dropMedia(v);
+
+  // A 3 second 1080p test clip with sound, recorded at a high bitrate.
+  c.width = 1080; c.height = 1920; const g = c.getContext('2d'), ac = new AudioContext(), os = ac.createOscillator(), dst = ac.createMediaStreamDestination(); os.connect(dst); os.start();
+  const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/webm;codecs=vp8,opus'].find(t => MediaRecorder.isTypeSupported(t));
+  const rec = new MediaRecorder(new MediaStream([...c.captureStream(30).getTracks(), ...dst.stream.getTracks()]), { mimeType: type, videoBitsPerSecond: 25e6 }), parts = [];
+  rec.ondataavailable = e => parts.push(e.data); rec.start();
+  const t0 = performance.now(); while (performance.now() - t0 < 3000) { for (let i = 0; i < 400; i++) { g.fillStyle = `hsl(${Math.random() * 360} 70% 60%)`; g.fillRect(Math.random() * 1080, Math.random() * 1920, 60, 60); } await new Promise(r => setTimeout(r, 33)); }
+  await new Promise(r => { rec.onstop = r; rec.stop(); });
+  const clip = new File(parts, 'clip', { type }), t1 = performance.now(), out = await shrinkVideo(clip, () => {});
+  const M = await import('../docs/vendor/mediabunny.min.mjs'), inp = new M.Input({ source: new M.BlobSource(out.blob), formats: M.ALL_FORMATS }), vt = await inp.getPrimaryVideoTrack(), at = await inp.getPrimaryAudioTrack();
+  log('video shrinks and keeps its sound', out.shrunk && !!at && !!out.poster && Math.min(await vt.getDisplayWidth(), await vt.getDisplayHeight()) === 720, `${type}: ${(clip.size / 1e6).toFixed(1)} MB -> ${(out.blob.size / 1e6).toFixed(1)} MB, ${await vt.getDisplayWidth()}x${await vt.getDisplayHeight()}, sound ${!!at}, poster ${!!out.poster}, ${((performance.now() - t1) / 1000).toFixed(1)}s`);
+} catch (e) { log('stopped', false, e.stack); }
+o.textContent += 'DONE';
+</script>
