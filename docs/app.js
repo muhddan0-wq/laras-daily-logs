@@ -2,6 +2,7 @@ import { get, all, put, del, mediaURL, addMedia, dropMedia, shrinkPhoto, shrinkV
 import { Squish, squeezable, FEELS, MARGIN } from './squish.js';
 import { drawButton, SHAPES, COLOURS } from './buttons.js';
 import { chibi, cleanUs, POSES, SKINS, HAIRCOLOURS, TOPCOLOURS, CHOICES, LIPNAMES } from './chibi.js';
+import { lengths, TOPS } from './wardrobe.js';
 import { burst, flakes, isCalm } from './fx.js';
 import { tune, refresh, hush, music, openedFromSpotify, FORMS } from './music.js';
 import { cutSticker, squishyMaker } from './maker.js';
@@ -314,7 +315,7 @@ function pickUs(onPick) {
   show(); sheet('us', tabs, grid, el('div', { className: 'row' }, el('button', { className: 'pill', textContent: 'change how we look', onclick: () => dressUp(() => pickUs(onPick)) })));
 }
 /* the dress-up screen */
-let dressTab = 0;
+let dressTab = 0, dressPart = 'hair';
 function dressUp(back) {
   const body = el('div'), view = el('div', { className: 'mirror' });
   const show = () => {
@@ -324,8 +325,14 @@ function dressUp(back) {
     const name = el('input', { type: 'text', value: p.name, maxLength: 14, autocomplete: 'off', oninput: () => { p.name = name.value.trim() || 'me'; saveSettings(); look(); } }); name.setAttribute('aria-label', 'Name');
     const tabs = el('div', { className: 'row tabs' }, ...S.us.map((u, i) => { const b = el('button', { className: 'pill', textContent: u.name, onclick: () => { dressTab = i; show(); } }); b.setAttribute('aria-pressed', i === dressTab); return b; }));
     const top = pop.scrollTop; look();
-    body.replaceChildren(tabs, el('h3', { textContent: 'name' }), name, ...words('hair', 'hair', CHOICES.hair), ...dabs('hair colour', 'hairColour', HAIRCOLOURS), ...dabs('skin', 'skin', SKINS), ...words('eyes', 'eyes', CHOICES.eyes), ...words('lips', 'lips', LIPNAMES),
-      ...words('top', 'top', CHOICES.top), ...dabs('top colour', 'topColour', TOPCOLOURS), ...words('glasses', 'glasses', CHOICES.glasses), ...words('on the head', 'extra', CHOICES.extra), ...words('face', 'face', CHOICES.face)); pop.scrollTop = top;
+    const long = lengths(p.hair), parts = { // only what can be seen on them right now
+      hair: () => [...words('hair', 'hair', CHOICES.hair), ...long ? words('length', 'len', long) : [], ...dabs('hair colour', 'hairColour', HAIRCOLOURS)],
+      face: () => [el('h3', { textContent: 'name' }), name, ...dabs('skin', 'skin', SKINS), ...words('eyes', 'eyes', CHOICES.eyes), ...words('lips', 'lips', LIPNAMES), ...words('face', 'face', CHOICES.face), ...words('glasses', 'glasses', CHOICES.glasses)],
+      clothes: () => [...words('top or dress', 'top', CHOICES.top), ...dabs('colour', 'topColour', TOPCOLOURS), ...words('pattern', 'print', CHOICES.print), ...TOPS[p.top].dress ? [] : words('skirt or trousers', 'bottom', CHOICES.bottom), ...words('shoes', 'shoes', CHOICES.shoes)],
+      bows: () => [...words('on the head', 'extra', CHOICES.extra), ...words('neck', 'neck', CHOICES.neck), ...p.hair === 'hijab' ? [] : words('earrings', 'ears', CHOICES.ears)],
+    };
+    const part = el('div', { className: 'row tabs parts' }, ...Object.keys(parts).map(k => { const b = el('button', { className: 'pill', textContent: k, onclick: () => { dressPart = k; show(); } }); b.setAttribute('aria-pressed', k === dressPart); return b; }));
+    body.replaceChildren(tabs, part, ...parts[dressPart]()); pop.scrollTop = top;
   };
   show(); sheet('dress up', view, body, el('div', { className: 'row' }, el('button', { className: 'pill', textContent: 'done', onclick: () => { pop.close(); board?.render(); back?.(); } })));
 }

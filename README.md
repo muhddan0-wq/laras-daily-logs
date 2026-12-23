@@ -3,7 +3,7 @@ A scrapbook diary that installs from Safari (Share > Add to Home Screen). Everyt
 
 - `docs/` is the whole app. To put it online, host this folder on any https site.
 - After changing anything in `docs/`, change `VERSION` in `docs/sw.js`, or phones keep the old copy.
-- `squish.js` is the squishy 3D effect, `buttons.js` the sewing buttons, `chibi.js` + `chibi.css` the two characters, `fx.js` the petals and sparkles.
+- `squish.js` is the squishy 3D effect, `buttons.js` the sewing buttons, `chibi.js` + `chibi.css` the two characters, `wardrobe.js` their hair, clothes and bows, `fx.js` the petals and sparkles.
 - `music.js` + `music.css` are the music stickers and screens, `spotify.js` the talking to Spotify, `cutout.js` the cutting out, `maker.js` the cut-out and squishy workshops.
 - Spotify: each person setting it up pastes a Client ID from developer.spotify.com in the app (or put it in `CLIENT_ID` in `spotify.js`). The redirect address is wherever `docs/` is hosted, ending in `/`. Never put a client secret anywhere: the app does not use one.
 - `node tools/serve.mjs`, then `/tools/stickers.html` redraws and saves the squishy stickers and `/tools/chibis.html` shows every character pose.

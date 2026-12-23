@@ -175,6 +175,7 @@ dialog::backdrop{background:#5a4a4f80}
 .grid.us{grid-template-columns:repeat(3,1fr);padding:14px 0}.grid.us.two{grid-template-columns:repeat(2,1fr)}
 .grid.us .wide{grid-column:span 2}.grid.us button{aspect-ratio:auto;padding:8px 6px 6px;overflow:hidden}
 .tabs .pill{flex:1;text-align:center}
+.parts{margin-top:10px}.parts .pill{padding:11px 4px}
 .mirror{width:150px;margin:-6px auto 6px;position:sticky;top:-20px;z-index:2;filter:drop-shadow(0 0 10px #fffaf3) drop-shadow(0 0 10px #fffaf3)}
 .dabs{gap:8px}
 .dabs button{width:42px;height:42px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px #7a5a5a44}

@@ -19,7 +19,7 @@
 /* the two of them. The feet are 84.8% of the way down the drawing */
 .actor{position:absolute;left:0;top:0;width:104px;margin:-121.7px 0 0 -52px;transform-origin:50% 84.8%}
 .actor{pointer-events:none}.actor .c-who{pointer-events:visiblePainted} /* only the drawing itself can be tapped, not the empty space around it */
-.actor.both{width:167.5px;margin-left:-83.75px}
+.actor.both{width:178.2px;margin:-129.5px 0 0 -89.1px}
 .actor .chibi .c-say{font-size:42px}
 .dark .actor{filter:brightness(calc(1 + var(--b)*.9))} /* so they can still be seen at night */
 .actor.puss{width:100px;margin:-76px 0 0 -46px;transform-origin:46% 82.6%} /* the ground is 82.6% of the way down her drawing */

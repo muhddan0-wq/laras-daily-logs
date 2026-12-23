@@ -2,7 +2,7 @@
 <script type="module">
 // Run with a local server and open /test/. Uses its own records and removes them after.
 import { get, put, del, addMedia, dropMedia, makeBackup, readBackup, shrinkVideo, shrinkPhoto, cleanItems } from '../docs/lib.js';
-import { chibi, cleanUs, POSES } from '../docs/chibi.js';
+import { chibi, cleanUs, POSES, CHOICES } from '../docs/chibi.js';
 import { cleanGarden, cleanHome, INDOORS, OUTDOORS, cleanMenu, cleanFed, tummy, sizeOf } from '../docs/kept.js';
 const log = (n, ok, x = '') => { o.textContent += `${ok ? 'PASS' : 'FAIL'} ${n} ${x}\n`; };
 const text = async b => new TextDecoder().decode(await b.arrayBuffer());
@@ -34,6 +34,11 @@ try {
   const hm = cleanHome({ wall: 'constructor', floor: 'check', items: [{ n: 'lamp', x: 9, on: false }, { n: 'cherry' }, null, { n: 'toString' }, { n: 'tv' }] });
   log('a house only holds what the app knows, and remembers which lamps are off', hm.wall === 'rose' && hm.floor === 'check' && hm.items.map(i => i.n).join() === 'lamp,tv' && hm.items[0].x === 1 && hm.items[0].on === false && hm.items[1].on === true && cleanHome().items.length > 9 && cleanHome('x').been === false && cleanHome({ items: [] }).items.length === 0);
   log('a garden and a house do not share names', !Object.keys(INDOORS).some(n => Object.hasOwn(OUTDOORS, n)));
+  const sizes = [-2, -1, 0, 1, 2], dressed = [], wear = o => { const u = cleanUs([o, o]); dressed.push(...sizes.map(s => chibi('wave', 0, u, '', [s, s])), chibi('five', 2, u), chibi('bonk', 2, u)); };
+  for (const k in CHOICES) for (const v in CHOICES[k]) { wear({ [k]: v }); if (k === 'hair') for (const len in CHOICES.len) wear({ hair: v, len }); if (k === 'top') for (const print in CHOICES.print) wear({ top: v, print }); }
+  log('every hairstyle, length and outfit draws, thin or round', dressed.every(d => !/undefined|NaN|\$\{|#sleeve/.test(d)));
+  const old = cleanUs([{ hair: 'long', top: 'dress', extra: 'cat' }, { hair: 'fluffy', eyes: 'sleepy' }]);
+  log('looks saved before hair had lengths are kept', old[0].hair === 'long' && old[0].len === 'l' && old[0].top === 'dress' && old[0].extra === 'cat' && old[1].hair === 'fluffy' && old[1].len === 'm' && old[1].eyes === 'sleepy' && cleanUs([{ hair: 'pony', len: 'x' }])[0].len === 'x');
   log('every animation draws, and has a name an old version can skip', Object.keys(POSES).every(p => /^[a-z]+$/.test(p) && (POSES[p].two ? [2] : [0, 1]).every(w => !/undefined|NaN/.test(chibi(p, w, cleanUs())))));
   log('the menu and their tummies survive nonsense', cleanMenu(['m:javascript:alert(1)', 's:cake', 's:cake', 5]).join() === 's:cake' && cleanMenu('x').length === 0 && cleanFed('x')[1].n === 0 && cleanFed([{ at: 'x', n: NaN }])[0].n === 0 && cleanFed([0, { at: 5, n: 99 }])[1].n === 10);
   log('GIF is not re-encoded', (await shrinkPhoto(new File(['GIF89a-hello'], 'a.gif', { type: 'image/gif' }))).size === 12);

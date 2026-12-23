@@ -207,12 +207,12 @@ function pose(a, name, say = POSES[name].cat ? undefined : '') {
   const key = [name, say, a === C ? '' : sizes()].join(); if (a.now !== key) { a.now = key; a.el.innerHTML = chibi(name, a.who, S.us, say, sizes()); a.el.style.setProperty('--d', 0); }
   if (a !== PAIR) a.el.hidden = false; stand(a);
 }
-function stand(a) { const y = Y(a.y); a.el.style.transform = `translate(${X(a.x)}px,${y - a.up}px) scale(${far(a.y)})`; a.el.style.zIndex = Math.round(y) + a.z + (a.who === 0 ? 1 : 0); }
+function stand(a) { const y = Y(a.y), half = (a === PAIR ? 84 : a === C ? 0 : 44) * far(a.y), x = Math.max(half, Math.min(W() - half, X(a.x))); a.el.style.transform = `translate(${x}px,${y - a.up}px) scale(${far(a.y)})`; a.el.style.zIndex = Math.round(y) + a.z + (a.who === 0 ? 1 : 0); }
 // Up onto the couch or the bed, and down again.
 function hop(a, x, y, up, z = 0) { Object.assign(a, { x, y, up, z }); a.el.classList.add('hopping'); stand(a); setTimeout(() => a.el.classList.remove('hopping'), 420); }
 const down = a => a.up && hop(a, a.x, within(a.y + .05, 0, 1, .5), 0);
 const face = (a, x) => { const d = Math.sign(x - a.x); a.el.style.setProperty('--d', d); a.el.classList.toggle('left', d < 0); };
-const HALF = y => 33.3 * far(y) / W(); // how far each of them stands from the middle when they are together
+const HALF = y => 37.4 * far(y) / W(); // how far each of them stands from the middle when they are together
 function together(name, say = '') { PAIR.on = true; PAIR.x = (A[0].x + A[1].x) / 2; PAIR.y = A[0].y; PAIR.up = A[0].up; PAIR.z = A[0].z; pose(PAIR, name, say); PAIR.el.classList.toggle('seated', PAIR.up > 0); PAIR.el.hidden = false; A.forEach(a => { a.el.hidden = true; }); }
 function apart(name = 'stand') { PAIR.on = false; PAIR.el.hidden = true; A[0].x = PAIR.x - HALF(PAIR.y); A[1].x = PAIR.x + HALF(PAIR.y); A[0].y = A[1].y = PAIR.y; A.forEach(a => pose(a, name)); }
 const ponds = () => here().items.filter(i => i.n === 'pond').map(i => { const w = 98 * i.k * far(i.y); return { x: X(i.x), y: Y(i.y) - w * .46, a: w + 16, b: w * .46 + 14 }; });
