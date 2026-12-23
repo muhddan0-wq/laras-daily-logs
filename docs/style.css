@@ -123,9 +123,17 @@ svg{fill:none;stroke:var(--rose);stroke-width:1.9;stroke-linecap:round;stroke-li
 .bar{position:absolute;left:10px;right:10px;bottom:max(14px,env(safe-area-inset-bottom));height:78px;background:var(--card);border-radius:24px 28px 22px 30px;box-shadow:0 4px 18px #7a5a5a44;display:flex;justify-content:space-around;align-items:center;z-index:5}
 .bar button{min-width:48px;height:70px;font-size:16px;line-height:1}
 .bar button[aria-pressed=true]{background:var(--blush);border-radius:16px}
+/* the corner button: tucked in, the page is only for reading; slid out, the tools sit beside it */
+#edit{position:absolute;left:16px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 14px);width:50px;height:50px;display:grid;place-items:center;z-index:6}
+#edit:not([hidden])~.bar{padding:0 4px 0 60px}
+#edit:not([hidden])~.bar button{min-width:40px;font-size:14px}
+#edit:not([hidden])~.bar .knob{width:42px;height:42px}
+.reading :is(#pagePaper,#pageBin){visibility:hidden}
+.reading #title::placeholder{color:transparent}
+.reading .words:empty:before{content:none}
 
 #draw{position:absolute;inset:0;z-index:10}
-#draw canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#draw>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .pens{position:absolute;left:14px;right:14px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 88px);background:var(--card);border-radius:24px;padding:8px 10px;display:flex;justify-content:space-between;box-shadow:0 4px 18px #7a5a5a44}
 .pens button{width:36px;height:40px;display:grid;place-items:center}
 .pens i{display:block;width:27px;height:27px;border-radius:50%;border:1px solid #0002}

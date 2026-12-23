@@ -175,7 +175,7 @@ class Board {
     for (const [n, h] of on) addEventListener(n, h);
   }
   select(it) {
-    if (this.locked) return;
+    if (this.locked || this.read) return;
     this.unselect(); this.sel = it;
     const d = this.nodes.get(it); d.classList.add('sel');
     const grip = (cls, ic, size) => { const g = el('div', { className: 'grip ' + cls }, icon(ic)); g.onpointerdown = e => this.drag(e, it, d, size); return g; };
@@ -235,7 +235,18 @@ function showItemBar(b, it) {
     tool('bin', 'remove', () => b.remove(it)),
     tool('tick', 'done', () => b.unselect()));
 }
-function showBars() { $('#itemBar').hidden = true; $('#addBar').hidden = !board || !!board.locked; }
+function showBars() { $('#itemBar').hidden = true; $('#addBar').hidden = !board || !!board.locked || !!board.read; $('#edit').hidden = !page; }
+// A diary page is only for reading until she slides the tools out of the corner button.
+function edit(on) {
+  if (!page || !board) return;
+  const bar = $('#addBar'), b = $('#edit'), slide = [{ clipPath: 'inset(-14px calc(100% - 62px) -14px -14px round 28px)' }, { clipPath: 'inset(-14px round 28px)' }];
+  board.unselect(); board.read = !on; $('#page').classList.toggle('reading', !on); $('#title').readOnly = !on; $('#title').blur();
+  b.setAttribute('aria-expanded', on); b.setAttribute('aria-label', on ? 'Finish changing this page' : 'Change this page'); b.querySelector('use').setAttribute('href', on ? '#i-back' : '#i-draw');
+  if (!on) { if (bar.hidden || isCalm()) return showBars(); bar.animate(slide.reverse(), { duration: 220, easing: 'ease-in' }).onfinish = () => board?.sel || showBars(); return; }
+  fillAddBar(false); showBars(); if (isCalm()) return;
+  bar.animate(slide, { duration: 380, easing: 'cubic-bezier(.3,1.2,.5,1)' });
+  [...bar.children].forEach((t, i) => t.animate([{ opacity: 0, transform: 'translateX(-26px) scale(.5)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 50 + i * 40, fill: 'backwards', easing: 'cubic-bezier(.3,1.5,.5,1)' }));
+}
 function fillAddBar(cover) {
   $('#addBar').replaceChildren(
     tool('photo', 'photo', () => pickPicture((src, i) => addPic('photo', src, i), true)),
@@ -346,7 +357,7 @@ $('#viewer').onclose = () => { const v = $('#viewer video'); if (small?.src && !
 const INKS = ['#5a4a4f', '#c9738a', '#e98a7b', '#e2b25f', '#8fa58a', '#7f9cc0', '#a68fc4', '#ffffff'];
 function startDrawing() {
   const box = $('#draw'), c = box.querySelector('canvas'), g = c.getContext('2d'), b = board, W = $('#app').clientWidth, H = $('#app').clientHeight;
-  c.width = W * 2; c.height = H * 2; box.hidden = false; $('#addBar').hidden = true;
+  c.width = W * 2; c.height = H * 2; box.hidden = false; $('#addBar').hidden = $('#edit').hidden = true;
   let ink = INKS[1], wide = 5, rub = false, strokes = [], cur = null;
   const paint = s => {
     g.globalCompositeOperation = s.rub ? 'destination-out' : 'source-over'; g.strokeStyle = s.ink; g.lineWidth = s.wide; g.lineCap = g.lineJoin = 'round';
@@ -490,7 +501,7 @@ function newPage() {
   const p = { id: crypto.randomUUID(), created: Date.now(), edited: 0, title: '', stars: 0, paper: S.paper, pic: null, items: [
     { ...f('bengal', 268, 40, 112, 14), start: true }, { ...f('agatha', 236, 520, 150, -8), start: true },
     { k: 'text', text: '', fs: 21, x: 26, y: 266, w: 240, r: 0, start: true }] };
-  savePage(p); showPage(p);
+  savePage(p); showPage(p); toast('tap the little button in the corner to start writing');
 }
 async function paintPaper() {
   const s = $('#sheet'), u = page.pic && await mediaURL(page.pic);
@@ -500,13 +511,13 @@ function showPage(p) {
   page = p; opened = Date.now(); live.set(p.id, p); const save = () => savePage(p);
   $('.date b').textContent = day(p.created); $('.date span').textContent = stamp(p.created);
   const t = $('#title'); t.value = p.title; t.oninput = () => { p.title = t.value; save(); }; t.onkeydown = e => { if (e.key === 'Enter') t.blur(); };
-  const rate = () => $('#stars').replaceChildren(...[1, 2, 3, 4, 5].map(n => { const b = el('button', { onclick: () => { p.stars = p.stars === n ? 0 : n; save(); rate(); if (p.stars === 5) { pal('jump', Math.random() < .5 ? 0 : 1); const q = $('#stars').getBoundingClientRect(); burst('sparkles', q.left + q.width / 2, q.top + 20, { n: 22, wide: 90 }); } else if (p.stars && p.stars <= 2) pal('hug', 2, 'big hug'); } }, star(n <= p.stars)); b.setAttribute('aria-label', `${n} star${n > 1 ? 's' : ''}`); b.setAttribute('aria-pressed', n <= p.stars); return b; }));
+  const rate = () => $('#stars').replaceChildren(...[1, 2, 3, 4, 5].map(n => { const b = el('button', { onclick: () => { if (board?.read) return; p.stars = p.stars === n ? 0 : n; save(); rate(); if (p.stars === 5) { pal('jump', Math.random() < .5 ? 0 : 1); const q = $('#stars').getBoundingClientRect(); burst('sparkles', q.left + q.width / 2, q.top + 20, { n: 22, wide: 90 }); } else if (p.stars && p.stars <= 2) pal('hug', 2, 'big hug'); } }, star(n <= p.stars)); b.setAttribute('aria-label', `${n} star${n > 1 ? 's' : ''}`); b.setAttribute('aria-pressed', n <= p.stars); return b; }));
   rate(); paintPaper(); go('page');
   board = new Board($('#board'), p.items, save, () => {
     if (page !== p) return;
     let h = 0; for (const n of $('#board').querySelectorAll('.item')) h = Math.max(h, n.offsetTop + n.offsetHeight); $('#sheet').style.height = h + 130 + 'px';
   });
-  fillAddBar(false); showBars(); $('#page').scrollTop = 0;
+  edit(false); $('#page').scrollTop = 0;
 }
 function paperSheet(title, now, choose, own) {
   const tiles = PAPERS.map(n => { const b = el('button', { className: 'paper-' + n, onclick: () => { pop.close(); choose(n); } }); b.setAttribute('aria-label', n + ' paper'); b.setAttribute('aria-pressed', n === now); return b; });
@@ -593,7 +604,7 @@ async function tidy() { await flush(); const used = await usedMedia(); for (cons
 
 function go(id) { document.querySelectorAll('.item video').forEach(v => v.pause()); for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; requestAnimationFrame(() => { reskin(); refresh(); }); }
 document.querySelectorAll('[data-go]').forEach(b => { sewn(b); b.onclick = soon(() => { board?.unselect(); b.dataset.go === 'cover' ? closeBook() : showList(); }); });
-sewn($('#toMenu'), $('#toMenu'), 'plain').onclick = soon(function open() { turning ? setTimeout(open, 60) : menu(); }); sewn($('#pagePaper')); sewn($('#pageBin')); sewn($('#newPage'), $('#newPage'), 'pill');
+sewn($('#toMenu'), $('#toMenu'), 'plain').onclick = soon(function open() { turning ? setTimeout(open, 60) : menu(); }); sewn($('#pagePaper')); sewn($('#pageBin')); sewn($('#edit')).onclick = soon(() => edit(!!board?.read)); sewn($('#newPage'), $('#newPage'), 'pill');
 $('#openDiary').onclick = openBook; $('#book').onclick = openBook; $('#newPage').onclick = soon(newPage);
 $('#app').addEventListener('click', e => { if (board?.sel && e.target.isConnected && !e.target.closest('.item,.bar')) board.unselect(); });
 document.addEventListener('focusout', () => scrollTo(0, 0)); // iOS leaves the page shifted after the keyboard closes
