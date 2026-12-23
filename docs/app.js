@@ -24,7 +24,7 @@ const STICKERS = {
   'button-round': 'wax', 'button-heart': 'wax', 'button-flower': 'gel', 'button-star': 'gel', 'button-bunny': 'foam', 'button-dots': 'foam',
   'butterfly-pink': 'gel', 'butterfly-lilac': 'gel', 'butterfly-sage': 'foam', tulip: 'gel', camellia: 'foam', flutter: 'foam',
 };
-const DRAWN = { ...STICKERS, ...Object.fromEntries(Object.keys(SURPRISES).map(n => [n, SURPRISES[n][0]])), parcel: 'wax' };
+const DRAWN = { ...STICKERS, ...Object.fromEntries(Object.keys(SURPRISES).map(n => [n, SURPRISES[n][0]])), parcel: 'wax', ozempic: 'gel' };
 const PAINTED = /^(butterfly-|tulip|camellia|flutter)/; // museum paintings: only a little puff, so they still look painted
 const PAPERS = ['dots', 'lines', 'gingham', 'garden', 'sage', 'lilac'];
 const f = (name, x, y, w, r = 0) => ({ k: 'pic', src: 'f:' + name, x, y, w, r });

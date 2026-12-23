@@ -3,7 +3,7 @@
 // Run with a local server and open /test/. Uses its own records and removes them after.
 import { get, put, del, addMedia, dropMedia, makeBackup, readBackup, shrinkVideo, shrinkPhoto, cleanItems } from '../docs/lib.js';
 import { chibi, cleanUs, POSES, CHOICES } from '../docs/chibi.js';
-import { cleanGarden, cleanHome, INDOORS, OUTDOORS, cleanMenu, cleanFed, tummy, sizeOf } from '../docs/kept.js';
+import { cleanGarden, cleanHome, INDOORS, OUTDOORS, cleanMenu, cleanFed, tummy, sizeOf, slimmer } from '../docs/kept.js';
 const log = (n, ok, x = '') => { o.textContent += `${ok ? 'PASS' : 'FAIL'} ${n} ${x}\n`; };
 const text = async b => new TextDecoder().decode(await b.arrayBuffer());
 try {
@@ -28,6 +28,7 @@ try {
   const us = cleanUs([{ name: '<img src=x>', hair: 'constructor', skin: 'f' }]);
   log('characters only wear what the app knows', us.length === 2 && us[0].hair === 'long' && us[0].skin === 'f' && !chibi('wave', 0, us, '<img src=x>').includes('<img'));
   const D = 864e5, after = (n, days) => tummy({ at: D * 100, n }, D * (100 + days));
+  log('ozempic takes one size off at a time, and never starves anyone', [10, 5, 1, -2, -3.5].map(n => sizeOf(slimmer(n))).join() === '1,0,-1,-1,-2' && slimmer(-3.5) === -3.5);
   log('skin and bones 36 hours after a meal, and slims down first', [-2.9, -2, 0, 1, 3].every(n => sizeOf(after(n, 1.49)) > -2 && sizeOf(after(n, 1.501)) === -2) && sizeOf(after(1, .8)) === 0 && sizeOf(after(1, 1)) === -1 && after(0, 99) === -4 && after(9, 1) === 6 && sizeOf(after(9, 3.4)) === -1 && sizeOf(after(9, 3.6)) === -2 && tummy({ at: D * 100, n: 2 }, D) === 2 && tummy({ at: 0, n: 0 }) === 0);
   const gd = cleanGarden({ scene: 'constructor', weather: 'hail', items: [{ n: 'cherry', x: 9, y: 'a', k: 99 }, { n: '<img>' }, null, { n: 'toString' }] });
   log('a garden only holds what the app knows', gd.scene === 'meadow' && gd.weather === 'clear' && gd.items.length === 1 && gd.items[0].x === 1 && gd.items[0].y === .5 && gd.items[0].k === 1.8 && cleanGarden().items.length > 9 && cleanGarden({ items: [] }).items.length === 0);

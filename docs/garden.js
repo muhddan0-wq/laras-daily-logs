@@ -4,7 +4,7 @@
 import { S, el, pill, pop, sewn, soon, toast, picSrc, saveSettings, pickPicture, pickUs, showPage, showList, pagesNow, go } from './app.js';
 import { chibi, POSES } from './chibi.js';
 import { isCalm } from './fx.js';
-import { THINGS, ROOM, INDOORS, ALL, SCENES, WALLS, FLOORS, FOOD, TREATS, MOST, within, cleanMenu, tummy, sizeOf } from './kept.js';
+import { THINGS, ROOM, INDOORS, ALL, SCENES, WALLS, FLOORS, FOOD, TREATS, MOST, within, cleanMenu, tummy, sizeOf, slimmer } from './kept.js';
 import { SHOWS } from './shows.js';
 
 const STICKER = ['bunny', 'frog', 'snail', 'mochi', 'mushroom', 'bee'], src = n => STICKER.includes(n) ? `art/stickers/${n}.webp` : `art/${Object.hasOwn(INDOORS, n) || TREATS.includes(n) ? 'house' : 'garden'}/${n}.webp`;
@@ -19,7 +19,7 @@ const BOTH = { '-2': 'we are both starving, very dramatically', '-1': 'we are bo
 export const news = () => { const [a, b] = sizes(); return a === b ? BOTH[a] ?? 'come and see us' : mood(a && (!b || a < b) ? 0 : 1); };
 
 let place = 'garden', view = null; // view: where the window is, and which part of the garden it shows
-let G, q, H, top0, sel = null, tab = 'us', hour = null, tagT, editing = false, taking = false, playing = false, night = 0;
+let G, q, H, top0, sel = null, tab = '', part = 'us', hour = null, tagT, editing = false, taking = false, playing = false, night = 0;
 const FLAT = ['flat', 'nest', 'bowl'], nodes = new Map(), W = () => G.clientWidth, deep = () => H - top0 - 40, X = x => x * W(), Y = y => top0 + y * deep(), far = y => .6 + .5 * y;
 const garden = () => S.garden, inside = () => place === 'house', here = () => inside() ? S.home : S.garden, indoors = it => Object.hasOwn(INDOORS, it.n), stage = home => q(home ? '.room .items' : '.outside .items');
 
@@ -33,18 +33,20 @@ function build() {
     <section class="gcard gtray" hidden aria-label="Decorate"><div class="strip gtabs"></div><div class="strip gthings"></div></section>
     <section class="gcard gfood" hidden aria-label="Feed"><div class="strip gwho"></div><p class="gsay" role="status"></p><div class="strip gthings"></div></section>
     <section class="gcard gair" hidden aria-label="Sky and weather"><div class="strip gweather"></div><label>peek at another time: <b></b><input type="range" min="0" max="24" step=".1"></label><div class="strip"><button class="pill glive">back to now</button></div></section>
-    <button class="corner gpen" aria-label="Decorate">${icon(ICON.gpen)}</button><button class="corner gfeed" aria-label="Feed us">${icon(ICON.gfeed)}</button><button class="corner gsky" aria-label="Sky and weather">${icon(ICON.gsky)}</button><div class="door"></div>`;
+    <section class="gcard gacts" hidden aria-label="What shall we do"><div class="glist"></div><div class="gparts"></div></section>
+    <button class="corner gpen" aria-label="Decorate">${icon(ICON.gpen)}</button><button class="corner gfeed" aria-label="Feed us">${icon(ICON.gfeed)}</button><button class="corner gsky" aria-label="Sky and weather">${icon(ICON.gsky)}</button><button class="corner gact" aria-label="What shall we do">${icon(ICON.gact)}</button><div class="door"></div>`;
   sewn(q('.gback')).onclick = soon(() => inside() ? door('garden') : showList());
   for (const [b, card] of Object.entries(CARDS)) sewn(q(b)).onclick = soon(() => open(q(card).hidden ? card : ''));
   q('.gair input').oninput = e => { hour = +e.target.value; sky(); }; q('.glive').onclick = () => { hour = null; sky(); };
   [60, 128, 26, 92, 158, 4].forEach((top, i) => { const c = el('img', { className: 'cl', src: 'art/garden/cloud.webp', alt: '' }); c.style.cssText = `top:${top}px;width:${[150, 112, 190, 170, 140, 160][i]}px;animation-duration:${[120, 160, 140, 110, 180, 150][i]}s;animation-delay:${-[30, 110, 80, 14, 60, 130][i]}s`; q('.clouds').append(c); });
   for (let i = 0; i < 38; i++) { const s = el('div', { className: 'twink' }); s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 18}%;scale:${.4 + Math.random() * .8};animation-delay:${-Math.random() * 6}s`; q('.glow').prepend(s); }
-  for (const a of ALL3) { a.el = el('div', { className: 'actor' + (a === PAIR ? ' both' : a === C ? ' puss' : '') }); a.el.onclick = () => { if (editing) { tab = 'us'; pick(null); } else if (!q('.gfood').hidden && a !== PAIR) { eater = a.who; table(); } else if (a === C) pester(); else hearts(a.el); }; stage().append(a.el); }
+  for (const a of ALL3) { a.el = el('div', { className: 'actor' + (a === PAIR ? ' both' : a === C ? ' puss' : '') }); a.el.onclick = () => { if (editing) open('.gacts'); else if (!q('.gfood').hidden && a !== PAIR) { eater = a.who; table(); } else if (a === C) pester(); else hearts(a.el); }; stage().append(a.el); }
+  G.addEventListener('click', e => { if (!q('.gacts').hidden && !e.target.closest('.gacts,.corner')) open(''); }, true); // tapping anywhere else puts the menu away
   addEventListener('resize', () => playing && layout());
   pop.addEventListener('close', () => { if (playing) { for (const a of ALL3) a.now = ''; live(before || 'roam'); } }); // she may have changed how they look
 }
-const ICON = { gpen: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', gfeed: 'M3 12h18a9 8 0 01-5 7H8a9 8 0 01-5-7zM9 8q-2-2 0-4M14 8q-2-2 0-4', gsky: 'M7 18a4 4 0 010-8 5.5 5.5 0 0110.5-1.5A4.700 4.700 0 0117.500 18zM12 2v2M4.500 5l1.500 1.500' };
-const CARDS = { '.gpen': '.gtray', '.gfeed': '.gfood', '.gsky': '.gair' };
+const ICON = { gact: 'M12 20C6 16 3.500 12.500 3.500 9A4.300 4.300 0 0112 7.500 4.300 4.300 0 0120.500 9C20.500 12.500 18 16 12 20z', gpen: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', gfeed: 'M3 12h18a9 8 0 01-5 7H8a9 8 0 01-5-7zM9 8q-2-2 0-4M14 8q-2-2 0-4', gsky: 'M7 18a4 4 0 010-8 5.5 5.5 0 0110.5-1.5A4.700 4.700 0 0117.500 18zM12 2v2M4.500 5l1.500 1.500' };
+const CARDS = { '.gpen': '.gtray', '.gfeed': '.gfood', '.gsky': '.gair', '.gact': '.gacts' };
 
 export function openGarden() {
   if (!G) build();
@@ -56,7 +58,7 @@ export function openGarden() {
 }
 // Everyone goes to the other place: the garden or the house.
 function move(to) {
-  stop(); stop('cat'); place = to; tvOff(); sel = null; tab = 'us';
+  stop(); stop('cat'); place = to; tvOff(); sel = null; tab = '';
   for (const n of ['.room', '.rtint', '.rglow']) q(n).hidden = !inside(); G.classList.toggle('home', inside()); q('.gname b').textContent = inside() ? 'Our home' : 'Our garden'; q('.gback').setAttribute('aria-label', inside() ? 'Back to the garden' : 'Back to all pages');
   PAIR.on = false; PAIR.el.hidden = true; for (const a of ALL3) { a.now = ''; a.up = a.z = 0; stage(inside()).append(a.el); } const [x, y] = inside() ? [.72, .72] : [.48, .56]; Object.assign(A[0], { x: x - .08, y }); Object.assign(A[1], { x: x + .08, y }); Object.assign(C, inside() ? { x: .56, y: .47 } : { x: .3, y: .62 });
   if (inside() && !S.home.been) { S.home.been = true; saveSettings(); }
@@ -143,7 +145,7 @@ function tag(d, title, line, fn) {
 function open(card) {
   editing = card === '.gtray'; taking = false; if (sel) nodes.get(sel)?.classList.remove('picked'); sel = null; q('.gtag').hidden = true;
   for (const [b, c] of Object.entries(CARDS)) { const on = c === card; q(c).hidden = !on; q(b).setAttribute('aria-expanded', on); q(b).querySelector('path').setAttribute('d', on ? 'M6 6l12 12M18 6L6 18' : ICON[b.slice(1)]); }
-  if (editing) tray();
+  if (editing) tray(); if (card === '.gacts') { acts(); if (before === 'roam') live('roam'); } // out from behind the menu
   if (card === '.gfood') { eater = size(0) < size(1) ? 0 : size(1) < size(0) ? 1 : eater; table(); live('dinner'); } else if (before === 'dinner' && playing) begin();
 }
 function pick(it) { nodes.get(sel)?.classList.remove('picked'); sel = it; nodes.get(it)?.classList.add('picked'); tray(); }
@@ -153,9 +155,8 @@ function tray() {
     const it = sel, set = f => () => { f(); put(it); saveSettings(); }; B.hidden = true;
     return T.replaceChildren(pill('smaller', set(() => { it.k = Math.max(.5, it.k * .88); })), pill('bigger', set(() => { it.k = Math.min(1.8, it.k * 1.14); })), pill('turn round', set(() => { it.f = !it.f; })), pill('put away', () => { here().items.splice(here().items.indexOf(it), 1); unmount(it); sel = null; saveSettings(); sky(); tray(); }), pill('done', () => pick(null)));
   }
-  const shop = inside() ? ROOM : THINGS; B.hidden = false; T.replaceChildren(...['us', ...Object.keys(shop), ...(inside() ? ['walls', 'floors'] : ['scenery'])].map(k => pill(k, () => { tab = k; B.scrollLeft = 0; tray(); }, k === tab))); T.scrollLeft = at;
+  const shop = inside() ? ROOM : THINGS, tabs = [...Object.keys(shop), ...(inside() ? ['walls', 'floors'] : ['scenery'])]; if (!tabs.includes(tab)) tab = tabs[0]; B.hidden = false; T.replaceChildren(...tabs.map(k => pill(k, () => { tab = k; B.scrollLeft = 0; tray(); }, k === tab))); T.scrollLeft = at;
   const tile = (n, name, fn, wide) => { const b = el('button', { className: wide ? 'wide' : '', onclick: fn }, el('img', { src: wide ? n : src(n), alt: '' })); b.setAttribute('aria-label', name); return b; };
-  if (tab === 'us') return B.replaceChildren(pill('change our emoji or how we look', () => pickUs((pose, who) => { asked = [pose, who]; open(''); live('emoji'); })), pill(inside() ? 'go out to the garden' : 'go in the house', () => { open(''); door(inside() ? 'garden' : 'house'); }), ...Object.keys(ASK).filter(can).map(k => pill(ASK[k], () => { open(''); live(k); })));
   const paper = (part, set) => B.replaceChildren(...Object.keys(set).map(k => { const b = tile(`art/house/${part}-${k}.webp`, set[k], () => { S.home[part] = k; saveSettings(); room(); tray(); }, true); b.setAttribute('aria-pressed', S.home[part] === k); return b; }));
   if (tab === 'walls') return paper('wall', WALLS); if (tab === 'floors') return paper('floor', FLOORS);
   if (tab === 'scenery') return B.replaceChildren(...Object.keys(SCENES).map(k => { const b = tile(`art/garden/far-${k}.webp`, SCENES[k], () => { garden().scene = k; saveSettings(); scenery(); sky(); tray(); }, true); b.setAttribute('aria-pressed', garden().scene === k); return b; }));
@@ -163,6 +164,13 @@ function tray() {
     if (here().items.length >= MOST) return toast('There is no room left. Put something away first');
     const it = { n, x: .35 + Math.random() * .3, y: (ALL[n][2] === 'wall' ? .5 : .2) + Math.random() * .15, k: 1, f: false, ...(inside() && { on: true }) }; here().items.push(it); mount(it); saveSettings(); sky(); pick(it);
   })));
+}
+
+/* what they can do: a small see-through menu that opens upwards. It stays open, so she can watch one and try the next. */
+function acts() {
+  q('.glist').replaceChildren(...Object.keys(ASK[part]).filter(can).map(k => { const b = pill(ASK[part][k], () => live(k), k === before); b.dataset.act = k; return b; }),
+    ...(part === 'us' ? [pill('all our emotes', () => pickUs((pose, who) => { asked = [pose, who]; open(''); live('emoji'); }))] : part === 'here' ? [pill(inside() ? 'go to the garden' : 'go in the house', () => { open(''); door(inside() ? 'garden' : 'house'); })] : []));
+  q('.gparts').replaceChildren(...Object.entries({ us: 'us', spot: 'Spot', here: inside() ? 'at home' : 'outside' }).map(([k, name]) => pill(name, () => { part = k; acts(); }, k === part)));
 }
 
 /* feeding. Spot is always fat, so nothing about her is counted or saved: she just gets her treats. */
@@ -177,17 +185,18 @@ function table() {
   B.replaceChildren(...(taking ? S.menu : [...S.menu, ...FOOD]).map(food), add, ...(S.menu.length ? [pill(taking ? 'done' : 'take one off', () => { taking = !taking; table(); })] : [])); B.scrollLeft = at;
 }
 async function eat(s, from) {
-  const who = eater, puss = who === 2, one = puss ? C : A[who], was = puss ? 0 : size(who); if (!puss) { const n = tummy(S.fed[who]); S.fed[who] = { at: Date.now(), n: Math.min(10, n + (n <= -1 ? 1.5 : 1)) }; saveSettings(); } // counted straight away, so it stays even if she closes the app now
+  const pen = s === 's:ozempic', who = eater, puss = who === 2, one = puss ? C : A[who], was = puss ? 0 : size(who); if (!puss) { const n = tummy(S.fed[who]); S.fed[who] = { at: Date.now(), n: pen ? slimmer(n) : Math.min(10, n + (n <= -1 ? 1.5 : 1)) }; saveSettings(); } // counted straight away, so it stays even if she closes the app now
   stop(); G.querySelectorAll('.bite').forEach(b => b.remove());
-  const r = from.getBoundingClientRect(), g = G.getBoundingClientRect(), im = el('img', { className: 'bite', src: from.querySelector('img').src, alt: '' }), k = far(one.y), mx = X(one.x) - (puss ? 6 * k : 0), my = Y(one.y) - one.up - (puss ? 34 : 51) * k, at = (x, y, z) => `translate(${x}px,${y}px) scale(${z})`; G.append(im);
+  const r = from.getBoundingClientRect(), g = G.getBoundingClientRect(), im = el('img', { className: 'bite', src: from.querySelector('img').src, alt: '' }), k = far(one.y), mx = X(one.x) - (puss ? 6 * k : 0), my = Y(one.y) - one.up - (puss ? 34 : pen ? 22 : 51) * k, at = (x, y, z) => `translate(${x}px,${y}px) scale(${z})`; G.append(im);
   try {
     await withSpot(async () => {
-      if (PAIR.on) apart(); pose(one, puss ? 'cateat' : 'eat'); if (puss) A.forEach(a => pose(a, 'love', '')); else { const other = A[1 - who]; size(1 - who) === -2 ? pose(other, 'starve', 'me too!') : pose(other, 'love'); pose(C, 'catsit', ''); }
+      if (PAIR.on) apart(); if (!pen) pose(one, puss ? 'cateat' : 'eat'); if (puss) A.forEach(a => pose(a, 'love', '')); else { const other = A[1 - who]; size(1 - who) === -2 ? pose(other, 'starve', 'me too!') : pose(other, 'love'); pose(C, 'catsit', ''); }
       const fly = im.animate([{ transform: at(r.left - g.left + r.width / 2, r.top - g.top + r.height / 2, 1.2) }, { transform: at((r.left - g.left + mx) / 2, my - 70, 1.3), offset: .5 }, { transform: at(mx, my, .8) }], { duration: isCalm() ? 1 : 520, easing: 'ease-in-out', fill: 'forwards' });
       await hold(.55); fly.commitStyles?.(); fly.cancel();
-      for (const z of [.6, .4, .2]) { im.style.transform = at(mx + (z * 20 - 8), my, z); crumbs(mx, my); await hold(.42); }
+      if (pen) { im.style.transform = at(mx + 24 * k, my, .8); await hold(.35); pose(one, 'gasp', 'ooh!'); await hold(1.3); } else for (const z of [.6, .4, .2]) { im.style.transform = at(mx + (z * 20 - 8), my, z); crumbs(mx, my); await hold(.42); }
       im.remove(); const now = puss ? 0 : size(who); if (!q('.gfood').hidden) q('.gsay').textContent = fed(eater);
       if (puss) pose(C, ...(s === 'ice' ? ['catice'] : pickOne([['catmew', 'mrrp!'], ['catrub'], ['catmeh', 'more.']])));
+      else if (pen) pose(one, ...(now < was ? ['jump', now > 0 ? 'getting there!' : now ? 'so skinny!' : 'skinny again!'] : now === -2 ? ['starve', 'food please'] : ['love', 'already skinny']));
       else pose(one, ...(now === 2 ? ['burp', 'BUUURP'] : now === -2 ? ['starve', 'more!'] : was < 0 ? ['love', 'thank you'] : now > was ? ['jump', 'oops'] : pickOne([['jump', 'yum!'], ['laugh', 'so good'], ['love', 'nom nom']])));
       hearts(one.el, 6); await hold(puss ? 3.6 : 2.6);
     })(); q('.gfood').hidden ? begin() : live('dinner');
@@ -217,11 +226,13 @@ function together(name, say = '') { PAIR.on = true; PAIR.x = (A[0].x + A[1].x) /
 function apart(name = 'stand') { PAIR.on = false; PAIR.el.hidden = true; A[0].x = PAIR.x - HALF(PAIR.y); A[1].x = PAIR.x + HALF(PAIR.y); A[0].y = A[1].y = PAIR.y; A.forEach(a => pose(a, name)); }
 const ponds = () => here().items.filter(i => i.n === 'pond').map(i => { const w = 98 * i.k * far(i.y); return { x: X(i.x), y: Y(i.y) - w * .46, a: w + 16, b: w * .46 + 14 }; });
 const wet = (x, y, p) => Math.hypot((x - p.x) / p.a, (y - p.y) / p.b);
-function spot(a = .14, b = .86, c = .22, d = .84) { for (let i = 0; i < 30; i++) { const s = { x: a + Math.random() * (b - a), y: c + Math.random() * (d - c) }; if (ponds().every(p => wet(X(s.x), Y(s.y), p) > 1.25)) return s; } return { x: .3, y: .7 }; }
+// While the menu is up they keep to the side it leaves free. In the house that is the floor between the couch and the bed.
+const free = () => q('.gacts').hidden ? 1 : 1 - 200 / W();
+function spot(a = .14, b = .86, c = .22, d = .84) { if (free() < 1) { b = Math.min(b, free() - .17); a = Math.min(a, b - .1); if (inside()) [c, d] = [.2, .38]; } for (let i = 0; i < 30; i++) { const s = { x: a + Math.random() * (b - a), y: c + Math.random() * (d - c) }; if (ponds().every(p => wet(X(s.x), Y(s.y), p) > 1.25)) return s; } return { x: .3, y: .7 }; }
 const PACE = { '-2': 20, '-1': 36, 0: 46, 1: 38, 2: 26 };
 function walk(a, to, how = a === C ? 'catwalk' : 'walk', pace) { if (a.up) hop(a, a.x, within(a.y + .05, 0, 1, .5), 0); a.z = 0; pose(a, how); a.to = to; a.v = pace ?? (a === C ? 30 : PACE[size(a.who)]); return reach(a, how === 'run' || how === 'chase' ? 5 : 12, a === C && !C.busy ? 'cat' : 'us'); }
 // Somewhere nothing stands in front of them. `more`: who else stands in the row, counted in steps to the side; `m` is which side.
-function clearing(a = inside() ? .2 : .28, b = inside() ? .8 : .72, more = [], side) { const flat = ['wall', ...FLAT]; for (let i = 0; i < 400; i++) { const s = spot(a, b, .3, .84); if (more.length) s.m = side ?? (Math.random() < .5 ? -1 : 1); const row = [s, ...more.map(n => beside(s, n))]; if (row.every(s => s.x > .07 && s.x < .945) && !row.some(s => here().items.some(t => !flat.includes(ALL[t.n][2]) && Math.abs(t.x - s.x) < (more.length ? .11 : .24) + ALL[t.n][1] * t.k / 900 && t.y > s.y - .03 && t.y < s.y + ALL[t.n][1] * t.k / 420))) return s; } return inside() ? spot(.62, .78, .6, .84) : spot(.3, .7, .36, .8); }
+function clearing(a = inside() ? .2 : .28, b = inside() ? .8 : .72, more = [], side) { if (free() < 1 && more.length) a = .1; const flat = ['wall', ...FLAT]; for (let i = 0; i < 400; i++) { const s = spot(a, b, .3, .84); if (more.length) s.m = side ?? (Math.random() < .5 ? -1 : 1); const row = [s, ...more.map(n => beside(s, n))]; if (row.every(s => s.x > .07 && s.x < free() - .055) && !row.some(s => here().items.some(t => !flat.includes(ALL[t.n][2]) && Math.abs(t.x - s.x) < (more.length ? .11 : .24) + ALL[t.n][1] * t.k / 900 && t.y > s.y - .03 && t.y < s.y + ALL[t.n][1] * t.k / 420))) return s; } return inside() ? spot(.62, .78, .6, .84) : spot(.3, .7, .36, .8); }
 async function meet() { const s = clearing(), h = HALF(s.y); await Promise.all([walk(A[0], { x: s.x - h, y: s.y }), walk(A[1], { x: s.x + h, y: s.y })]); A[0].x = s.x - h; A[1].x = s.x + h; A[0].y = A[1].y = s.y; }
 async function pairUp(name, secs, say) { await meet(); together(name, say); await hold(secs); apart(); }
 const pickOne = l => l[Math.floor(Math.random() * l.length)], maybe = n => Math.random() < n;
@@ -281,7 +292,7 @@ const ACTS = {
   },
   emoji: async () => { const [p, who] = asked, say = POSES[p].say; if (POSES[p].cat) return withSpot(async () => { down(C); pose(C, p, say); await hold(12); })(); if (POSES[p].two) return pairUp(p, 14, say); A.forEach(down); pose(A[who], p, say); pose(A[1 - who], 'stand'); await hold(12); },
   // Nobody fed them. If only one is starving, the other keeps walking over to see if they are all right.
-  starve: async () => { if (size(0) === size(1)) return pairUp('starving', 14, 'feed us'); const [thin, pal] = size(1) === -2 ? [A[1], A[0]] : A; if (thin.up) await walk(thin, clearing()); pose(thin, 'starve', 'feed me'); await walk(pal, { x: thin.x + (thin.x > .5 ? -.24 : .24), y: thin.y }); pose(pal, 'cry', 'oh no'); await hold(6); pose(pal, 'stand'); await walk(thin, { x: within(thin.x + Math.random() * .3 - .15, .2, .8, .5), y: thin.y }); },
+  starve: async () => { if (size(0) === size(1) || !sizes().includes(-2)) return pairUp('starving', 14, 'feed us'); const [thin, pal] = size(1) === -2 ? [A[1], A[0]] : A; if (thin.up) await walk(thin, clearing()); pose(thin, 'starve', 'feed me'); await walk(pal, { x: thin.x + (thin.x > .5 ? -.24 : .24), y: thin.y }); pose(pal, 'cry', 'oh no'); await hold(6); pose(pal, 'stand'); await walk(thin, { x: within(thin.x + Math.random() * .3 - .15, .2, .8, .5), y: thin.y }); },
   // Spot comes over, rolls onto her back, and gets what she came for.
   rub: withSpot(async () => {
     const [a, b] = maybe(.5) ? A : [A[1], A[0]]; const at = clearing(undefined, undefined, [1, 2.2]); await Promise.all([walk(a, at), walk(b, beside(at, 2.2))]); pose(a, 'stand'); pose(b, 'stand');
@@ -317,7 +328,11 @@ const ACTS = {
   }),
 };
 const ALONE = ['crazy', 'robot', 'guitar', 'hula', 'boba'];
-const ASK = { sofa: 'sit on the couch', tv: 'watch TV', sleep: 'go to sleep', silly: 'crazy face', spin: 'spin around', rub: "rub Spot's belly", snub: 'pet Spot', ice: 'Spot wants ice', hug: 'a long hug', tickle: 'tickle', tag: 'play tag', gaze: 'lie down and look at the sky', peek: 'look at the floor', roam: 'just wander' };
+const ASK = {
+  us: { hug: 'a long hug', tickle: 'tickle', silly: 'crazy face', spin: 'spin around', starve: 'cry for food', roam: 'just wander' },
+  spot: { rub: "rub Spot's belly", snub: 'pet Spot', ice: 'Spot wants ice' },
+  here: { sofa: 'sit on the couch', tv: 'watch TV', sleep: 'go to sleep', tag: 'play tag', gaze: 'look at the sky', peek: 'look at the floor' },
+};
 // What there is to do here: the house needs the couch, the TV and the bed for theirs, and running and lying on the grass are for outside.
 const can = a => ({ sofa: () => inside() && find('couch'), tv: () => inside() && find('couch') && find('tv'), sleep: () => inside() && find('bed'), tag: () => !inside(), gaze: () => !inside(), peek: () => !inside() })[a]?.() ?? !['sofa', 'tv', 'sleep'].includes(a);
 function next() {
@@ -330,7 +345,7 @@ let lastAct = '';
 const begin = () => live(sizes().includes(-2) ? 'starve' : 'roam');
 async function live(first, it) {
   stop(); if (PAIR.on) apart(); PAIR.el.hidden = true; q('.gtag').hidden = true;
-  try { for (let a = first; playing; a = next(), it = undefined) { before = a; if (a !== 'roam') lastAct = a; await ACTS[a](it); } } catch (e) { if (e !== OVER) { console.error(e); } }
+  try { for (let a = first; playing; a = next(), it = undefined) { before = a; if (a !== 'roam') lastAct = a; G.querySelectorAll('.glist [data-act]').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === a)); await ACTS[a](it); } } catch (e) { if (e !== OVER) { console.error(e); } }
 }
 
 /* Spot, when nobody needs her: mostly asleep */

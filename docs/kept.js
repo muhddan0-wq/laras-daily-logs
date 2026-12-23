@@ -21,7 +21,7 @@ export const WALLS = { rose: 'rose', sage: 'leaves', butter: 'daisies', lilac: '
 export const OUTDOORS = Object.assign({}, ...Object.values(THINGS)), INDOORS = Object.assign({}, ...Object.values(ROOM)), ALL = { ...OUTDOORS, ...INDOORS }, SCENES = { meadow: 'meadow', blossom: 'cherry blossom', lavender: 'lavender', snow: 'snow' };
 const START = [['cherry', .85, .06], ['treehouse', .24, .1], ['pine', .5, 0], ['fence', .62, .1], ['pond', .7, .36], ['duck', .64, .3], ['hydrangea-blue', .09, .36], ['hydrangea-pink', .27, .33], ['lantern', .43, .28], ['daisies', .89, .54], ['tulips', .1, .66], ['frog', .88, .36], ['lavender', .9, .76], ['hydrangea-lilac', .73, .8], ['bunny', .28, .8], ['snail', .5, .86]].map(([n, x, y]) => ({ n, x, y, k: 1, f: false }));
 const HOME = [['shelf', .87, .03], ['couch-cream', .38, .17], ['tv', .84, .24], ['lamp', .05, .2], ['rug-red', .5, .46], ['table', .42, .4], ['plant', .07, .42], ['catbed', .83, .53], ['bowl', .63, .56], ['bed-pink', .27, .9], ['fairy', .5, .38], ['frames', .85, .56]].map(([n, x, y]) => ({ n, x, y, k: 1, f: false, on: true }));
-export const TREATS = ['ice', 'fish', 'biscuits'], FOOD = ['strawberry', 'dumpling', 'toast', 'macaron', 'peach'].map(n => 's:' + n), MOST = 150;
+export const TREATS = ['ice', 'fish', 'biscuits'], FOOD = ['strawberry', 'dumpling', 'toast', 'macaron', 'peach', 'ozempic'].map(n => 's:' + n), MOST = 150;
 
 /* what is kept. Anything saved or restored goes through these. */
 export const within = (v, a, b, d) => Number.isFinite(+v) && v !== null ? Math.max(a, Math.min(b, +v)) : d;
@@ -44,4 +44,6 @@ export function tummy(fed, now = Date.now()) {
   if (left < 0) return fed.n - days * 3;
   return n > -3 && left < 1.5 ? n - (n + 3) * left / 1.5 : Math.max(-4, Math.min(n, -3) - Math.max(0, n > -3 ? left - 1.5 : left) * 2);
 }
+// Ozempic: one size thinner each time, and never all the way to starving.
+export const slimmer = n => n >= 8 ? 5 : n >= 4 ? 1 : Math.min(n, -2);
 export const sizeOf = n => n <= -3 ? -2 : n <= -1.5 ? -1 : n < 4 ? 0 : n < 8 ? 1 : 2;

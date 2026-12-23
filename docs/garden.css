@@ -38,9 +38,13 @@
 #garden .gback{left:14px;top:calc(env(safe-area-inset-top) + 18px);z-index:2100}
 #garden .corner{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 4px);width:58px;height:58px;display:grid;place-items:center;z-index:2101}
 .corner svg{width:24px;height:24px}
-.gpen{left:16px}.gfeed{left:calc(50% - 29px)}.gsky{right:16px}
+.gpen{left:16px}.gfeed{left:calc(16px + (100% - 90px)/3)}.gsky{left:calc(16px + (100% - 90px)*2/3)}.gact{right:16px}
 .gcard{left:10px;right:10px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 74px);z-index:2100;background:var(--card);border-radius:24px 28px 22px 30px;box-shadow:0 4px 18px #7a5a5a55;padding:12px}
 .strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}.strip::-webkit-scrollbar{display:none}.strip .pill{flex:none;min-height:44px}
+/* what they can do: see-through, and on the right, so the two of them can still be watched */
+.gacts:not([hidden]){left:auto;width:188px;padding:8px;background:#fffdf973;box-shadow:0 4px 18px #7a5a5a33;animation:g-up .2s ease-out;transform-origin:85% 100%}@keyframes g-up{from{transform:translateY(16px) scale(.92);opacity:0}}
+.glist{display:grid;gap:5px;max-height:calc(100vh - 330px);overflow-y:auto;scrollbar-width:none}.glist .pill{min-height:42px;padding:7px 14px;background:#fffdf9c7}.gparts{display:flex;gap:4px;margin-top:8px}.gparts .pill{flex:1 1 auto;min-height:42px;padding:6px 5px;text-align:center;font-weight:700}
+.gacts .pill[aria-pressed=true]{background:var(--rose)}
 .gthings{margin-top:8px}
 .gthings>button:not(.pill){flex:none;position:relative;width:82px;height:86px;background:#f3f6ea;border-radius:16px;display:grid;place-items:center;padding:7px}
 .gthings img{max-width:100%;max-height:72px;object-fit:contain}
@@ -58,4 +62,4 @@
 #toGarden img{position:absolute;left:0;bottom:-46px;width:100%}
 #toGarden span{position:absolute;left:14px;bottom:12px;background:var(--card);border-radius:14px 18px 12px 20px;padding:3px 16px 6px 14px;text-align:left;line-height:1.1}
 #toGarden b{display:block;font:700 28px/1.1 Gwendolyn,cursive;color:var(--rose)}#toGarden small{font-size:16px}
-@media(prefers-reduced-motion:reduce){.cl,.lamp,.twink,.sway,.hop,.quilt,.telly,.telly g{animation:none}.hopping{transition:none}.cl{left:20%}}
+@media(prefers-reduced-motion:reduce){.gacts{animation:none!important}.cl,.lamp,.twink,.sway,.hop,.quilt,.telly,.telly g{animation:none}.hopping{transition:none}.cl{left:20%}}
