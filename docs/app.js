@@ -7,9 +7,10 @@ import { burst, flakes, isCalm } from './fx.js';
 import { tune, refresh, hush, music, openedFromSpotify, FORMS } from './music.js';
 import { cutSticker, squishyMaker } from './maker.js';
 import { SURPRISES, unwrap } from './gift.js';
-import { openGarden, leaveGarden, sizes, news } from './garden.js';
+import { leaveGarden, sizes, news } from './garden.js';
 import { cleanGarden, cleanHome, cleanMenu, cleanFed } from './kept.js';
-export { S, sewn, soon, picSrc, saveSettings, pickPicture, pickUs, showPage, showList, pagesNow, go };
+import { openPost, check, recount, letterNews, letterTop, leaveLetter, showScrap, writeLetter } from './letters.js';
+export { S, sewn, soon, picSrc, saveSettings, pickPicture, pickUs, showPage, showList, pagesNow, lettersNow, newPage, card, when, blank, flush, shut, go };
 
 const $ = s => document.querySelector(s);
 export const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -242,7 +243,7 @@ function showItemBar(b, it) {
     tool('bin', 'remove', () => b.remove(it)),
     tool('tick', 'done', () => b.unselect()));
 }
-function showBars() { $('#itemBar').hidden = true; $('#addBar').hidden = !board || !!board.locked || !!board.read; $('#edit').hidden = !page; }
+function showBars() { $('#itemBar').hidden = true; $('#addBar').hidden = !board || !!board.locked || !!board.read; $('#edit').hidden = !page || (page.letter && page.letter.state !== 'draft'); }
 // A diary page is only for reading until she slides the tools out of the corner button.
 function edit(on) {
   if (!page || !board) return;
@@ -257,7 +258,7 @@ function edit(on) {
 function fillAddBar(cover) {
   $('#addBar').replaceChildren(
     tool('photo', 'photo', () => pickPicture((src, i) => addPic('photo', src, i), true)),
-    ...(cover ? [tool('paper', 'backdrop', coverBack)] : [tool('video', 'video', () => fromPhone('video/*', addVideo))]),
+    ...(cover ? [tool('paper', 'backdrop', coverBack)] : page?.letter ? [] : [tool('video', 'video', () => fromPhone('video/*', addVideo))]),
     tool('draw', 'draw', startDrawing),
     tool('sticker', 'stickers', () => pickPicture((src, i, feel) => addPic('pic', src, i, feel), true, true)),
     ...(cover ? [] : [tool('music', 'music', () => music(m => board.add({ k: 'music', ...m, r: 0, w: 176, ...board.spot(176) })))]),
@@ -501,32 +502,39 @@ function showParcel() {
   if (S.gift && !box.firstChild) squishy(box, 's:parcel', 'wax', 84).catch(e => console.warn(e));
 }
 $('#gift').onclick = () => S.gift && unwrap(S.gift, () => { S.got.push(S.gift); S.gift = ''; saveSettings(); showParcel(); }).catch(oops);
-const pagesNow = async () => (await all('pages')).map(p => live.get(p.id) ?? p).sort((a, b) => b.created - a.created);
+const allNow = async () => (await all('pages')).map(p => live.get(p.id) ?? p).sort((a, b) => b.created - a.created), pagesNow = async () => (await allNow()).filter(p => !p.letter), lettersNow = async () => (await allNow()).filter(p => p.letter);
+// Opened but never touched.
+const blank = p => !p.title && !p.stars && !p.pic && p.items.every(i => i.start && (i.k !== 'text' || !i.text));
+// Puts a letter away, and gives back which one it was.
+async function shut() { board = null; await flush(); const p = page; if (p?.letter.state === 'draft' && blank(p)) await del('pages', p.id); page = null; showBars(); return p; }
+function card(p, name, line, ...more) {
+  const im = el('img', { alt: '' }), hero = p.items.find(i => i.k === 'photo' || i.k === 'video') ?? p.items.find(i => i.k === 'pic');
+  if (hero) (hero.k === 'video' ? mediaURL(hero.src.slice(2), true) : picSrc(hero.src)).then(u => { if (u) im.src = u; else im.hidden = true; }); else im.hidden = true;
+  if (hero?.k === 'pic') im.className = 'fl';
+  return el('button', { className: 'card', onclick: () => showPage(p) }, im, el('span', {}, el('b', { textContent: name }), el('small', { textContent: line }), ...more));
+}
 async function showList() {
   board = null; await flush();
   if (page && page.edited > opened && (page.title || page.items.length > 3 || page.items.some(i => i.text))) wrapParcel() ? pal('love', 1, 'for you!') : new Date().getHours() >= 21 ? pal('sleepy', 1, `night, ${S.us[0].name}`) : pal(...[['love', 1], ['lean', 2], ['plush', 1], ['blow', 0], ['bil', 0]][Math.floor(Math.random() * 5)]);
   // A page she opened but never touched isn't worth keeping.
-  if (page && !page.title && !page.stars && !page.pic && page.items.every(i => i.start && (i.k !== 'text' || !i.text))) await del('pages', page.id);
-  page = null; showBars(); showParcel(); $('#toGarden small').textContent = news();
+  if (page && blank(page)) await del('pages', page.id);
+  page = null; showBars(); showParcel(); $('#toGarden small').textContent = letterNews() || news();
   const ps = await pagesNow();
   $('#listName').textContent = S.name;
   $('#cards').replaceChildren(...(ps.length ? ps.map(p => {
-    const im = el('img', { alt: '' }), hero = p.items.find(i => i.k === 'photo' || i.k === 'video') ?? p.items.find(i => i.k === 'pic');
-    if (hero) (hero.k === 'video' ? mediaURL(hero.src.slice(2), true) : picSrc(hero.src)).then(u => { if (u) im.src = u; else im.hidden = true; }); else im.hidden = true;
-    if (hero?.k === 'pic') im.className = 'fl';
     const stars = el('span'); stars.setAttribute('aria-label', p.stars + ' stars'); if (p.stars) stars.append(...[1, 2, 3, 4, 5].map(n => star(n <= p.stars)));
-    return el('button', { className: 'card', onclick: () => showPage(p) }, im, el('span', {}, el('b', { textContent: p.title || day(p.created) }), el('small', { textContent: when(p.created, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }), stars));
+    return card(p, p.title || day(p.created), when(p.created, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }), stars);
   }) : [el('p', { textContent: 'No pages yet. Today is a lovely day to start.' })]));
   go('list');
 }
 
 /* one page */
 let opened = 0;
-function newPage() {
+function newPage(more) {
   const p = { id: crypto.randomUUID(), created: Date.now(), edited: 0, title: '', stars: 0, paper: S.paper, pic: null, items: [
     { ...f('bengal', 268, 40, 112, 14), start: true }, { ...f('agatha', 236, 520, 150, -8), start: true },
-    { k: 'text', text: '', fs: 21, x: 26, y: 266, w: 240, r: 0, start: true }] };
-  savePage(p); showPage(p); toast('tap the little button in the corner to start writing');
+    { k: 'text', text: '', fs: 21, x: 26, y: 266, w: 240, r: 0, start: true }], ...more };
+  savePage(p); showPage(p); if (!p.letter) toast('tap the little button in the corner to start writing');
 }
 async function paintPaper() {
   const s = $('#sheet'), u = page.pic && await mediaURL(page.pic);
@@ -537,12 +545,12 @@ function showPage(p) {
   $('.date b').textContent = day(p.created); $('.date span').textContent = stamp(p.created);
   const t = $('#title'); t.value = p.title; t.oninput = () => { p.title = t.value; save(); }; t.onkeydown = e => { if (e.key === 'Enter') t.blur(); };
   const rate = () => $('#stars').replaceChildren(...[1, 2, 3, 4, 5].map(n => { const b = el('button', { onclick: () => { if (board?.read) return; p.stars = p.stars === n ? 0 : n; save(); rate(); if (p.stars === 5) { pal('jump', Math.random() < .5 ? 0 : 1); const q = $('#stars').getBoundingClientRect(); burst('sparkles', q.left + q.width / 2, q.top + 20, { n: 22, wide: 90 }); } else if (p.stars && p.stars <= 2) pal('hug', 2, 'big hug'); } }, star(n <= p.stars)); b.setAttribute('aria-label', `${n} star${n > 1 ? 's' : ''}`); b.setAttribute('aria-pressed', n <= p.stars); return b; }));
-  rate(); paintPaper(); go('page');
+  rate(); $('#stars').hidden = !!p.letter; t.placeholder = p.letter ? 'my darling' : 'name your day'; $('#page').classList.toggle('letter', !!p.letter); $('#letterDo').replaceChildren(); if (p.letter) letterTop(p); paintPaper(); go('page');
   board = new Board($('#board'), p.items, save, () => {
     if (page !== p) return;
     let h = 0; for (const n of $('#board').querySelectorAll('.item')) h = Math.max(h, n.offsetTop + n.offsetHeight); $('#sheet').style.height = h + 130 + 'px';
   });
-  edit(false); $('#page').scrollTop = 0;
+  $('#page').dataset.state = p.letter?.state ?? ''; edit(p.letter?.state === 'draft'); $('#page').scrollTop = 0;
 }
 function paperSheet(title, now, choose, own) {
   const tiles = PAPERS.map(n => { const b = el('button', { className: 'paper-' + n, onclick: () => { pop.close(); choose(n); } }); b.setAttribute('aria-label', n + ' paper'); b.setAttribute('aria-pressed', n === now); return b; });
@@ -553,8 +561,8 @@ function paperSheet(title, now, choose, own) {
 $('#pagePaper').onclick = () => sheet(...paperSheet('pick your paper', page.pic ? '' : page.paper, n => { page.paper = n; page.pic = null; savePage(page); paintPaper(); },
   () => pickPicture(src => { if (src.startsWith('f:')) return toast('pick one of your own pictures for the paper'); page.pic = src.slice(2); savePage(page); paintPaper(); })));
 $('#pageBin').onclick = async () => {
-  if (!confirm('Delete this page for good? This cannot be undone.')) return;
-  page.gone = true; await flush(); await del('pages', page.id); page = null; await tidy(); showList();
+  const { letter } = page; if (!confirm(`Delete this ${letter ? 'letter' : 'page'} for good? This cannot be undone.`)) return;
+  page.gone = true; await flush(); await del('pages', page.id); page = null; await tidy(); letter ? showScrap() : showList();
 };
 
 /* the menu behind the one button on the front, and what it opens */
@@ -605,7 +613,7 @@ function settings() {
     el('h3', { textContent: 'paper for new pages' }), papers,
     el('h3', { textContent: 'keep it safe' }), el('div', { className: 'row' }, back, pill('bring back a backup', () => fromPhone('', restore))),
     el('h3', { textContent: 'remind me every Monday' }), remind,
-    el('p', { className: 'note', textContent: 'Everything stays on this phone. If the app or the phone goes, so does the diary, so save a backup now and then.' }));
+    el('p', { className: 'note', textContent: 'Everything stays on this phone, except the letters you send. If the app or the phone goes, so does the diary, so save a backup now and then.' }));
 }
 pop.onclose = () => { if ($('#cover').hidden === false && !$('#cover').classList.contains('decorating')) showCover(); };
 function hello() { const fed = sizes(), thin = fed.indexOf(-2); if (thin < 0) pal('wave', 1, `hi ${S.us[0].name}!`, fed); else fed[0] === fed[1] ? pal('starving', 2, 'feed us', fed) : pal('starve', thin, 'feed me', fed); }
@@ -615,7 +623,7 @@ async function restore([file]) {
     toast('bringing your pages back…', true);
     await flush(); const r = await readBackup(file); live.clear();
     if (r.settings && (!await get('kv', 'settings') || confirm('Use the name and covers from the backup too?'))) { const { got, menu } = S; S = cleanSettings(r.settings); S.got = [...new Set([...got, ...S.got])]; S.menu = cleanMenu([...menu, ...S.menu]); await put('kv', S, 'settings'); }
-    toast(`${r.added} page${r.added === 1 ? '' : 's'} brought back`); pop.close();
+    await recount(); toast(`${r.added} page${r.added === 1 ? '' : 's'} brought back`); pop.close();
   } catch (e) { console.error(e); toast(e?.name === 'QuotaExceededError' ? 'Your phone is too full to bring everything back' : 'That file is not a diary backup, or part of it is missing'); }
 }
 const usedMedia = async () => new Set([...S.menu.map(m => ({ pic: m.slice(2), items: [] })), ...(await all('pages')), ...Object.values(S.covers)].flatMap(h => [h.pic, ...h.items.map(i => i.src?.startsWith('m:') && i.src.slice(2))]));
@@ -628,17 +636,17 @@ async function tidyPictures() {
 // Videos and doodles that are no longer on any page would only fill up the phone.
 async function tidy() { await flush(); const used = await usedMedia(); for (const m of await all('media')) if (m.kind !== 'pic' && !used.has(m.id)) await dropMedia(m.id); }
 
-function go(id) { if (id !== 'garden') leaveGarden(); document.querySelectorAll('.item video').forEach(v => v.pause()); for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; requestAnimationFrame(() => { reskin(); refresh(); }); }
-document.querySelectorAll('[data-go]').forEach(b => { sewn(b); b.onclick = soon(() => { board?.unselect(); b.dataset.go === 'cover' ? closeBook() : showList(); }); });
-sewn($('#toMenu'), $('#toMenu'), 'plain').onclick = soon(function open() { turning ? setTimeout(open, 60) : menu(); }); sewn($('#pagePaper')); sewn($('#pageBin')); sewn($('#edit')).onclick = soon(() => edit(!!board?.read)); sewn($('#newPage'), $('#newPage'), 'pill');
-$('#openDiary').onclick = openBook; $('#book').onclick = openBook; $('#newPage').onclick = soon(newPage); $('#toGarden').onclick = () => openGarden();
+function go(id) { check(); if (id !== 'garden') leaveGarden(); document.querySelectorAll('.item video').forEach(v => v.pause()); for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; requestAnimationFrame(() => { reskin(); refresh(); }); }
+document.querySelectorAll('[data-go]').forEach(b => { sewn(b); b.onclick = soon(() => { board?.unselect(); b.dataset.go === 'cover' ? closeBook() : page?.letter ? leaveLetter() : showList(); }); });
+sewn($('#toMenu'), $('#toMenu'), 'plain').onclick = soon(function open() { turning ? setTimeout(open, 60) : menu(); }); sewn($('#pagePaper')); sewn($('#pageBin')); sewn($('#edit')).onclick = soon(() => edit(!!board?.read)); sewn($('#newPage'), $('#newPage'), 'pill'); sewn($('#newLetter'), $('#newLetter'), 'pill').onclick = soon(writeLetter);
+$('#openDiary').onclick = openBook; $('#book').onclick = openBook; $('#newPage').onclick = soon(newPage);
 $('#app').addEventListener('click', e => { if (board?.sel && e.target.isConnected && !e.target.closest('.item,.bar')) board.unselect(); });
 document.addEventListener('focusout', () => scrollTo(0, 0)); // iOS leaves the page shifted after the keyboard closes
 
 try {
   S = cleanSettings(await get('kv', 'settings'));
   await Promise.all(['700 50px Gwendolyn', '700 22px Gaegu'].map(f => document.fonts.load(f))); // the buttons are cut to fit their words, so the letters have to be there first
-  await tidy(); await showCover();
+  await tidy(); await showCover(); await openPost();
   const back = await openedFromSpotify().catch(e => (console.warn(e), false)), asked = !back && await monday();
   document.addEventListener('visibilitychange', () => document.hidden || monday().catch(console.warn));
   const today = new Date().toLocaleDateString('en-CA'); if (!back && !asked && S.hi !== today) { S.hi = today; saveSettings(); setTimeout(() => $('#cover').hidden || hello(), 700); }

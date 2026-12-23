@@ -42,6 +42,9 @@ try {
   log('looks saved before hair had lengths are kept', old[0].hair === 'long' && old[0].len === 'l' && old[0].top === 'dress' && old[0].extra === 'cat' && old[1].hair === 'fluffy' && old[1].len === 'm' && old[1].eyes === 'sleepy' && cleanUs([{ hair: 'pony', len: 'x' }])[0].len === 'x');
   log('every animation draws, and has a name an old version can skip', Object.keys(POSES).every(p => /^[a-z]+$/.test(p) && (POSES[p].two ? [2] : [0, 1]).every(w => !/undefined|NaN/.test(chibi(p, w, cleanUs())))));
   log('the menu and their tummies survive nonsense', cleanMenu(['m:javascript:alert(1)', 's:cake', 's:cake', 5]).join() === 's:cake' && cleanMenu('x').length === 0 && cleanFed('x')[1].n === 0 && cleanFed([{ at: 'x', n: NaN }])[0].n === 0 && cleanFed([0, { at: 5, n: 99 }])[1].n === 10);
+  const lt = { ...pg, id: crypto.randomUUID(), letter: { from: 0, at: 7, state: 'out' } }, odd = { ...lt, id: crypto.randomUUID(), letter: { from: '<b>', at: 'x', state: 'constructor' } }; await put('pages', lt); await put('pages', odd); const lf = await makeBackup(); await del('pages', lt.id); await del('pages', odd.id); await readBackup(lf);
+  const l2 = (await get('pages', lt.id)).letter, l3 = (await get('pages', odd.id)).letter; await del('pages', lt.id); await del('pages', odd.id);
+  log('letters come back with a backup, and one that was on its way is not sent twice', l2.from === 0 && l2.at === 7 && l2.state === 'draft' && l3.from === 1 && l3.at === 0 && l3.state === 'kept' && !('letter' in await get('pages', pg.id)));
   log('GIF is not re-encoded', (await shrinkPhoto(new File(['GIF89a-hello'], 'a.gif', { type: 'image/gif' }))).size === 12);
   const c = document.createElement('canvas'); c.width = 4000; c.height = 3000; c.getContext('2d').fillRect(0, 0, 4000, 3000);
   const bm = await createImageBitmap(await shrinkPhoto(await new Promise(r => c.toBlob(r, 'image/jpeg'))));

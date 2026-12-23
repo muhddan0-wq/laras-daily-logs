@@ -75,6 +75,7 @@ export const POSES = {
   nap: { say: '', out: true, eyes: 'shut', mouth: 'small' },
   pet: { say: '', out: true, eyes: 'happy', mouth: 'smile' },
   give: { say: 'ice?', out: true, eyes: 'open', mouth: 'smile' },
+  note: { say: 'for you!', out: true, eyes: 'open', mouth: 'smile' },
   ...CATS,
 };
 
@@ -126,7 +127,7 @@ const arm = (side, c, skin, sleeve = 'full', size = 0) => {
     + (sleeve === 'none' ? '' : sleeve === 'puff' ? `<ellipse cx="${x + s * 2.5}" cy="${y + 3}" rx="${thick * .72}" ry="${thick * .66}" fill="${c}" stroke="${INK}" stroke-width="1.5"/>${line(`M${x - thick * .3} ${y + 9}q${thick * .3} 3 ${thick * .7} 0`, dark(c, .84), 1.4)}` : `<path d="${half}" stroke="${sleeve === 'short' ? INK : c}" stroke-width="${sleeve === 'short' ? thick + .6 : thin}"/>${sleeve === 'short' ? `<path d="${half}" stroke="${c}" stroke-width="${thin + .6}"/>` : ''}`) + '</g>';
 };
 
-const HELD = ['love', 'boba', 'plush', 'guitar', 'snack', 'give']; // things in their hands are drawn between the body and the arms
+const HELD = ['love', 'boba', 'plush', 'guitar', 'snack', 'give', 'note']; // things in their hands are drawn between the body and the arms
 const puff = (x, y, s, c = '#c9d27a') => `<path transform="translate(${x} ${y}) scale(${s})" d="M-15 8C-26 8-25-7-14-7C-13-19 5-20 8-10C20-13 26 4 14 8C10 15-8 15-15 8Z" fill="${c}" stroke="#7f8a3a" stroke-width="${2.6 / s}"/>`;
 const drop = (x, y, c = '#9ccbe6') => P(`M${x} ${y}Q${x - 6} ${y + 10} ${x} ${y + 13}Q${x + 6} ${y + 10} ${x} ${y}Z`, c);
 const TEAR = '#9ccbe6', ha = (x, y, i) => `<text class="c-up d${i}" x="${x}" y="${y}" font-size="26" fill="#b9607a">ha</text>`;
@@ -159,6 +160,7 @@ const PROPS = {
   nap: { front: ['z', 'z', 'Z'].map((z, i) => `<text class="c-up d${i}" x="${150 + i * 10}" y="${42 - i * 14}" font-size="${20 + i * 6}" fill="#8f83c4">${z}</text>`).join('') },
   snack: { front: `<g class="c-pop2">${dots([[86, 146], [94, 141], [103, 144], [111, 141], [116, 147], [99, 137]], 5.5, '#fdf0c8')}${dots([[90, 142], [107, 140], [114, 145]], 2, '#f0d08a')}<path d="M78 148H122L116 190Q100 195 84 190Z" fill="#fffdf9" stroke="${INK}" stroke-width="3"/><path d="M87 149L91 191M100 149V193M113 149L109 191" stroke="#e58ba0" stroke-width="6"/></g>` },
   give: { front: `<g class="c-toy"><path d="M82 160L100 151L118 160V183L100 192L82 183Z" fill="#c4e6f5" stroke="#7fb2cf" stroke-width="3" stroke-linejoin="round"/><path d="M82 160L100 168L118 160M100 168V192" fill="none" stroke="#fff" stroke-width="2.6"/></g>` },
+  note: { front: `<g class="c-toy"><rect x="74" y="154" width="52" height="36" rx="4" fill="#fffdf9" stroke="#b9607a" stroke-width="3"/><path d="M75 157L100 175L125 157" fill="none" stroke="#b9607a" stroke-width="2.6" stroke-linejoin="round"/><path d="M100 183C92 177 91 173 93.500 170.500C96 168 99 169.500 100 172C101 169.500 104 168 106.500 170.500C109 173 108 177 100 183Z" fill="#ee7d98"/></g>` },
   bil: { head: `<g class="c-vein">${line('M140 44Q146 50 140 56M156 44Q150 50 156 56M142 42Q148 48 154 42M142 58Q148 52 154 58', '#d9485a', 3.4)}</g>` },
   love: { front: `<g class="c-big">${heart(100, 166, 2.9)}</g>${[[50, 60, .9], [156, 54, 1.1], [164, 96, .7]].map(([x, y, s], i) => `<g class="c-up d${i}">${heart(x, y, s, '#f4a3b6')}</g>`).join('')}` },
   blow: { front: `<g class="c-fly">${heart(142, 108, 1.5)}</g><g class="c-fly d1">${heart(142, 108, 1, '#f4a3b6')}</g>` },

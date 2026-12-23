@@ -57,6 +57,14 @@
     <button id="gift" hidden><span class="squishy"></span>a parcel for you</button>
     <button id="toGarden"><img src="art/garden/far-meadow.webp" alt=""><span><b>our garden</b><small></small></span></button>
     <div id="cards"></div>
+    <button id="toScrap"><svg aria-hidden="true"><use href="#i-us"/></svg><span><b>scrapbook</b><small></small></span></button>
+  </section>
+
+  <section id="scrap" class="screen" hidden>
+    <header><button class="ico" data-go="list" aria-label="Back to all pages"><svg><use href="#i-back"/></svg></button><h1>our scrapbook</h1></header>
+    <button class="big" id="newLetter">write a letter</button>
+    <div id="scrapBar"></div>
+    <div id="letters"></div>
   </section>
 
   <section id="garden" class="screen" hidden></section>
@@ -64,7 +72,7 @@
   <section id="page" class="screen" hidden>
     <div id="sheet">
       <div class="veil"></div>
-      <div class="tools"><button class="ico" data-go="list" aria-label="Back to all pages"><svg><use href="#i-back"/></svg></button><span></span><button class="ico" id="pagePaper" aria-label="Change paper"><svg><use href="#i-paper"/></svg></button><button class="ico" id="pageBin" aria-label="Delete this page"><svg><use href="#i-bin"/></svg></button></div>
+      <div class="tools"><button class="ico" data-go="list" aria-label="Back to all pages"><svg><use href="#i-back"/></svg></button><span id="letterDo"></span><button class="ico" id="pagePaper" aria-label="Change paper"><svg><use href="#i-paper"/></svg></button><button class="ico" id="pageBin" aria-label="Delete this page"><svg><use href="#i-bin"/></svg></button></div>
       <div class="date"><b></b><span></span></div>
       <input id="title" placeholder="name your day" aria-label="Page title" maxlength="60" autocomplete="off">
       <div id="stars" role="group" aria-label="Star rating"></div>

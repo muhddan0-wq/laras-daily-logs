@@ -6,6 +6,7 @@ import { chibi, POSES } from './chibi.js';
 import { isCalm } from './fx.js';
 import { THINGS, ROOM, INDOORS, ALL, SCENES, WALLS, FLOORS, FOOD, TREATS, MOST, within, cleanMenu, tummy, sizeOf, slimmer } from './kept.js';
 import { SHOWS } from './shows.js';
+import { waiting, readLetter, NAMES } from './letters.js';
 
 const STICKER = ['bunny', 'frog', 'snail', 'mochi', 'mushroom', 'bee'], src = n => STICKER.includes(n) ? `art/stickers/${n}.webp` : `art/${Object.hasOwn(INDOORS, n) || TREATS.includes(n) ? 'house' : 'garden'}/${n}.webp`;
 /* how well fed: one of them, or both */
@@ -40,7 +41,7 @@ function build() {
   q('.gair input').oninput = e => { hour = +e.target.value; sky(); }; q('.glive').onclick = () => { hour = null; sky(); };
   [60, 128, 26, 92, 158, 4].forEach((top, i) => { const c = el('img', { className: 'cl', src: 'art/garden/cloud.webp', alt: '' }); c.style.cssText = `top:${top}px;width:${[150, 112, 190, 170, 140, 160][i]}px;animation-duration:${[120, 160, 140, 110, 180, 150][i]}s;animation-delay:${-[30, 110, 80, 14, 60, 130][i]}s`; q('.clouds').append(c); });
   for (let i = 0; i < 38; i++) { const s = el('div', { className: 'twink' }); s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 18}%;scale:${.4 + Math.random() * .8};animation-delay:${-Math.random() * 6}s`; q('.glow').prepend(s); }
-  for (const a of ALL3) { a.el = el('div', { className: 'actor' + (a === PAIR ? ' both' : a === C ? ' puss' : '') }); a.el.onclick = () => { if (editing) open('.gacts'); else if (!q('.gfood').hidden && a !== PAIR) { eater = a.who; table(); } else if (a === C) pester(); else hearts(a.el); }; stage().append(a.el); }
+  for (const a of ALL3) { a.el = el('div', { className: 'actor' + (a === PAIR ? ' both' : a === C ? ' puss' : '') }); a.el.onclick = () => { if (editing) open('.gacts'); else if (!q('.gfood').hidden && a !== PAIR) { eater = a.who; table(); } else if (a === C) pester(); else if (giving) live('take'); else hearts(a.el); }; stage().append(a.el); }
   G.addEventListener('click', e => { if (!q('.gacts').hidden && !e.target.closest('.gacts,.corner')) open(''); }, true); // tapping anywhere else puts the menu away
   addEventListener('resize', () => playing && layout());
   pop.addEventListener('close', () => { if (playing) { for (const a of ALL3) a.now = ''; live(before || 'roam'); } }); // she may have changed how they look
@@ -48,21 +49,24 @@ function build() {
 const ICON = { gact: 'M12 20C6 16 3.500 12.500 3.500 9A4.300 4.300 0 0112 7.500 4.300 4.300 0 0120.500 9C20.500 12.500 18 16 12 20z', gpen: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', gfeed: 'M3 12h18a9 8 0 01-5 7H8a9 8 0 01-5-7zM9 8q-2-2 0-4M14 8q-2-2 0-4', gsky: 'M7 18a4 4 0 010-8 5.5 5.5 0 0110.5-1.5A4.700 4.700 0 0117.500 18zM12 2v2M4.500 5l1.500 1.500' };
 const CARDS = { '.gpen': '.gtray', '.gfeed': '.gfood', '.gsky': '.gair', '.gact': '.gacts' };
 
-export function openGarden() {
+export function openGarden(first, to = 'garden') {
   if (!G) build();
   for (const f of S.fed) if (!f.at) { f.at = Date.now(); saveSettings(); }
   hour = null; go('garden'); playing = true;
   for (const it of [...nodes.keys()]) unmount(it);
-  scenery(); move('garden'); last = performance.now(); cancelAnimationFrame(frame); frame = requestAnimationFrame(tick);
-  const home = garden().items.find(i => Object.hasOwn(THINGS.homes, i.n)); if (home && !S.home.been) setTimeout(() => playing && !inside() && !editing && tag(nodes.get(home), 'our house', 'tap it to go in', () => door('house', nodes.get(home))), 900);
+  scenery(); move(to); if (first) live(first); last = performance.now(); cancelAnimationFrame(frame); frame = requestAnimationFrame(tick);
+  const home = garden().items.find(i => Object.hasOwn(THINGS.homes, i.n)); if (home && !S.home.been && !waiting()) setTimeout(() => playing && !inside() && !editing && tag(nodes.get(home), 'our house', 'tap it to go in', () => door('house', nodes.get(home))), 900);
 }
+// Back to wherever the letter was handed over, and a letter that comes in while she is already there.
+export const backHere = first => openGarden(first, place);
+export const delivery = () => { if (playing && !moving && Object.values(CARDS).every(c => q(c).hidden)) live('letter'); return playing; };
 // Everyone goes to the other place: the garden or the house.
 function move(to) {
   stop(); stop('cat'); place = to; tvOff(); sel = null; tab = '';
   for (const n of ['.room', '.rtint', '.rglow']) q(n).hidden = !inside(); G.classList.toggle('home', inside()); q('.gname b').textContent = inside() ? 'Our home' : 'Our garden'; q('.gback').setAttribute('aria-label', inside() ? 'Back to the garden' : 'Back to all pages');
   PAIR.on = false; PAIR.el.hidden = true; for (const a of ALL3) { a.now = ''; a.up = a.z = 0; stage(inside()).append(a.el); } const [x, y] = inside() ? [.72, .72] : [.48, .56]; Object.assign(A[0], { x: x - .08, y }); Object.assign(A[1], { x: x + .08, y }); Object.assign(C, inside() ? { x: .56, y: .47 } : { x: .3, y: .62 });
   if (inside() && !S.home.been) { S.home.been = true; saveSettings(); }
-  layout(); open(''); begin(); cat('sit');
+  layout(); open(''); entering = true; begin(); entering = false; cat('sit');
 }
 // Through a door: up to the house, a soft white moment, and there we are.
 let moving = false;
@@ -135,10 +139,10 @@ async function remember(it, d) {
   tag(d, p ? p.title || day : 'a little bud', p ? `${date}, tap to open` : 'waiting for a new page', () => p && showPage(p));
 }
 // A little label over something.
-function tag(d, title, line, fn) {
+function tag(d, title, line, fn, stay) {
   const t = q('.gtag'); t.replaceChildren(el('b', { textContent: title }), line); t.onclick = fn; t.hidden = false;
   const r = d.getBoundingClientRect(), g = G.getBoundingClientRect(), half = t.offsetWidth / 2 + 8; t.style.left = Math.max(half, Math.min(g.width - half, r.left - g.left + r.width / 2)) + 'px'; t.style.top = Math.max(120, r.top - g.top - 6) + 'px';
-  clearTimeout(tagT); tagT = setTimeout(() => { t.hidden = true; }, 4200);
+  clearTimeout(tagT); if (!stay) tagT = setTimeout(() => { t.hidden = true; }, 4200);
 }
 
 /* the drawers */
@@ -265,7 +269,7 @@ async function watch(it, her) {
 }
 
 const YIPS = ['yip!', 'yip! yip!', 'mrrp! yip!', 'ice?? yip!'];
-let begging = false;
+let begging = false, giving = null, entering = false;
 const beside = (a, far_ = 1) => { const m = a.m ?? (a.x > .5 ? -1 : 1); return { x: a.x + m * far_ * 62 * far(a.y) / W(), y: within(a.y + .012, 0, 1, .5) }; };
 // The other one stands a little further along and watches.
 const aside = async (a, to) => { const b = A[1 - a.who]; await walk(b, to); pose(b, 'stand'); face(b, a.x); };
@@ -276,6 +280,13 @@ const ACTS = {
   // While the food is out they stand just above it, waiting. Spot sits in the middle and begs.
   dinner: withSpot(async () => { const y = within((q('.gfood').offsetTop - 30 - top0) / deep(), .02, .8, .3); await Promise.all([...A.map((a, i) => walk(a, { x: .26 + i * .48, y }, 'walk', 130)), walk(C, { x: .51, y }, 'catwalk', 130)]); for (const a of A) pose(a, ...({ '-2': ['starve', 'feed me'], '-1': ['pout', 'hungry'] }[size(a.who)] ?? ['stand'])); pose(C, 'catmew', 'mrrp?'); await hold(3600); }),
   hug: () => pairUp('hug', 20),
+  // Whoever wrote the letter comes all the way over with it, and holds it out until it is taken.
+  letter: async () => {
+    const p = waiting(); if (!p) return; const from = p.letter.from, by = A[from], to = A[1 - from], at = clearing(undefined, undefined, [1.6]); if (entering) Object.assign(by, { x: at.m > 0 ? .95 : .05, y: at.y });
+    await Promise.all([walk(to, at), walk(by, beside(at, 1.6), 'walk', 40)]); face(by, to.x); face(to, by.x); giving = p;
+    try { for (let i = 0; ; i++) { pose(by, 'note', i % 2 ? 'open it!' : 'for you!'); pose(to, i ? 'love' : 'jump', i ? '' : 'for me?'); if (!i) hearts(to.el, 4); if (Object.values(CARDS).every(c => q(c).hidden)) tag(by.el, 'a letter from ' + NAMES[from], 'tap to open', () => live('take'), true); await hold(6); } } finally { giving = null; q('.gtag').hidden = true; }
+  },
+  take: async () => { const p = waiting(); if (!p) return; const by = A[p.letter.from], to = A[1 - p.letter.from]; pose(by, 'love', ''); pose(to, 'note', ''); hearts(to.el, 6); await hold(1.3); readLetter(p); },
   silly: () => pairUp('silly', 11, 'blehhh'),
   spin: () => pairUp('spin', 10.4, 'wheeee'),
   play: () => pairUp(pickOne(['five', 'piggy', 'pat', 'dance', 'kiss', 'lean', 'bonk']), 8.5),
@@ -336,13 +347,14 @@ const ASK = {
 // What there is to do here: the house needs the couch, the TV and the bed for theirs, and running and lying on the grass are for outside.
 const can = a => ({ sofa: () => inside() && find('couch'), tv: () => inside() && find('couch') && find('tv'), sleep: () => inside() && find('bed'), tag: () => !inside(), gaze: () => !inside(), peek: () => !inside() })[a]?.() ?? !['sofa', 'tv', 'sleep'].includes(a);
 function next() {
+  if (waiting()) return 'letter';
   if (sizes().includes(-2)) return 'starve';
   if (before !== 'roam') return 'roam';
   const dry = garden().weather !== 'rain', late = night > .6, list = ['silly', 'spin', 'play', 'play', 'rub', 'snub', 'ice', 'tickle', 'hug', ...(inside() ? ['sofa', 'sofa', 'tv', 'tv', 'tv', ...(late ? ['sleep', 'sleep', 'sleep', 'sleep'] : [])] : ['peek', ...(isCalm() ? [] : ['tag']), ...(dry ? late ? ['gaze', 'gaze', 'gaze'] : ['gaze'] : [])])];
   return pickOne(list.filter(a => a !== lastAct && can(a)));
 }
 let lastAct = '';
-const begin = () => live(sizes().includes(-2) ? 'starve' : 'roam');
+const begin = () => live(waiting() ? 'letter' : sizes().includes(-2) ? 'starve' : 'roam');
 async function live(first, it) {
   stop(); if (PAIR.on) apart(); PAIR.el.hidden = true; q('.gtag').hidden = true;
   try { for (let a = first; playing; a = next(), it = undefined) { before = a; if (a !== 'roam') lastAct = a; G.querySelectorAll('.glist [data-act]').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === a)); await ACTS[a](it); } } catch (e) { if (e !== OVER) { console.error(e); } }

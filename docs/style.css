@@ -64,11 +64,11 @@ svg{fill:none;stroke:var(--rose);stroke-width:1.9;stroke-linecap:round;stroke-li
 .under{transition:opacity .2s}.turning~.under{opacity:0;pointer-events:none}
 
 /* list of pages */
-#list{background:#f6ebe3 url(art/wash.svg) center/cover}
-#list header{display:flex;align-items:center;gap:10px;padding:12px 18px 14px}
-#list h1{font:700 40px/1 Gwendolyn,cursive;color:var(--rose);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 4px}
-#cards{padding:26px 24px 60px;display:grid;gap:22px}
-#cards>p{text-align:center;padding:30px}
+#list,#scrap{background:#f6ebe3 url(art/wash.svg) center/cover}
+:is(#list,#scrap) header{display:flex;align-items:center;gap:10px;padding:12px 18px 14px}
+:is(#list,#scrap) h1{font:700 40px/1 Gwendolyn,cursive;color:var(--rose);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 4px}
+:is(#cards,#letters){padding:26px 24px 60px;display:grid;gap:22px}
+:is(#cards,#letters)>p{text-align:center;padding:30px}
 #gift{display:block;margin:20px auto -6px;font-weight:700;color:var(--rose)}
 #gift .squishy{width:84px;margin:0 auto 4px;animation:wiggle 3.6s ease-in-out infinite}
 @keyframes wiggle{0%,78%,100%{rotate:0deg}82%,90%{rotate:-6deg}86%,94%{rotate:6deg}}
@@ -79,6 +79,15 @@ svg{fill:none;stroke:var(--rose);stroke-width:1.9;stroke-linecap:round;stroke-li
 .card b{display:block;font:700 30px/1 Gwendolyn,cursive;color:var(--rose);overflow-wrap:anywhere}
 .card small{font-size:17px;display:block}
 .card svg{width:19px;height:19px;display:inline-block}
+
+/* the scrapbook. Its strip stays at the bottom of the list of days */
+#list:not([hidden]){display:flex;flex-direction:column}#list>*{flex-shrink:0}#list>#newPage{align-self:center}#list>#gift{align-self:center}
+#toScrap{position:sticky;bottom:max(14px,env(safe-area-inset-bottom));z-index:3;width:342px;height:70px;margin:auto auto 14px;display:flex;align-items:center;justify-content:center;gap:14px;text-align:left;line-height:1.1;border-radius:24px 28px 22px 30px;background:repeating-linear-gradient(0deg,#f3bcc638 0 14px,#fff0 14px 28px),repeating-linear-gradient(90deg,#f3bcc638 0 14px,#fff0 14px 28px),#fffaf6;box-shadow:0 0 0 4px var(--card),0 5px 16px #7a5a5a4d}
+#toScrap svg{width:32px;height:32px}#toScrap b{display:block;font:700 32px/1 Gwendolyn,cursive;color:var(--rose)}#toScrap small{font-size:16px}
+#scrapBar{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:18px 20px 0}
+.code{font:700 27px/1.5 Gaegu,cursive!important;letter-spacing:1px;text-align:center;color:var(--rose);padding:8px 0 12px}#pop input.code{font-size:22px!important;text-transform:uppercase}
+#letterDo{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.letter.reading #pageBin{visibility:visible}.letter.reading #pagePaper,.letter[data-state=new] #pageBin{display:none}
 
 /* diary page */
 #sheet{position:relative;min-height:100%;isolation:isolate}
