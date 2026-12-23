@@ -36,13 +36,16 @@ function paint(d) {
 }
 /* the little player that follows her round the diary while music is on */
 const mini = document.querySelector('#mini');
+let out = 0, had = false; // out is the timer while the player is slid out. The rest of the time only the cover shows
+const slideOut = () => { clearTimeout(out); out = setTimeout(() => { out = 0; refresh(); }, 5000); refresh(); };
 export function refresh() {
   document.querySelectorAll('.tune[data-uri]').forEach(paint); const n = S.now;
   mini.hidden = !n || !!document.querySelector(`.screen:not([hidden]) .tune[data-uri="${n.uri}"]`); if (mini.hidden) return;
-  const t = n.track ?? n, open = el('button', { className: 'what', onclick: nowPlaying }, cover(t.art), el('span', {}, el('b', { textContent: t.title }), el('small', { textContent: t.artist }))), b = el('button', { className: 'play go' + (n.playing ? ' on' : ''), onclick: () => go(n) });
-  open.setAttribute('aria-label', 'What is playing'); b.setAttribute('aria-label', n.playing ? 'Pause the music' : 'Play the music'); mini.replaceChildren(open, b);
+  mini.classList.toggle('tucked', !out);
+  const t = n.track ?? n, open = el('button', { className: 'what', onclick: () => out ? nowPlaying() : slideOut() }, cover(t.art), el('span', {}, el('b', { textContent: t.title }), el('small', { textContent: t.artist }))), b = el('button', { className: 'play go' + (n.playing ? ' on' : ''), inert: !out, onclick: () => { slideOut(); go(n); } });
+  open.setAttribute('aria-label', out ? 'What is playing' : 'Show the music player'); b.setAttribute('aria-label', n.playing ? 'Pause the music' : 'Play the music'); mini.replaceChildren(open, b);
 }
-S.onMusic(n => { refresh(); if (n?.why) toast(n.why); if (nowShown?.isConnected && pop.open) n ? nowPlaying() : pop.close(); });
+S.onMusic(n => { n && !had ? slideOut() : refresh(); had = !!n; if (n?.why) toast(n.why); if (nowShown?.isConnected && pop.open) n ? nowPlaying() : pop.close(); });
 let nowShown;
 function nowPlaying() {
   const n = S.now; if (!n) return; const t = n.track ?? n;

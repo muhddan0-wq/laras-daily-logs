@@ -25,15 +25,16 @@
 @keyframes m-crank{0%,100%{transform:none}50%{transform:scaleY(-.9)}25%,75%{transform:scaleY(.1)}}
 @keyframes m-float{0%{transform:translate(0,14px) scale(.6);opacity:0}25%{opacity:1}70%{opacity:1}100%{transform:translate(8px,-26px) rotate(14deg);opacity:0}}
 @keyframes m-bop{50%{transform:scale(1.012,.985)}}
-@media (prefers-reduced-motion:reduce){.tune *,.playing>svg{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.tune *,.playing>svg{animation:none!important}#mini{transition:none}}
 
-#mini{position:absolute;z-index:4;left:16px;right:16px;bottom:calc(max(16px,env(safe-area-inset-bottom)));height:60px;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:20px 24px 18px 26px;box-shadow:0 4px 18px #7a5a5a44;padding:7px 8px}
+#mini{position:absolute;z-index:4;left:16px;right:16px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 88px);height:60px;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:20px 24px 18px 26px;box-shadow:0 4px 18px #7a5a5a44;padding:7px 8px;transition:translate .4s cubic-bezier(.3,1.2,.5,1)}
+/* tucked: only the cover peeks in from the right edge. It steps aside for the garden's menus */
+#mini.tucked{translate:calc(100% - 46px)}#garden:not([hidden]):has(.gcard:not([hidden]))~#mini{translate:calc(100% + 40px);visibility:hidden}
 #mini .what{display:flex;gap:10px;align-items:center;flex:1;min-width:0;text-align:left;line-height:1.1}#mini .what span{min-width:0;flex:1}#mini small{font-size:16px}
 #mini img{width:46px;height:46px;border-radius:4px;object-fit:contain;flex:none}
 #mini .play{position:relative;left:auto;top:auto;flex:none;box-shadow:none;background:var(--blush)}
-#page:not([hidden])~#mini{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 88px)}
-#cover:not([hidden])~#mini{right:auto;width:112px;bottom:calc(env(safe-area-inset-bottom) + 14px)}#cover:not([hidden])~#mini .what span,.decorating~#mini{display:none}
-#mini:not([hidden])~#pal{margin-bottom:72px}#list #cards{padding-bottom:110px}
+.decorating~#mini{display:none}
+#page:not([hidden])~#mini:not([hidden],.tucked)~#pal{margin-bottom:72px}#list #cards{padding-bottom:180px}
 
 .songs{padding-top:12px;display:grid;gap:8px;min-height:180px;align-content:start}
 .song{display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border-radius:14px;padding:7px 10px;box-shadow:0 2px 6px #7a5a5a22;min-width:0;line-height:1.15}
