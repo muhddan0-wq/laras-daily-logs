@@ -22,9 +22,11 @@ function tick(now) {
   bits = bits.filter(b => b.t < b.life);
   if (bits.length) requestAnimationFrame(tick); else g.clearRect(0, 0, canvas.width, canvas.height), canvas.hidden = true;
 }
+const host = () => document.querySelector('#pop[open]') ?? document.querySelector('#app');
 function add(list) {
   if (calm.matches) return;
-  if (!canvas) { canvas = document.createElement('canvas'); canvas.id = 'fx'; canvas.setAttribute('aria-hidden', 'true'); document.querySelector('#app').append(canvas); g = canvas.getContext('2d'); }
+  if (!canvas) { canvas = document.createElement('canvas'); canvas.id = 'fx'; canvas.setAttribute('aria-hidden', 'true'); g = canvas.getContext('2d'); }
+  if (canvas.parentNode !== host()) { bits = []; host().append(canvas); } // an open sheet lies over everything else, so the bits have to fly inside it
   canvas.hidden = false; const k = Math.min(2, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * k), h = Math.round(canvas.clientHeight * k);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   if (!bits.length) { last = performance.now(); requestAnimationFrame(tick); }
@@ -37,7 +39,7 @@ const LOOK = {
   butterflies: { kind: 'butterfly', n: 11, c: ['#fff'], s: [17, 30], fall: -70, sway: 95 },
 };
 // x and y are screen positions
-const local = (x, y) => { const r = document.querySelector('#app').getBoundingClientRect(); return [x - r.left, y - r.top]; };
+const local = (x, y) => { const r = host().getBoundingClientRect(); return [x - r.left, y - r.top]; };
 export function burst(name, x, y, { n, wide = 120 } = {}) {
   const L = LOOK[name]; if (!L) return; [x, y] = local(x, y); const slow = name === 'butterflies';
   add(Array.from({ length: n ?? L.n }, () => ({ kind: L.kind, c: pick(L.c), img: pick(wings), s: between(...L.s), x: x + between(-wide, wide), y: y + between(-90, 90), vx: between(-150, 150), vy: slow ? between(-190, -60) : between(-430, -110), fall: L.fall, drag: .9, sway: L.sway, spin: slow ? 0 : between(-2.6, 2.6), r: slow ? between(-.5, .5) : between(0, 6), p: between(0, 6), t: -between(0, .45), life: between(1.5, 2.6) })));

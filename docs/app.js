@@ -5,6 +5,7 @@ import { chibi, cleanUs, POSES, SKINS, HAIRCOLOURS, TOPCOLOURS, CHOICES, LIPNAME
 import { burst, flakes, isCalm } from './fx.js';
 import { tune, refresh, hush, music, openedFromSpotify, FORMS } from './music.js';
 import { cutSticker, squishyMaker } from './maker.js';
+import { SURPRISES, unwrap } from './gift.js';
 
 const $ = s => document.querySelector(s);
 export const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -19,6 +20,7 @@ const STICKERS = {
   'button-round': 'wax', 'button-heart': 'wax', 'button-flower': 'gel', 'button-star': 'gel', 'button-bunny': 'foam', 'button-dots': 'foam',
   'butterfly-pink': 'gel', 'butterfly-lilac': 'gel', 'butterfly-sage': 'foam', tulip: 'gel', camellia: 'foam', flutter: 'foam',
 };
+const DRAWN = { ...STICKERS, ...Object.fromEntries(Object.keys(SURPRISES).map(n => [n, SURPRISES[n][0]])), parcel: 'wax' };
 const PAINTED = /^(butterfly-|tulip|camellia|flutter)/; // museum paintings: only a little puff, so they still look painted
 const PAPERS = ['dots', 'lines', 'gingham', 'garden', 'sage', 'lilac'];
 const f = (name, x, y, w, r = 0) => ({ k: 'pic', src: 'f:' + name, x, y, w, r });
@@ -42,6 +44,7 @@ const cleanSettings = s => ({
   name: String(s?.name || FRESH.name).slice(0, 40), cover: COVERS[s?.cover] ? s.cover : 'rose', paper: PAPERS.includes(s?.paper) ? s.paper : 'dots', v: 2,
   btn: { shape: SHAPES.includes(s?.btn?.shape) ? s.btn.shape : 'flower', colour: Object.hasOwn(COLOURS, s?.btn?.colour) ? s.btn.colour : 'rose', feel: Object.hasOwn(FEELS, s?.btn?.feel) ? s.btn.feel : 'gel' },
   open: Object.hasOwn(OPENINGS, s?.open) ? s.open : 'petals', pops: s?.pops !== false, remind: s?.remind !== false, asked: String(s?.asked ?? '').slice(0, 10), saved: Number(s?.saved) || 0, us: cleanUs(s?.us), hi: String(s?.hi ?? '').slice(0, 10),
+  got: [...new Set(Array.isArray(s?.got) ? s.got : [])].filter(n => Object.hasOwn(SURPRISES, n)), gift: Object.hasOwn(SURPRISES, s?.gift) ? s.gift : '', gave: String(s?.gave ?? '').slice(0, 10), // parcels: opened, waiting, and the day of the last one
   covers: Object.fromEntries(Object.keys(COVERS).filter(k => s?.covers?.[k]).map(k => [k, { pic: /^[\w-]{36}$/.test(s.covers[k].pic) ? s.covers[k].pic : null, items: cleanItems(s.covers[k].items).map(it => s.v === 2 ? it : taller(it)) }])),
 });
 
@@ -91,12 +94,12 @@ function pal(pose, who, text) {
 }
 
 /* a board is anything she can stick things on: the cover or a diary page */
-const picSrc = async s => s.startsWith('s:') ? `art/stickers/${Object.hasOwn(STICKERS, s.slice(2)) ? s.slice(2) : 'heart'}.webp` : s.startsWith('f:') ? `art/${FLOWERS.includes(s.slice(2)) ? s.slice(2) : 'rose'}.png` : mediaURL(s.slice(2));
-const feelOf = it => it.feel ?? STICKERS[it.src.slice(2)] ?? 'foam';
+const picSrc = async s => s.startsWith('s:') ? `art/stickers/${Object.hasOwn(DRAWN, s.slice(2)) ? s.slice(2) : 'heart'}.webp` : s.startsWith('f:') ? `art/${FLOWERS.includes(s.slice(2)) ? s.slice(2) : 'rose'}.png` : mediaURL(s.slice(2));
+const feelOf = it => it.feel ?? DRAWN[it.src.slice(2)] ?? 'foam';
 const loaded = new Map(); // each sticker picture is only fetched and opened once
 const loadPic = src => { if (!loaded.has(src)) loaded.set(src, picSrc(src).then(u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { loaded.delete(src); no(new Error('no picture ' + src)); }; i.src = u; }))); return loaded.get(src); };
 // Turns a box into a squishy: the picture fills it, with spare room around for the bulge.
-async function squishy(box, src, feel, width) {
+export async function squishy(box, src, feel, width) {
   const art = src.startsWith('f:') || PAINTED.test(src.slice(2));
   return squishBox(box, await loadPic(src), src, width, { feel, puff: art ? .35 : src.startsWith('m:') ? .8 : 1, shade: src.startsWith('f:') ? 0 : .3 });
 }
@@ -295,7 +298,7 @@ async function pickPicture(onPick, many, stickers) {
   };
   const soft = Object.keys(FEELS).flatMap(feel => [el('h4', { textContent: FEELS[feel] }), el('div', { className: 'grid soft' }, ...Object.keys(STICKERS).filter(n => STICKERS[n] === feel).map(n => squish('s:' + n, feel, n.replace('-', ' ') + ' sticker')))]);
   const shop = el('div', { className: 'row menu' }, pill('make a cut-out', () => fromPhone('image/*,video/*', ([f]) => f && cutSticker(f, choose))), pill('build a squishy', () => squishyMaker(choose)));
-  sheet('stickers', shop, ...(made.length ? [el('h3', { textContent: 'my squishies' }), el('div', { className: 'grid soft' }, ...made.map(m => squish('m:' + m.id, m.feel, 'my squishy', true)))] : []), el('h3', { textContent: 'squishy stickers' }), el('p', { className: 'note', textContent: 'Stick one on, then poke it.' }), ...soft, ...flowers, ...own);
+  sheet('stickers', shop, ...(S.got.length ? [el('h3', { textContent: 'from my parcels' }), el('div', { className: 'grid soft' }, ...S.got.map(n => squish('s:' + n, SURPRISES[n][0], SURPRISES[n][1])))] : []), ...(made.length ? [el('h3', { textContent: 'my squishies' }), el('div', { className: 'grid soft' }, ...made.map(m => squish('m:' + m.id, m.feel, 'my squishy', true)))] : []), el('h3', { textContent: 'squishy stickers' }), el('p', { className: 'note', textContent: 'Stick one on, then poke it.' }), ...soft, ...flowers, ...own);
 }
 let usTab = 2;
 function pickUs(onPick) {
@@ -477,12 +480,23 @@ function coverBack() {
 const when = (t, o) => new Date(t).toLocaleString('en-GB', o);
 const day = t => when(t, { weekday: 'long' }), stamp = t => `${when(t, { day: 'numeric', month: 'long', year: 'numeric' })}, ${when(t, { hour: 'numeric', minute: '2-digit', hour12: true })}`;
 const star = on => { const s = icon('star'); s.classList.add('st'); if (on) s.classList.add('on'); return s; };
+// One parcel a day at most, after she has written something, until every surprise has been found.
+function wrapParcel() {
+  const today = new Date().toLocaleDateString('en-CA'), left = Object.keys(SURPRISES).filter(n => !S.got.includes(n));
+  if (S.gift || S.gave === today || !left.length) return false;
+  S.gift = left[Math.floor(Math.random() * left.length)]; S.gave = today; saveSettings(); return true;
+}
+function showParcel() {
+  const b = $('#gift'), box = b.querySelector('.squishy'); b.hidden = !S.gift;
+  if (S.gift && !box.firstChild) squishy(box, 's:parcel', 'wax', 84).catch(e => console.warn(e));
+}
+$('#gift').onclick = () => S.gift && unwrap(S.gift, () => { S.got.push(S.gift); S.gift = ''; saveSettings(); showParcel(); }).catch(oops);
 async function showList() {
   board = null; await flush();
-  if (page && page.edited > opened && (page.title || page.items.length > 3 || page.items.some(i => i.text))) new Date().getHours() >= 21 ? pal('sleepy', 1, `night, ${S.us[0].name}`) : pal(...[['love', 1], ['lean', 2], ['plush', 1], ['blow', 0], ['bil', 0]][Math.floor(Math.random() * 5)]);
+  if (page && page.edited > opened && (page.title || page.items.length > 3 || page.items.some(i => i.text))) wrapParcel() ? pal('love', 1, 'for you!') : new Date().getHours() >= 21 ? pal('sleepy', 1, `night, ${S.us[0].name}`) : pal(...[['love', 1], ['lean', 2], ['plush', 1], ['blow', 0], ['bil', 0]][Math.floor(Math.random() * 5)]);
   // A page she opened but never touched isn't worth keeping.
   if (page && !page.title && !page.stars && !page.pic && page.items.every(i => i.start && (i.k !== 'text' || !i.text))) await del('pages', page.id);
-  page = null; showBars();
+  page = null; showBars(); showParcel();
   const ps = (await all('pages')).map(p => live.get(p.id) ?? p).sort((a, b) => b.created - a.created);
   $('#listName').textContent = S.name;
   $('#cards').replaceChildren(...(ps.length ? ps.map(p => {
@@ -588,7 +602,7 @@ async function restore([file]) {
   try {
     toast('bringing your pages back…', true);
     await flush(); const r = await readBackup(file); live.clear();
-    if (r.settings && (!await get('kv', 'settings') || confirm('Use the name and covers from the backup too?'))) { S = cleanSettings(r.settings); await put('kv', S, 'settings'); }
+    if (r.settings && (!await get('kv', 'settings') || confirm('Use the name and covers from the backup too?'))) { const got = S.got; S = cleanSettings(r.settings); S.got = [...new Set([...got, ...S.got])]; await put('kv', S, 'settings'); }
     toast(`${r.added} page${r.added === 1 ? '' : 's'} brought back`); pop.close();
   } catch (e) { console.error(e); toast(e?.name === 'QuotaExceededError' ? 'Your phone is too full to bring everything back' : 'That file is not a diary backup, or part of it is missing'); }
 }
@@ -611,7 +625,7 @@ document.addEventListener('focusout', () => scrollTo(0, 0)); // iOS leaves the p
 
 try {
   S = cleanSettings(await get('kv', 'settings'));
-  await document.fonts.load('700 50px Gwendolyn'); await tidy(); await showCover();
+  await Promise.all(['700 50px Gwendolyn', '700 22px Gaegu'].map(f => document.fonts.load(f))); await tidy(); // the buttons are cut to fit their words, so the letters have to be there first await showCover();
   const back = await openedFromSpotify().catch(e => (console.warn(e), false)), asked = !back && await monday();
   document.addEventListener('visibilitychange', () => document.hidden || monday().catch(console.warn));
   const today = new Date().toLocaleDateString('en-CA'); if (!back && !asked && S.hi !== today) { S.hi = today; saveSettings(); setTimeout(() => $('#cover').hidden || pal('wave', 1, `hi ${S.us[0].name}!`), 700); }
