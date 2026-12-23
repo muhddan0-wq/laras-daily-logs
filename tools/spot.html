@@ -1,156 +1,68 @@
-<!DOCTYPE html><meta charset="utf-8"><title>Spot's paint box</title><style>body{font:14px sans-serif;background:#ecd9c6;margin:16px}#all{display:flex;flex-wrap:wrap;gap:14px;align-items:end}figure{margin:0;text-align:center}canvas{max-height:230px}</style><button id="save">save all</button> <span id="note"></span><div id="all"></div>
+<!DOCTYPE html><meta charset="utf-8"><title>Spot's paint box</title><style>body{font:14px sans-serif;background:#d9b594;margin:16px}#all{display:flex;flex-wrap:wrap;gap:14px;align-items:end}figure{margin:0;text-align:center}canvas{max-height:230px}</style><button id="save">save all</button> <span id="note"></span><div id="all"></div>
 <script type="module">
-// Paints Spot, one picture per moving part, into docs/art/spot. A painted cartoon: chunky brush strokes, never single hairs (that looked too real). PART in docs/spot.js says where each picture sits.
-// Each shape is puffed up like a balloon, lit from the top left, then covered in brush strokes that follow the fur.
+// Paints Spot, one picture per moving part, into docs/art/spot. PART in docs/spot.js says where each picture sits.
+// Flat shapes, black on top and pale underneath, through the same watercolour as the house and the garden. Nothing finer than that: it looked too real and did not belong.
 import { PART } from '../docs/spot.js';
-const S = 3, only = new URLSearchParams(location.search).get('only')?.split(',');
-let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a), clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
-// black-brown in the shade, blue-grey silver where the light lands: her real coat, and the paintings
-const RAMP = [[0, 36, 27, 31], [.22, 50, 40, 44], [.42, 68, 57, 62], [.6, 92, 80, 87], [.78, 124, 112, 121], [1, 160, 150, 162]];
-const tint = t => { t = clamp(t); let i = 1; while (RAMP[i][0] < t) i++; const a = RAMP[i - 1], b = RAMP[i], k = (t - a[0]) / (b[0] - a[0]); return [1, 2, 3].map(j => a[j] + (b[j] - a[j]) * k); };
-const INKS = Array.from({ length: 101 }, (_, i) => `rgb(${tint(i / 100).map(Math.round)})`), ink = t => INKS[Math.round(clamp(t) * 100)];
-const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); };
-const alpha = g => { const d = g.getImageData(0, 0, g.canvas.width, g.canvas.height).data, a = new Float32Array(d.length / 4); for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3] / 255; return a; };
-const blurred = (g, r) => { const o = sheet(g.canvas.width, g.canvas.height); o.filter = `blur(${r * S}px)`; o.drawImage(g.canvas, 0, 0); return alpha(o); };
-const measure = d => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); return p; };
-
-// One stroke of the brush: pointed at the far end.
-const hair = (g, x, y, a, len, w, bend, col) => { const c = Math.cos(a), s = Math.sin(a), nx = -s * w / 2, ny = c * w / 2, mx = x + c * len * .5 - s * bend, my = y + s * len * .5 + c * bend, tx = x + c * len, ty = y + s * len; g.fillStyle = col; g.beginPath(); g.moveTo(x + nx, y + ny); g.quadraticCurveTo(mx + nx, my + ny, tx, ty); g.quadraticCurveTo(mx - nx, my - ny, x - nx, y - ny); g.fill(); };
-
-/* fur({ d or rope+w, from:[x,y] where the hair grows away from, base, folds, dark, light:[x,y,rx,ry,how much], bump:[x,y,rx,ry,height], len, melt: how far a limb fades into the body }) */
-function fur(page, [X, Y, W, H], o) {
-  const w = W * S, h = H * S, g = sheet(w, h), mask = sheet(w, h), up = m => { m.setTransform(S, 0, 0, S, -X * S, -Y * S); m.lineCap = m.lineJoin = 'round'; return m; };
-  up(mask); let along;
-  if (o.rope) { const p = measure(o.rope), L = p.getTotalLength(), n = Math.ceil(L); along = Array.from({ length: n + 1 }, (_, i) => { const q = p.getPointAtLength(i), z = p.getPointAtLength(Math.min(L, i + 1)), y = p.getPointAtLength(Math.max(0, i - 1)); return [q.x, q.y, Math.atan2(z.y - y.y, z.x - y.x)]; }); const [a, b] = [].concat(o.w); along.forEach(([x, y], i) => { mask.beginPath(); mask.arc(x, y, (a + ((b ?? a) - a) * i / n) / 2, 0, 7); mask.fill(); }); }
-  else mask.fill(new Path2D(o.d));
-  const m = alpha(mask), hi = new Float32Array(w * h);
-  for (const [r, k] of o.puff ?? [[2.5, 4], [7, 11], [17, 22]]) { const b = blurred(mask, r); for (let i = 0; i < hi.length; i++) hi[i] += b[i] * k; }
-  const lines = (list, r) => { const f = up(sheet(w, h)); for (const [d, lw = 3, k = 1] of list) { f.globalAlpha = k; f.lineWidth = lw; f.stroke(new Path2D(d)); } return blurred(f, r); };
-  if (o.folds) { const f = lines(o.folds, 1.6), f2 = lines(o.folds, 4); for (let i = 0; i < hi.length; i++) hi[i] -= f[i] * 3 + f2[i] * 6; }
-  const each = (list, f) => { for (const [x, y, rx, ry, k] of list ?? []) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const e = ((i / S + X - x) / rx) ** 2 + ((j / S + Y - y) / ry) ** 2; if (e < 5) f(j * w + i, k * Math.exp(-e)); } };
-  each(o.bump, (i, v) => { hi[i] += v; });
-  const t = new Float32Array(w * h), K = S * .62, dark = o.dark && lines(o.dark, .7);
-  for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const q = j * w + i, nx = -(hi[q + 1] - hi[q - 1]) * K, ny = -(hi[q + w] - hi[q - w]) * K, l = 1 / Math.hypot(nx, ny, 1), sun = (nx * -.42 + ny * -.72 + .55) * l, sky = Math.max(0, -ny * l); t[q] = (o.base ?? .2) + .03 + Math.max(0, sun) * .3 + sky * .08 - Math.max(0, ny * l) * .06; }
-  each(o.light, (i, v) => { t[i] += v; });
-  // even out the shading, or the flat tones below show it as thin lines
-  for (const [d, r] of [[1, 6], [w, 6], [1, 6], [w, 6]]) { const c = t.slice(); for (let i = r * d; i < t.length - r * d; i++) { let a = 0; for (let k = -r; k <= r; k++) a += c[i + k * d]; t[i] = a / (2 * r + 1); } }
-  // a few flat tones with soft edges between them, like a cartoon
-  for (let i = 0; i < t.length; i++) { const q = clamp(t[i]) * 6.5, f = Math.floor(q), e = clamp((q - f - .5) * 2.6 + .5); t[i] = (f + e * e * (3 - 2 * e)) / 6.5; }
-  if (dark) for (let i = 0; i < t.length; i++) t[i] -= dark[i] * .42;
-  // the paint underneath
-  const under = g.createImageData(w, h); for (let i = 0; i < t.length; i++) { const c = tint(t[i] - .03); under.data.set([c[0], c[1], c[2], m[i] * 255], i * 4); }
-  const u = sheet(w, h); u.putImageData(under, 0, 0);
-  if (o.shadow !== false) { const sh = sheet(w, h); sh.filter = `blur(${2.6 * S}px)`; sh.drawImage(mask.canvas, 0, 1.6 * S); sh.filter = 'none'; sh.globalCompositeOperation = 'source-in'; sh.fillStyle = '#0c080a'; sh.fillRect(0, 0, w, h); page.save(); page.setTransform(1, 0, 0, 1, 0, 0); page.globalCompositeOperation = 'source-atop'; page.globalAlpha = .75; page.drawImage(sh.canvas, 0, 0); page.restore(); }
-  g.drawImage(u.canvas, 0, 0); up(g);
-  // the hairs, tips first so the ones above lie over them
-  const near = (x, y) => { let b = 1e9, a = 0; for (let i = 0; i < along.length; i += 2) { const d = (along[i][0] - x) ** 2 + (along[i][1] - y) ** 2; if (d < b) { b = d; const s = (x - along[i][0]) * -Math.sin(along[i][2]) + (y - along[i][1]) * Math.cos(along[i][2]); a = along[i][2] + clamp(s * .07, -.7, .7); } } return a; };
-  const [fx, fy] = o.from ?? [0, 0], way = along ? near : (x, y) => Math.atan2((y - fy) * (o.fall ?? 1), x - fx), full = o.len ?? 7;
-  const pass = (step, len, lw, jitter, op, ok = () => true, lift = 0) => {
-    const list = []; for (let n = Math.round(W * H / step); n--;) { const x = X + rnd() * W, y = Y + rnd() * H, i = (Math.floor((y - Y) * S)) * w + Math.floor((x - X) * S); if (m[i] > .6 && ok(t[i])) list.push([x, y, t[i], along ? 0 : Math.hypot(x - fx, y - fy)]); }
-    list.sort((a, b) => b[3] - a[3]); g.globalAlpha = op;
-    for (const [x, y, v, far] of list) { const L = len * R(.6, 1.25) * (along ? 1 : clamp(far / 26, .35, 1)); hair(g, x, y, way(x, y) + R(-.28, .28), L, lw * R(.6, 1.2), R(-.16, .16) * L, ink(v + lift + R(-jitter, jitter))); } g.globalAlpha = 1;
-  };
-  g.globalCompositeOperation = 'source-atop'; // the brush stays inside the shape, so her edge is clean
-  pass(o.sparse ? 80 : 60, full * 1.7, 2.8, 0, .42, () => true, -.06); pass(o.sparse ? 80 : 46, full * 1.7, 2.5, .02, .5, v => v > .3, .1);
-  if (o.melt) { const [x, y] = along[0], c = [].concat(o.w)[0] * .54, f = g.createRadialGradient(x, y, c, x, y, c + o.melt); f.addColorStop(0, '#000'); f.addColorStop(1, '#0000'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = f; g.fillRect(X, Y, W, H); }
-  page.save(); page.setTransform(1, 0, 0, 1, 0, 0); page.drawImage(g.canvas, 0, 0); page.restore();
-}
-const whisker = (g, d, w = 1.1) => { const p = measure(d), L = p.getTotalLength(), n = 40; g.fillStyle = '#f3eff2'; for (let i = 0; i < n; i++) { const a = p.getPointAtLength(L * i / n), b = p.getPointAtLength(L * (i + 1) / n); g.lineWidth = w * (1 - i / n * .8); g.strokeStyle = '#f3eff2'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } };
-const mirror = d => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${-x} ${y}`), both = l => [...l, ...l.map(([d, ...r]) => [mirror(d), ...r])];
-const PINK = '#8f6266';
-const toes = (x, y, k = 1) => [[`M${x - 4.5 * k} ${y - 1}Q${x - 5 * k} ${y + 4} ${x - 4 * k} ${y + 8}`, 1.6], [`M${x + 4.5 * k} ${y - 1}Q${x + 5 * k} ${y + 4} ${x + 4 * k} ${y + 8}`, 1.6]];
+const S = 3, BLACK = '#1a161b', SHINE = '#eee9f0', PINK = '#c08289';
+// The watercolour of tools/paint.js, with much less of its white haze, or black turns grey. Spot is shown about half as big as the furniture, so her paint is Z times coarser to match it on the screen.
+const Z = 1.9, WC = ([x, y, w, h]) => `<filter id="wc" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${.03 / Z}" numOctaves="3" seed="4" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="4" xChannelSelector="R" yChannelSelector="G" result="g"/>
+<feTurbulence type="fractalNoise" baseFrequency="${.018 / Z}" numOctaves="4" seed="11"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 .97 0 0 0 0 1 1 0 0 0 -.6" result="lift"/><feComposite in="lift" in2="g" operator="in" result="wash"/>
+<feTurbulence type="fractalNoise" baseFrequency="${.6 / Z}" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .93 0 0 0 0 .88 0 0 0 0 .9 0 .32 0 0 -.13" result="gr"/><feComposite in="gr" in2="g" operator="in" result="grain"/>
+<feMorphology in="g" operator="erode" radius="${1.1 * Z}"/><feGaussianBlur stdDeviation="${1.5 * Z}" result="in"/><feComposite in="g" in2="in" operator="out"/><feColorMatrix values=".6 0 0 0 0 0 .55 0 0 0 0 0 .6 0 0 0 0 0 .7 0" result="pool"/><feMerge><feMergeNode in="g"/><feMergeNode in="wash"/><feMergeNode in="grain"/><feMergeNode in="pool"/></feMerge></filter>`;
+let ids = 0;
+const fade = (id, y1, y2, stops) => `<linearGradient id="${id}" x1="0" x2="0" y1="${y1}" y2="${y2}">${stops.map(([at, o]) => `<stop offset="${at}" stop-color="${SHINE}" stop-opacity="${o}"/>`).join('')}</linearGradient>`;
+const COATS = fade('down', 0, 1, [[.5, 0], [.8, .13], [1, .42]]) + fade('up', 1, 0, [[.45, 0], [.85, .3], [1, .2]]) + fade('paw', 0, 1, [[.3, 0], [1, .2]]);
+const soft = (x, y, a, b, o, r = 0, c = SHINE) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${c}" opacity="${o}" filter="url(#${b > 15 ? 'softer' : 'soft'})" transform="rotate(${r} ${x} ${y})"/>`;
+const line = (d, c, w, o = 1, more = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" opacity="${o}" stroke-linecap="round" stroke-linejoin="round" ${more}/>`;
+// A shape: black on top, fading to pale underneath (coat 'up' is for when she lies on her back), and a thin pale edge so she shows against herself.
+const shape = (d, inside = '', rim = .2, coat = 'down') => `<clipPath id="c${++ids}"><path d="${d}"/></clipPath><path d="${d}" fill="${BLACK}"/><path d="${d}" fill="url(#${coat})"/><g clip-path="url(#c${ids})">${inside}${line(d, SHINE, 6, rim, 'filter="url(#edge)" transform="translate(1.5 2.500)"')}</g>`;
+const limb = (d, w) => line(d, BLACK, w); // plain black, no shine and no edge: her legs must look like part of her, not like pieces
 const oval = (x, y, a, b) => `M${x - a} ${y}A${a} ${b} 0 1 1 ${x + a} ${y}A${a} ${b} 0 1 1 ${x - a} ${y}Z`;
-const foot = (x, y, a = 14, b = 9.5, more = {}) => ({ d: oval(x, y, a, b), from: [x, y - 14], len: 4, base: .24, dark: toes(x, y, a / 14), puff: [[2, 4], [5, 8]], ...more });
-const pads = (g, x, y, k = 1) => { g.fillStyle = PINK; for (const [a, b, c, d] of [[0, 2.5, 5, 3.8], [-6, -3, 2, 2.4], [-2.200, -6, 2, 2.500], [2.200, -6, 2, 2.500], [6, -3, 2, 2.4]]) { g.beginPath(); g.ellipse(x + a * k, y + b * k, c * k, d * k, 0, 0, 7); g.fill(); } g.fillStyle = '#c99a9c88'; g.beginPath(); g.ellipse(x - 1.5 * k, y + 1.2 * k, 2.4 * k, 1.3 * k, 0, 0, 7); g.fill(); };
+const dark = (...spots) => spots.map(([x, y, a, b]) => soft(x, y, a, b, 1, 0, BLACK)).join(''); // her body stays black where a leg joins it
+const foot = (x, y, a = 15, b = 9) => shape(oval(x, y, a, b), '', .24, 'paw') + line(`M${x - 4.5} ${y + 1}V${y + b - 2}M${x + 4.5} ${y + 1}V${y + b - 2}`, '#120f13', 2);
+const pads = (x, y, k = 1) => `<g fill="${PINK}">` + [[0, 2.5, 5.2, 4], [-6.2, -2.8, 2.1, 2.5], [-2.2, -6.2, 2.1, 2.5], [2.2, -6.2, 2.1, 2.5], [6.2, -2.8, 2.1, 2.5]].map(([a, b, c, d]) => `<ellipse cx="${x + a * k}" cy="${y + b * k}" rx="${c * k}" ry="${d * k}"/>`).join('') + '</g>';
+const EAR = 'M-49 -8C-53 -24 -53 -42 -48 -50Q-44 -56 -37 -52C-28 -47 -18 -41 -11 -34Z';
+const flip = s => `<g transform="scale(-1 1)">${s}</g>`, pair = s => s + flip(s);
 
-const PAINT = {
-  head: g => {
-    const box = PART.head, ear = 'M-49 -8C-53 -24 -53 -42 -48 -50Q-44 -56 -37 -52C-28 -47 -18 -41 -11 -34Z', inner = 'M-45 -22C-47 -33 -47 -41 -45 -44C-39 -42 -32 -37 -27 -33Z';
-    for (const f of [d => d, mirror]) {
-      fur(g, box, { d: f(ear), from: [f === mirror ? 28 : -28, -8], len: 5, base: .2, puff: [[2, 4], [5, 6]] });
-      g.save(); g.filter = `blur(${.8 * S}px)`; g.fillStyle = PINK; g.fill(new Path2D(f(inner))); g.filter = 'none'; g.clip(new Path2D(f(inner))); const s = f === mirror ? 1 : -1; for (let i = 0; i < 60; i++) hair(g, s * R(24, 32), R(-38, -20), Math.atan2(-1.1, s * R(.5, 1.6)), R(7, 15), .7, 0, ink(R(.3, .8))); g.restore();
-    }
-    fur(g, box, {
-      d: 'M0 -44C22 -44 40 -32 47 -12C52 -4 57 4 55 15C52 31 38 37 25 38Q0 42 -25 38C-38 37 -52 31 -55 15C-57 4 -52 -4 -47 -12C-40 -32 -22 -44 0 -44Z', from: [0, 1], len: 5, base: .25, sparse: true,
-      bump: [[0, -20, 26, 10, 4], [-10, 17, 11, 9, 7], [10, 17, 11, 9, 7], [0, 30, 11, 6, 3], [-37, 14, 13, 14, 5], [37, 14, 13, 14, 5], [-21, 1, 13, 11, -4], [21, 1, 13, 11, -4], [0, -1, 7, 13, 4]],
-      light: [[-9, 19, 11, 7, .5], [9, 19, 11, 7, .5], [0, 28, 10, 5, .3], [-22, -13, 13, 4, .13], [22, -13, 13, 4, .13], [0, -4, 4, 9, .1], [-42, 20, 10, 12, .14], [42, 20, 10, 12, .1], [0, 32, 42, 9, .22], [-4, -32, 2, 7, .1], [4, -32, 2, 7, .1], [-13, -31, 2, 6, .12], [13, -31, 2, 6, .12]],
-      dark: [['M0 -43Q1 -34 0 -24', 3, .8], ...both([['M-8 -43Q-6 -33 -10 -25Q-11 -20 -7 -15', 3.2], ['M-17 -40Q-15 -34 -19 -26', 2.6, .8], ['M-27 -36Q-25 -30 -30 -23Q-33 -18 -31 -13', 3, .7], ['M-50 -4Q-43 -1 -35 3', 3, .8], ['M-55 9Q-46 9 -39 14', 3, .8], ['M-53 21Q-46 19 -40 22', 2.4, .5]])],
-      folds: [['M0 12V19Q-3 24 -10 24', 1.4, .8], ['M0 19Q3 24 10 24', 1.4, .8], ...both([['M-32 -11Q-22 -14 -10 -8', 1.6, .4]])],
-    });
-    g.filter = `blur(${1.6 * S}px)`; g.fillStyle = '#e58ba077'; for (const x of [-37, 37]) g.fill(new Path2D(oval(x, 17, 8, 5))); g.filter = 'none';
-    // nose, mouth, whiskers
-    g.fillStyle = '#120d10'; g.fill(new Path2D('M-7 6Q0 3.500 7 6Q6.500 11 0 14Q-6.500 11 -7 6Z')); g.fillStyle = '#8d8792'; g.filter = `blur(${.5 * S}px)`; g.fill(new Path2D(oval(-1.5, 7, 3.6, 1.1))); g.filter = 'none';
-    g.fillStyle = '#0f0a0c'; for (const s of [-1, 1]) for (const [x, y] of [[13, 15], [17, 18.500], [12, 20]]) { g.beginPath(); g.arc(s * x, y, .7, 0, 7); g.fill(); }
-    g.lineCap = 'round'; for (const d of ['M-15 14Q-38 6 -63 5', 'M-16 17Q-40 14 -66 18', 'M-15 20Q-38 23 -60 32']) { whisker(g, d); whisker(g, mirror(d)); }
-  },
-  collar: g => {
-    g.lineCap = 'round'; const band = (c, w, dy = 0) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(new Path2D(`M-37 ${28 + dy}Q0 ${62 + dy} 37 ${28 + dy}`)); };
-    g.filter = `blur(${2 * S}px)`; band('#0c080a55', 4, 1); g.filter = 'none'; band('#5d3a80', 7.5); band('#9a6cc0', 5, -.6); band('#c6a2e2', 1.2, -2);
-    const b = g.createRadialGradient(-2.500, 49, 1, 0, 52, 9); b.addColorStop(0, '#d8f5b8'); b.addColorStop(.35, '#7fc862'); b.addColorStop(1, '#2f6a2c'); g.fillStyle = b; g.beginPath(); g.arc(0, 52, 7.5, 0, 7); g.fill(); g.strokeStyle = '#1f4a20'; g.lineWidth = 1.3; g.stroke(new Path2D('M-6 53.500Q0 56 6 53.500M0 55V58')); g.fillStyle = '#fffd'; g.beginPath(); g.ellipse(-2.800, 48.500, 1.900, 1.300, -.5, 0, 7); g.fill();
-  },
-  // an eye without its pupil: the pupil is drawn in spot.js, because it moves
-  eye: g => {
-    g.filter = `blur(${1.2 * S}px)`; g.fillStyle = '#0b0709'; g.fill(new Path2D(oval(0, .4, 13, 12.4))); g.filter = 'none';
-    g.save(); const shape = new Path2D('M-11.500 1C-11 -6 -6 -9.500 0 -9.500S11 -6 11.500 1C11 7.500 6 11 0 11S-11 7.500 -11.500 1Z'); g.clip(shape);
-    const i = g.createRadialGradient(0, 2, 2, 0, 1, 12.5); i.addColorStop(0, '#e3cb52'); i.addColorStop(.6, '#ecd860'); i.addColorStop(1, '#f1e27e'); g.fillStyle = i; g.fillRect(-14, -14, 28, 28);
-    g.filter = `blur(${1.6 * S}px)`; g.strokeStyle = '#6b4a1a88'; g.lineWidth = 4; g.stroke(new Path2D('M-13 -5Q0 -15 13 -5')); g.filter = 'none'; g.restore();
-  },
-  // the heavy lid for her unimpressed face (left eye; the right one is this one turned round)
-  lid: g => {
-    fur(g, PART.lid, { d: 'M-17 -4L-17 -18H17L15.500 2Q0 -4 -17 -4Z', from: [8, 24], len: 3.5, base: .2, puff: [[1.2, 2.5]], shadow: false });
-    const f = g.createRadialGradient(0, 1, 9, 0, 1, 15); f.addColorStop(0, '#000'); f.addColorStop(1, '#0000'); g.globalCompositeOperation = 'destination-in'; g.fillStyle = f; g.fillRect(-20, -20, 40, 28); g.globalCompositeOperation = 'source-over';
-    g.filter = `blur(${.5 * S}px)`; g.strokeStyle = '#0b0708'; g.lineWidth = 1.8; g.lineCap = 'round'; g.stroke(new Path2D('M-12 -4Q0 -4 12.500 1')); g.filter = 'none';
-  },
-
-  sit: g => fur(g, PART.sit, {
-    d: 'M74 60C38 66 9 106 7 134C5 154 18 161 42 161Q110 166 178 161C202 161 215 154 213 134C211 106 182 66 146 60Q110 48 74 60Z', from: [110, 20], fall: 1.25, len: 6.5, base: .19,
-    bump: [[110, 122, 44, 34, 12], [40, 138, 26, 24, 6], [180, 138, 26, 24, 6]], light: [[108, 124, 24, 24, .2], [48, 100, 20, 20, .08], [44, 130, 18, 12, .08], [176, 130, 18, 12, .06]],
-    folds: [['M56 92Q110 124 164 92', 3, .8], ['M78 116Q70 140 78 160', 2.5, .75], ['M142 116Q150 140 142 160', 2.5, .75], ['M110 140V160', 2, .6], ['M66 118Q36 116 30 142', 2.5, .45], ['M154 118Q184 116 190 142', 2.5, .45], ['M22 112Q30 104 40 104', 2, .4]],
-    dark: [['M62 90Q110 118 158 90', 14, .3]],
-  }),
-  paws: g => { for (const x of [93, 127]) fur(g, PART.paws, foot(x, 156, 15, 9)); },
-  slump: g => fur(g, PART.slump, {
-    d: 'M72 74C34 92 4 130 16 153C24 166 60 165 110 165S196 166 204 153C216 130 186 92 148 74Q110 58 72 74Z', from: [110, 40], fall: 1.1, len: 6.5, base: .19,
-    bump: [[110, 128, 54, 34, 16]], light: [[106, 126, 42, 26, .24], [92, 112, 18, 10, .06]],
-    folds: [['M58 98Q110 126 162 98', 3, .8], ['M40 144Q70 158 110 158T180 144', 2.5, .5], ['M60 124Q110 142 160 124', 2, .28]], dark: [['M66 92Q110 118 154 92', 13, .3]],
-  }),
-  slumpfront: g => {
-    fur(g, PART.slumpfront, { rope: 'M64 98Q38 110 42 130', w: [21, 18], melt: 14, len: 5, base: .22 }); fur(g, PART.slumpfront, { rope: 'M156 98Q182 110 178 130', w: [21, 18], melt: 14, len: 5, base: .22 });
-    for (const x of [60, 160]) { fur(g, PART.slumpfront, { ...foot(x, 154, 18, 14), dark: [], from: [x, 154] }); pads(g, x, 154, 1.25); }
-  },
-  dome: g => fur(g, PART.dome, {
-    d: 'M14 146C6 104 54 66 114 66S224 104 212 146C210 160 190 162 112 162S16 160 14 146Z', from: [84, 70], fall: 1, len: 6.5, base: .19,
-    bump: [[160, 116, 40, 36, 12], [60, 138, 34, 20, 5]], light: [[150, 98, 34, 14, .1], [176, 126, 18, 18, .05], [116, 84, 20, 8, .06]],
-    folds: [['M140 158Q128 118 164 104Q196 100 204 130', 3, .6], ['M36 118Q84 152 134 116', 3, .6], ['M150 92Q172 88 190 104', 2, .25]], dark: [['M42 112Q84 144 126 110', 13, .3]],
-  }),
-  back: g => fur(g, PART.back, {
-    d: 'M38 150C22 94 76 42 138 46C202 50 232 112 212 152C208 163 180 163 124 163S42 163 38 150Z', from: [40, 116], fall: 1, len: 7, base: .19,
-    bump: [[136, 98, 50, 34, 16]], light: [[132, 94, 46, 26, .24], [128, 80, 24, 12, .08]],
-    folds: [['M82 66Q72 96 80 124', 3, .4], ['M96 146Q146 156 194 126', 3, .45]],
-  }),
-  curl: g => fur(g, PART.curl, {
-    d: 'M16 132C12 92 54 68 114 68S218 92 214 132C210 160 166 165 114 165S20 160 16 132Z', from: [96, 96], fall: 1, len: 6.5, base: .19,
-    bump: [[150, 104, 48, 30, 12]], light: [[140, 88, 40, 12, .11], [180, 112, 18, 16, .06]], folds: [['M122 78Q172 76 186 112Q190 134 170 142', 3, .6], ['M34 116Q40 150 90 156', 3, .5]], dark: [['M34 120Q50 156 112 146', 13, .5]],
-  }),
-  walk: g => fur(g, PART.walk, {
-    d: 'M20 112C16 74 58 58 106 60S192 76 188 116C186 150 148 157 104 157S24 150 20 112Z', from: [170, 66], fall: 1.1, len: 6.5, base: .19,
-    bump: [[96, 128, 56, 22, 10], [44, 96, 26, 26, 7]], light: [[90, 76, 44, 9, .1], [100, 134, 40, 12, .12]], folds: [['M64 84Q84 116 62 144', 3, .6], ['M136 84Q122 112 142 142', 3, .5]], dark: [['M130 100Q160 126 190 104', 14, .5]],
-  }),
-  leg: g => { fur(g, PART.leg, { rope: 'M0 132V152', w: [22, 18], melt: 8, len: 5, base: .2 }); fur(g, PART.leg, foot(3, 155, 12.5, 7.5)); },
-  reach: g => { for (const [d, x, y] of [['M54 146L18 152', 14, 152], ['M88 150L52 158', 47, 158]]) { fur(g, PART.reach, { rope: d, w: [22, 18], melt: 12, len: 5, base: .22 }); fur(g, PART.reach, { ...foot(x, y, 12, 9.5), from: [x + 14, y], dark: [[`M${x - 10} ${y - 3}H${x - 3}`, 1.5], [`M${x - 10} ${y + 3}H${x - 3}`, 1.5]] }); } },
-  hindside: g => fur(g, PART.hindside, { rope: 'M184 152L220 157', w: [22, 16], len: 5, base: .22 }),
-  hinda: g => { fur(g, PART.hinda, { rope: 'M184 98Q210 78 203 50', w: [32, 19], len: 6, base: .2 }); fur(g, PART.hinda, { ...foot(202, 46, 13.5, 12), dark: [], from: [202, 58] }); pads(g, 203, 46, .95); },
-  hindb: g => { fur(g, PART.hindb, { rope: 'M158 92Q184 66 172 40', w: [34, 20], melt: 20, len: 6, base: .23 }); fur(g, PART.hindb, { ...foot(170, 35, 14, 12.5), dark: [], from: [170, 48] }); pads(g, 171, 35, 1); },
-  curled: g => { for (const [d, x, y] of [['M96 100Q88 74 73 81', 70, 83], ['M118 86Q112 58 95 63', 92, 65]]) { fur(g, PART.curled, { rope: d, w: [24, 17], melt: 14, len: 5, base: .23 }); fur(g, PART.curled, { ...foot(x, y, 12, 10), from: [x + 12, y - 8], dark: [[`M${x - 8} ${y + 1}L${x - 3} ${y - 1}`, 1.4], [`M${x - 4} ${y + 7}L${x - 1} ${y + 2}`, 1.4]] }); } },
-  tailsit: g => fur(g, PART.tailsit, { rope: 'M176 148Q228 160 231 122Q231 104 216 99', w: [22, 17], len: 5.5, base: .2 }),
-  tailup: g => fur(g, PART.tailup, { rope: 'M42 108Q16 84 24 46Q27 32 39 36', w: [21, 17], len: 5.5, base: .2 }),
-  tailback: g => fur(g, PART.tailback, { rope: 'M194 148Q236 160 245 136Q250 120 238 113', w: [21, 16], len: 5.5, base: .2 }),
-  tailflop: g => fur(g, PART.tailflop, { rope: 'M198 146Q240 142 241 108', w: [21, 16], len: 5.5, base: .2 }),
-  tailwrap: g => fur(g, PART.tailwrap, { rope: 'M204 134Q198 160 140 158H82', w: [22, 17], len: 5.5, base: .23 }),
+// Where a leg, an arm or the tail joins her body: x, y, size. The paint melts away there, so no join shows.
+const JOIN = { leg: [[0, 122, 17]], hindb: [[157, 94, 17]], curled: [[97, 104, 12], [119, 92, 12]], slumpfront: [[64, 98, 14], [156, 98, 14]], reach: [[58, 145, 7], [93, 149, 7]], tailwrap: [[205, 128, 14]] };
+// Laid on once the paint is dry, so they stay clear.
+const DRY = {
+  head: line('M-25 14L-60 7M-25 18L-62 19M-24 22L-57 31M25 14L60 7M25 18L62 19M24 22L57 31', '#f6f1f4', 1.8, .9),
+  collar: line('M-37 28Q0 62 37 28', '#8d62b5', 7.5) + line('M-36 27Q0 59 36 27', '#c3a0de', 2, .8) + '<circle cx="0" cy="52" r="7.5" fill="#6fbf59"/><circle cx="-2.500" cy="49" r="2.200" fill="#e4f7d8"/>' + line('M-5 53.500H5', '#3f7d35', 1.6),
+  eye: '<ellipse cx="0" cy=".5" rx="12" ry="11.5" fill="#120e12"/><ellipse cx="0" cy="1" rx="10.500" ry="10" fill="#efd75e"/>',
 };
-for (const [n, f] of Object.entries(PAINT)) {
-  if (only && !only.includes(n)) continue; const [x, y, w, h] = PART[n], g = sheet(w * S, h * S); g.setTransform(S, 0, 0, S, -x * S, -y * S); f(g);
-  g.canvas.id = n; const fig = document.createElement('figure'); fig.append(g.canvas, document.createElement('br'), n); all.append(fig);
+const PAINT = {
+  head: pair(shape(EAR, '', .3) + `<path d="M-43 -22C-45 -33 -45 -40 -43 -43C-38 -41 -31 -37 -26 -33Z" fill="${PINK}"/>`)
+    + shape('M0 -44C22 -44 40 -32 47 -12C52 -4 57 4 55 15C52 31 38 37 25 38Q0 42 -25 38C-38 37 -52 31 -55 15C-57 4 -52 -4 -47 -12C-40 -32 -22 -44 0 -44Z',
+      soft(-10, 19, 12, 8, .32) + soft(10, 19, 12, 8, .32)
+      + line('M0 -42V-27M-11 -40Q-9 -32 -12 -25M11 -40Q9 -32 12 -25M-50 0Q-45 1 -40 4M50 0Q45 1 40 4', BLACK, 4.5)
+      + '<g fill="#e58ba0" opacity=".5"><ellipse cx="-37" cy="17" rx="8" ry="5"/><ellipse cx="37" cy="17" rx="8" ry="5"/></g>')
+    + '<path d="M-7 6Q0 3.500 7 6Q6.500 11 0 14Q-6.500 11 -7 6Z" fill="#0c080b"/>',
+  lid: `<path d="M-12 -3C-11 -9.500 -6 -11.500 0 -11.500S12 -9 12.500 2Q0 -4 -12 -3Z" fill="${BLACK}"/>` + line('M-12 -3Q0 -4 12.500 1.500', '#0d0a0d', 2.4),
+
+  sit: shape('M74 60C38 66 9 106 7 134C5 154 18 161 42 161Q110 166 178 161C202 161 215 154 213 134C211 106 182 66 146 60Q110 48 74 60Z', soft(110, 128, 30, 22, .16)),
+  paws: foot(93, 156) + foot(127, 156),
+  slump: shape('M72 74C34 92 4 130 16 153C24 166 60 165 110 165S196 166 204 153C216 130 186 92 148 74Q110 58 72 74Z', soft(110, 134, 40, 22, .2) + dark([44, 124, 16, 24], [176, 124, 16, 24])),
+  slumpfront: limb('M62 100Q38 112 42 130', 19) + limb('M158 100Q182 112 178 130', 19) + [60, 160].map(x => shape(oval(x, 154, 18, 14), '', .16, 'paw') + pads(x, 154, 1.25)).join(''),
+  dome: shape('M14 146C6 104 54 66 114 66S224 104 212 146C210 160 190 162 112 162S16 160 14 146Z', dark([66, 148, 40, 18])),
+  back: shape('M38 150C22 94 76 42 138 46C202 50 232 112 212 152C208 163 180 163 124 163S42 163 38 150Z', dark([166, 84, 24, 40], [98, 92, 18, 24]), .2, 'up'),
+  curl: shape('M16 132C12 92 54 68 114 68S218 92 214 132C210 160 166 165 114 165S20 160 16 132Z'),
+  walk: shape('M20 112C16 74 58 58 106 60S192 76 188 116C186 150 148 157 104 157S24 150 20 112Z', dark([48, 132, 26, 30], [126, 132, 26, 30])),
+  leg: limb('M0 128V152', 20) + foot(3, 155, 12.5, 7.5),
+  reach: limb('M54 146L18 152', 20) + limb('M88 150L52 158', 20) + line('M10 149h7M10 154h7M43 155h7M43 160h7', '#120f13', 2),
+  hindside: limb('M184 152L220 157', 19),
+  hinda: limb('M190 92Q210 76 203 50', 22) + shape(oval(202, 46, 13.5, 12), '', .16, 'paw') + pads(203, 46, .95),
+  hindb: limb('M160 88Q184 66 172 40', 23) + shape(oval(170, 35, 14, 12.5), '', .16, 'paw') + pads(171, 35),
+  curled: limb('M96 100Q88 74 73 81', 19) + shape(oval(70, 83, 12, 10), '', .24, 'paw') + limb('M118 86Q112 58 95 63', 19) + shape(oval(92, 65, 12, 10), '', .24, 'paw'),
+  tailsit: limb('M176 148Q228 160 231 122Q231 104 216 99', 19), tailup: limb('M42 108Q16 84 24 46Q27 32 39 36', 19), tailback: limb('M194 148Q236 160 245 136Q250 120 238 113', 18), tailflop: limb('M198 146Q240 142 241 108', 18), tailwrap: limb('M204 134Q198 160 140 158H82', 19),
+};
+const load = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('bad drawing')); i.src = u; });
+for (const n in PART) {
+  const b = PART[n], [x, y, w, h] = b;
+  const i = await load('data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * S}" height="${h * S}" viewBox="${b.join(' ')}"><defs>${WC(b)}${COATS}<filter id="melt" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><feGaussianBlur stdDeviation="5"/></filter><mask id="join" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/><g filter="url(#melt)">${(JOIN[n] ?? []).map(([a, c, q]) => `<circle cx="${a}" cy="${c}" r="${q}"/>`).join('')}</g></mask><filter id="soft" x="-60%" y="-90%" width="220%" height="280%"><feGaussianBlur stdDeviation="5"/></filter><filter id="softer" x="-60%" y="-90%" width="220%" height="280%"><feGaussianBlur stdDeviation="11"/></filter><filter id="edge" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><feGaussianBlur stdDeviation="1.6"/></filter></defs><g${JOIN[n] ? ' mask="url(#join)"' : ''}><g filter="url(#wc)">${PAINT[n] ?? ''}</g></g>${DRY[n] ?? ''}</svg>`));
+  const c = Object.assign(document.createElement('canvas'), { id: n, width: w * S, height: h * S }); c.getContext('2d').drawImage(i, 0, 0);
+  const f = document.createElement('figure'); f.append(c, document.createElement('br'), n); all.append(f);
 }
 window.saveAll = async () => { let size = 0; for (const c of document.querySelectorAll('canvas')) { const b = await new Promise(ok => c.toBlob(ok, 'image/webp', .86)), r = await fetch(`/docs/art/spot/${c.id}.webp`, { method: 'PUT', body: b }); if (!r.ok) throw new Error(c.id + ' was not saved'); size += b.size; } return note.textContent = `saved, ${Math.round(size / 1024)} KB`; };
 save.onclick = saveAll; if (/[?&]save/.test(location.search)) await saveAll(); document.title = 'ready';
