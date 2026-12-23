@@ -1,7 +1,7 @@
 // The post between our two phones. A letter is scrambled here before it leaves, and only a phone with our secret code can open it.
 // The mailbox itself is mailbox/worker.mjs. Its address is public; the code is not, and is never written down in the app.
 import { pack, unpack } from './lib.js';
-const MAILBOX = location.hostname === '127.0.0.1' ? '/mailbox' : ''; // the address from Cloudflare goes here, and in the connect-src line of index.html
+const MAILBOX = location.hostname === '127.0.0.1' ? '/mailbox' : 'https://letters.muhddan0.workers.dev'; // also in the connect-src line of index.html
 export const MOST = 20e6;
 const utf8 = t => new TextEncoder().encode(t), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 
@@ -22,7 +22,7 @@ async function keys(code) {
 }
 async function ask(code, method, path, body) {
   const r = await fetch(MAILBOX + path, { method, body, cache: 'no-store', headers: { authorization: 'Bearer ' + (await keys(code)).token } });
-  if (r.ok || r.status === 404) return r;
+  if (method === 'GET' ? r.ok || r.status === 404 : r.status === 204) return r; // 204 is our mailbox's own yes. Just after an update Cloudflare can still answer 200 with an old program, and the letter would be lost
   throw Object.assign(new Error('the mailbox said ' + r.status), { refused: r.status === 403 });
 }
 

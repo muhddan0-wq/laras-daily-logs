@@ -26,4 +26,7 @@ await send(code, 0, page, []); await lock(other, code);
 log('a new code shuts out the old one and clears old letters', (await fails(list(code, 0)))?.refused && (await list(other, 0)).length === 0);
 const raw = (p, o) => worker.fetch(new Request('http://box' + p, o), env);
 log('odd requests are turned away', (await raw('/')).status === 403 && (await raw('/lock')).status === 403 && (await raw('/x', { method: 'OPTIONS' })).status === 204);
+const ours = globalThis.fetch, says = [];
+for (const status of [200, 404]) { globalThis.fetch = async () => new Response('Hello World!', { status }); says.push(await fails(send(other, 0, page, [])), await fails(lock(other)), await fails(drop(other, 0, id))); } globalThis.fetch = ours;
+log('a letter only counts as sent when our own mailbox says so', says.every(Boolean));
 process.exit(bad ? 1 : 0);
