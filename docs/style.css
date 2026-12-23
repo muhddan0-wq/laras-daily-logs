@@ -118,7 +118,7 @@ svg{fill:none;stroke:var(--rose);stroke-width:1.9;stroke-linecap:round;stroke-li
 .item video{display:block;width:100%;object-fit:contain;background:#5a4a4f}
 .fl{mix-blend-mode:multiply}
 .pol{background:#fffefb;padding:9px 9px 0;box-shadow:0 5px 14px #7a5a5a3d}
-.pol .cap{min-height:33px;padding:3px 0 5px;text-align:center;font-size:19px;outline:0;overflow-wrap:anywhere}
+.pol .cap{min-height:1.740em;padding:.16em 0 .26em;text-align:center;outline:0;overflow-wrap:anywhere}
 .words{white-space:pre-wrap;overflow-wrap:anywhere;outline:0;line-height:1.290;min-height:1.290em}
 .item.sel .words,.item.sel .cap{-webkit-user-select:text;user-select:text;touch-action:manipulation}
 .words:empty:before,.sel .cap:empty:before{content:attr(data-hint);color:#5a4a4f99}
@@ -139,6 +139,7 @@ svg{fill:none;stroke:var(--rose);stroke-width:1.9;stroke-linecap:round;stroke-li
 #edit{position:absolute;left:16px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 14px);width:50px;height:50px;display:grid;place-items:center;z-index:6}
 #edit:not([hidden])~.bar{padding:0 4px 0 60px}
 #edit:not([hidden])~.bar button{min-width:40px;font-size:14px}
+#edit:not([hidden])~#itemBar:has(button:nth-child(7)) button{font-size:12px}
 #edit:not([hidden])~.bar .knob{width:42px;height:42px}
 .reading :is(#pagePaper,#pageBin){visibility:hidden}
 .reading #title::placeholder{color:transparent}

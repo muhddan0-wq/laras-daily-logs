@@ -20,6 +20,8 @@ try {
   log('a newer page is not overwritten', (await get('pages', pg.id)).title === 'newer');
   for (const [n, b] of [['a cut-short backup', f.slice(0, f.size - 3)], ['a random file', new Blob(['hello there, not a backup'])]]) log(n + ' is refused', await readBackup(b).then(() => false, () => true));
   log('bad items are dropped', cleanItems([{ k: 'pic', src: 'https://evil/x' }, { k: 'zzz' }, null, { k: 'text', x: 'a;b' }]).length === 1);
+  const caps = cleanItems([{ k: 'photo', src: 'm:' + a, cap: 1.6 }, { k: 'video', src: 'm:' + v, cap: 99 }, { k: 'photo', src: 'm:' + a }, { k: 'photo', src: 'm:' + a, cap: 'x' }]);
+  log('caption sizes are kept, odd ones are put right', caps[0].cap === 1.6 && caps[1].cap === 3 && !('cap' in caps[2]) && caps[3].cap === 1);
   const kept = cleanItems([{ k: 'pic', src: 's:button-heart', feel: 'gel' }, { k: 'pic', src: 's:../x' }, { k: 'chibi', pose: 'hug', who: 2, text: 'hi' }, { k: 'chibi', pose: '<b>', who: 1 }, { k: 'pic', src: 'f:rosa', feel: 'lava' }]);
   log('squishy stickers and characters are kept, broken ones dropped', kept.length === 3 && kept[0].feel === 'gel' && kept[1].who === 2 && kept[1].pose === 'hug' && !('feel' in kept[2]));
   const T = { k: 'music', uri: 'spotify:track:' + 'a'.repeat(22), form: 'jukebox', title: '<b>x', art: 'https://i.scdn.co/image/x' }, tunes = cleanItems([T, { ...T, art: 'https://evil.example/i.scdn.co/' }, { ...T, uri: 'javascript:alert(1)' }, { ...T, form: '<x>' }]);

@@ -115,9 +115,11 @@ export function squishBox(box, pic, key, width, look) {
 }
 // Moving characters rest while they are off the screen.
 const watcher = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)));
+// Polaroids and videos: the caption grows with the picture, and `cap` is how much bigger or smaller she made it.
+const captioned = it => it.k === 'photo' || it.k === 'video';
 function drawItem(it, live, flat) {
   const d = el('div', { className: 'item' });
-  const place = () => { d.style.cssText = `left:${it.x}px;top:${it.y}px;width:${it.w}px;rotate:${it.r}deg${it.k === 'music' ? `;font-size:${it.w * .094}px` : ''}${d.sq ? `;aspect-ratio:${1 / d.sq.asp}` : ''}`; };
+  const place = () => { d.style.cssText = `left:${it.x}px;top:${it.y}px;width:${it.w}px;rotate:${it.r}deg${it.k === 'music' ? `;font-size:${it.w * .094}px` : captioned(it) ? `;font-size:${Math.max(10, it.w * .1 * (it.cap ?? 1))}px` : ''}${d.sq ? `;aspect-ratio:${1 / d.sq.asp}` : ''}`; };
   place(); d.place = place;
   if (it.k === 'text') {
     const w = el('div', { className: 'words', textContent: it.text }); w.dataset.hint = 'write here…'; w.style.fontSize = it.fs + 'px'; d.append(w);
@@ -237,7 +239,12 @@ function showItemBar(b, it) {
     const box = el('input', { type: 'text', value: it.text, maxLength: 24, autocomplete: 'off', oninput: () => { it.text = box.value; b.nodes.get(it).innerHTML = chibi(it.pose, it.who, S.us, it.text); b.save(); } });
     box.setAttribute('aria-label', 'Words under the character'); b.unselect(); sheet('what do they say?', box);
   }));
-  if (it.k === 'text') for (const [id, n, by] of [['small', 'smaller', -3], ['big', 'bigger', 3]]) bar.append(tool(id, n, () => { it.fs = Math.max(15, Math.min(60, it.fs + by)); b.nodes.get(it).querySelector('.words').style.fontSize = it.fs + 'px'; b.save(); b.fit(); }));
+  if (it.k === 'text' || captioned(it)) for (const [id, n, by] of [['small', 'smaller', -1], ['big', 'bigger', 1]]) bar.append(tool(id, n, () => {
+    const d = b.nodes.get(it);
+    if (it.k === 'text') { it.fs = Math.max(15, Math.min(60, it.fs + by * 3)); d.querySelector('.words').style.fontSize = it.fs + 'px'; }
+    else { it.cap = Math.max(.6, Math.min(3, Math.round((it.cap ?? 1) * 100 + by * 20) / 100)); d.place(); }
+    b.save(); b.fit();
+  }));
   bar.append(
     tool('front', 'to front', () => { b.items.push(...b.items.splice(b.items.indexOf(it), 1)); b.root.append(b.nodes.get(it)); b.save(); }),
     tool('bin', 'remove', () => b.remove(it)),
