@@ -1,4 +1,4 @@
-// What the garden keeps: the things in it, the food, and how well fed they are. No drawing here, so /test/ can check it.
+// What the garden and the house keep: the things in them, the food, and how well fed they are. No drawing here, so /test/ can check it.
 // what it is called, how wide, how it behaves, and where it lights up at night (part across, part down, size)
 export const THINGS = {
   flowers: { 'hydrangea-blue': ['blue hydrangea', 84, 'sway'], 'hydrangea-pink': ['pink hydrangea', 84, 'sway'], 'hydrangea-lilac': ['lilac hydrangea', 84, 'sway'], tulips: ['tulips', 74, 'sway'], daisies: ['daisies', 72, 'sway'], roses: ['rose bush', 84, 'sway'], lavender: ['lavender', 66, 'sway'], sunflowers: ['sunflowers', 66, 'sway'] },
@@ -7,15 +7,32 @@ export const THINGS = {
   'cosy things': { pond: ['pond', 196, 'flat'], arch: ['rose arch', 122, '', [[.18, .4, 14], [.35, .22, 14], [.5, .17, 14], [.65, .22, 14], [.82, .4, 14]]], bench: ['bench', 104, ''], swing: ['swing', 104, ''], lantern: ['lantern', 38, '', [[.5, .24, 74]]], picnic: ['picnic', 118, 'flat'], fence: ['fence', 122, ''], stones: ['stepping stones', 112, 'flat'] },
   friends: { bunny: ['bunny', 50, 'pal'], frog: ['frog', 46, 'pal'], snail: ['snail', 46, 'pal'], mochi: ['mochi cat', 56, 'pal'], mushroom: ['shy mushroom', 42, 'pal'], duck: ['duck', 38, 'pal'], bee: ['round bee', 38, 'pal'] },
 };
-export const ALL = Object.assign({}, ...Object.values(THINGS)), SCENES = { meadow: 'meadow', blossom: 'cherry blossom', lavender: 'lavender', snow: 'snow' };
+// The house. `wall` hangs on the wall. Anything with lights can be switched on and off.
+export const ROOM = {
+  couches: { 'couch-cream': ['cream couch', 350, 'couch'], 'couch-pink': ['pink couch', 350, 'couch'], 'couch-sage': ['green couch', 350, 'couch'] },
+  beds: { 'bed-pink': ['pink bed', 190, 'bed'], 'bed-lilac': ['lilac bed', 190, 'bed'], 'bed-sage': ['green bed', 190, 'bed'] },
+  lights: { lamp: ['tall lamp', 92, '', [[.5, .2, 150]]], moonlamp: ['moon lamp', 78, '', [[.5, .37, 120]]], fairy: ['fairy lights', 380, 'wall', Array.from({ length: 9 }, (_, i) => [(18 + i * 44) / 380, (14 + Math.abs(Math.sin((14 + i * 44) / 124 * Math.PI)) * 21) / 56, 26])] },
+  rugs: { 'rug-red': ['red patterned rug', 330, 'flat'], 'rug-round': ['round heart rug', 270, 'flat'], 'rug-daisy': ['daisy rug', 270, 'flat'] },
+  'cosy things': { tv: ['TV', 172, 'tv'], table: ['coffee table', 118, ''], shelf: ['book shelf', 150, ''], plant: ['happy plant', 92, ''], vase: ['daisies in a vase', 58, ''] },
+  "Spot's things": { catbed: ["Spot's bed", 126, 'nest'], tower: ["Spot's tower", 104, 'nest'], bowl: ["Spot's ice bowl", 50, 'bowl'] },
+  'on the wall': { frames: ['picture frames', 96, 'wall'], garland: ['heart garland', 190, 'wall'], ledge: ['little shelf', 130, 'wall'] },
+};
+export const WALLS = { rose: 'rose', sage: 'leaves', butter: 'daisies', lilac: 'lilac hearts', sky: 'clouds' }, FLOORS = { parquet: 'parquet', pale: 'pale wood', check: 'pink squares', carpet: 'soft carpet' };
+export const OUTDOORS = Object.assign({}, ...Object.values(THINGS)), INDOORS = Object.assign({}, ...Object.values(ROOM)), ALL = { ...OUTDOORS, ...INDOORS }, SCENES = { meadow: 'meadow', blossom: 'cherry blossom', lavender: 'lavender', snow: 'snow' };
 const START = [['cherry', .85, .06], ['treehouse', .24, .1], ['pine', .5, 0], ['fence', .62, .1], ['pond', .7, .36], ['duck', .64, .3], ['hydrangea-blue', .09, .36], ['hydrangea-pink', .27, .33], ['lantern', .43, .28], ['daisies', .89, .54], ['tulips', .1, .66], ['frog', .88, .36], ['lavender', .9, .76], ['hydrangea-lilac', .73, .8], ['bunny', .28, .8], ['snail', .5, .86]].map(([n, x, y]) => ({ n, x, y, k: 1, f: false }));
-export const FOOD = ['strawberry', 'dumpling', 'toast', 'macaron', 'peach'].map(n => 's:' + n), MOST = 150;
+const HOME = [['shelf', .87, .03], ['couch-cream', .38, .17], ['tv', .84, .24], ['lamp', .05, .2], ['rug-red', .5, .46], ['table', .42, .4], ['plant', .07, .42], ['catbed', .83, .53], ['bowl', .63, .56], ['bed-pink', .27, .9], ['fairy', .5, .38], ['frames', .85, .56]].map(([n, x, y]) => ({ n, x, y, k: 1, f: false, on: true }));
+export const TREATS = ['ice', 'fish', 'biscuits'], FOOD = ['strawberry', 'dumpling', 'toast', 'macaron', 'peach'].map(n => 's:' + n), MOST = 150;
 
 /* what is kept. Anything saved or restored goes through these. */
 export const within = (v, a, b, d) => Number.isFinite(+v) && v !== null ? Math.max(a, Math.min(b, +v)) : d;
+const things = (l, known, start) => (Array.isArray(l) ? l.filter(i => i && Object.hasOwn(known, i.n)) : start).slice(0, MOST).map(i => ({ n: i.n, x: within(i.x, 0, 1, .5), y: within(i.y, 0, 1, .5), k: within(i.k, .5, 1.8, 1), f: !!i.f, ...(known === INDOORS && { on: i.on !== false }) }));
 export const cleanGarden = g => ({
   scene: Object.hasOwn(SCENES, g?.scene) ? g.scene : 'meadow', weather: ['clear', 'cloudy', 'rain'].includes(g?.weather) ? g.weather : 'clear',
-  items: (Array.isArray(g?.items) ? g.items.filter(i => i && Object.hasOwn(ALL, i.n)) : START).slice(0, MOST).map(i => ({ n: i.n, x: within(i.x, 0, 1, .5), y: within(i.y, 0, 1, .5), k: within(i.k, .5, 1.8, 1), f: !!i.f })),
+  items: things(g?.items, OUTDOORS, START),
+});
+export const cleanHome = h => ({
+  wall: Object.hasOwn(WALLS, h?.wall) ? h.wall : 'rose', floor: Object.hasOwn(FLOORS, h?.floor) ? h.floor : 'parquet', been: !!h?.been, // been: she has found the door
+  items: things(h?.items, INDOORS, HOME),
 });
 export const cleanMenu = m => [...new Set(Array.isArray(m) ? m : [])].filter(s => /^(s:[a-z-]+|f:[a-z]+|m:[\w-]{36})$/.test(s)).slice(0, 60);
 export const cleanFed = f => [0, 1].map(i => ({ at: within(f?.[i]?.at, 0, 8e15, 0), n: within(f?.[i]?.n, -4, 10, 0) })); // one for each of them

@@ -1,10 +1,10 @@
-<!DOCTYPE html><meta charset="utf-8"><title>Chibi workshop</title><link rel="stylesheet" href="../docs/chibi.css">
+<!DOCTYPE html><meta charset="utf-8"><title>Chibi workshop</title><link rel="stylesheet" href="../docs/chibi.css"><link rel="stylesheet" href="../docs/spot.css">
 <style>@font-face{font-family:Gaegu;font-weight:700;src:url(../docs/fonts/gaegu-700.woff2)}body{font:700 14px Gaegu;background:#fffaf3;margin:20px}#all{display:grid;grid-template-columns:repeat(8,1fr);gap:20px 14px;align-items:end}</style><div id="all"></div>
 <script type="module">
 // Every pose and hairstyle side by side, to check drawings and movement.
 import { chibi, POSES, DEFAULT_US, CHOICES, cleanUs, HAIRCOLOURS, TOPCOLOURS } from '../docs/chibi.js';
 const add = h => all.insertAdjacentHTML('beforeend', `<div>${h}</div>`);
-for (const p in POSES) POSES[p].two ? add(chibi(p, 2, DEFAULT_US)) : [0, 1].forEach(w => add(chibi(p, w, DEFAULT_US)));
+for (const p in POSES) POSES[p].two || POSES[p].cat ? add(chibi(p, 2, DEFAULT_US)) : [0, 1].forEach(w => add(chibi(p, w, DEFAULT_US)));
 const pick = (o, i) => Object.keys(o)[i % Object.keys(o).length];
 Object.keys(CHOICES.hair).forEach((hair, i) => add(chibi('wave', 0, cleanUs([{ hair, hairColour: pick(HAIRCOLOURS, i), top: pick(CHOICES.top, i), topColour: pick(TOPCOLOURS, i + 3), extra: pick(CHOICES.extra, i), glasses: pick(CHOICES.glasses, i), face: pick(CHOICES.face, i + 1), eyes: pick(CHOICES.eyes, i) }]), hair)));
 </script>

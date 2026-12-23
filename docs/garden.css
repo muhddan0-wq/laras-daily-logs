@@ -1,7 +1,7 @@
-/* Our garden. Everything is inside #garden, and only transform and opacity move. */
+/* Our garden and our house. Everything is inside #garden, and only transform and opacity move. */
 #garden{--n:0;overflow:hidden;isolation:isolate;background:#cfe0c0;padding:0}
-#garden>*{position:absolute}
-#garden :is(.sky,.tint,.air){inset:0;width:100%;height:100%}
+#garden>*,.outside>*,.room>*{position:absolute}
+#garden :is(.outside,.sky,.tint,.air,.rtint,.rglow,.door){inset:0;width:100%;height:100%}
 .sun{width:78px;height:78px;margin:-39px;border-radius:50%;background:radial-gradient(#fffbe6 32%,#ffeaa8 60%,#ffeaa800 72%);box-shadow:0 0 60px 26px #fff3c780}
 .clouds{left:0;width:100%}.cl{position:absolute;animation:drift linear infinite;transition:opacity 2s}@keyframes drift{from{transform:translateX(-200px)}to{transform:translateX(400px)}}
 #garden :is(.far,.ground){left:0;width:100%;pointer-events:none}.ground{-webkit-mask:linear-gradient(#0000,#000 46px);mask:linear-gradient(#0000,#000 46px)}
@@ -21,7 +21,18 @@
 .actor{pointer-events:none}.actor .c-who{pointer-events:visiblePainted} /* only the drawing itself can be tapped, not the empty space around it */
 .actor.both{width:167.5px;margin-left:-83.75px}
 .actor .chibi .c-say{font-size:42px}
-.dark .actor{filter:brightness(calc(1 + var(--n)*.9))} /* so they can still be seen at night */
+.dark .actor{filter:brightness(calc(1 + var(--b)*.9))} /* so they can still be seen at night */
+.actor.puss{width:100px;margin:-76px 0 0 -46px;transform-origin:46% 82.6%} /* the ground is 82.6% of the way down her drawing */
+.dark .actor.puss{filter:brightness(calc(1 + var(--b)*1.4))}
+.hopping{transition:transform .38s cubic-bezier(.3,1.5,.5,1)}
+/* the house */
+.outside{transform-origin:0 0;pointer-events:none}.outside .it{pointer-events:auto}.home .outside{z-index:1}.home .outside *{pointer-events:none;animation-play-state:paused}.home .outside .cl{animation-play-state:running}
+.room{inset:0}#garden .wall{left:0;width:100%}#garden .floor{left:0;width:100%}.breeze{inset:0;width:100%;height:100%;z-index:1;pointer-events:none}.room>.frame{z-index:2;pointer-events:none}
+.rtint{mix-blend-mode:multiply;pointer-events:none;z-index:2000}.rglow{mix-blend-mode:screen;pointer-events:none;z-index:2001}.rglow .lamp{position:absolute}
+.quilt{pointer-events:none;transform-origin:50% 100%;animation:tuck 4.4s ease-in-out infinite}@keyframes tuck{50%{transform:scaleY(1.012)}}
+.telly{position:absolute;left:15.5%;top:25.5%;width:53.5%;height:36%;border-radius:9px;overflow:hidden;box-shadow:0 0 26px 8px #bfe6ff80;animation:flicker 1.7s steps(5) infinite}.telly svg{display:block;width:100%;height:100%}.flip .telly{left:31%}@keyframes flicker{0%,100%{filter:none}30%{filter:brightness(1.07)}60%{filter:brightness(.95)}}
+.telly g{transform-box:fill-box;transform-origin:50% 100%}.t-bob{animation:t-bob 1.4s ease-in-out infinite}.t-bob.b{animation-delay:-.6s}@keyframes t-bob{50%{transform:translateY(-4px) rotate(3deg)}}.t-boo{animation:t-boo 3s ease-in-out infinite}@keyframes t-boo{0%,100%{transform:translateY(30px) scale(.7)}40%,70%{transform:scale(1.15)}}.t-beat{animation:t-beat 1s ease-in-out infinite}@keyframes t-beat{50%{transform:scale(1.25)}}.t-flip{animation:t-flip 1.8s ease-in-out infinite}@keyframes t-flip{0%,30%,100%{transform:none}60%{transform:translateY(-32px) rotate(180deg)}}
+#garden .door{background:#fff6ec;opacity:0;pointer-events:none;z-index:2300}
 .gname{left:72px;top:calc(env(safe-area-inset-top) + 14px);z-index:2100;background:var(--card);padding:6px 18px 8px 16px;rotate:-1.5deg;border-radius:14px 18px 12px 20px;box-shadow:0 4px 14px #7a5a5a33;line-height:1.15}
 .gname b{display:block;font:700 34px/1 Gwendolyn,cursive;color:var(--rose)}.gname span{font-size:16px}
 #garden .gback{left:14px;top:calc(env(safe-area-inset-top) + 18px);z-index:2100}
@@ -47,4 +58,4 @@
 #toGarden img{position:absolute;left:0;bottom:-46px;width:100%}
 #toGarden span{position:absolute;left:14px;bottom:12px;background:var(--card);border-radius:14px 18px 12px 20px;padding:3px 16px 6px 14px;text-align:left;line-height:1.1}
 #toGarden b{display:block;font:700 28px/1.1 Gwendolyn,cursive;color:var(--rose)}#toGarden small{font-size:16px}
-@media(prefers-reduced-motion:reduce){.cl,.lamp,.twink,.sway,.hop{animation:none}.cl{left:20%}}
+@media(prefers-reduced-motion:reduce){.cl,.lamp,.twink,.sway,.hop,.quilt,.telly,.telly g{animation:none}.hopping{transition:none}.cl{left:20%}}

@@ -7,7 +7,7 @@ import { tune, refresh, hush, music, openedFromSpotify, FORMS } from './music.js
 import { cutSticker, squishyMaker } from './maker.js';
 import { SURPRISES, unwrap } from './gift.js';
 import { openGarden, leaveGarden, sizes, news } from './garden.js';
-import { cleanGarden, cleanMenu, cleanFed } from './kept.js';
+import { cleanGarden, cleanHome, cleanMenu, cleanFed } from './kept.js';
 export { S, sewn, soon, picSrc, saveSettings, pickPicture, pickUs, showPage, showList, pagesNow, go };
 
 const $ = s => document.querySelector(s);
@@ -47,7 +47,7 @@ const cleanSettings = s => ({
   name: String(s?.name || FRESH.name).slice(0, 40), cover: COVERS[s?.cover] ? s.cover : 'rose', paper: PAPERS.includes(s?.paper) ? s.paper : 'dots', v: 2,
   btn: { shape: SHAPES.includes(s?.btn?.shape) ? s.btn.shape : 'flower', colour: Object.hasOwn(COLOURS, s?.btn?.colour) ? s.btn.colour : 'rose', feel: Object.hasOwn(FEELS, s?.btn?.feel) ? s.btn.feel : 'gel' },
   open: Object.hasOwn(OPENINGS, s?.open) ? s.open : 'petals', pops: s?.pops !== false, remind: s?.remind !== false, asked: String(s?.asked ?? '').slice(0, 10), saved: Number(s?.saved) || 0, us: cleanUs(s?.us), hi: String(s?.hi ?? '').slice(0, 10),
-  got: [...new Set(Array.isArray(s?.got) ? s.got : [])].filter(n => Object.hasOwn(SURPRISES, n)), gift: Object.hasOwn(SURPRISES, s?.gift) ? s.gift : '', gave: String(s?.gave ?? '').slice(0, 10), garden: cleanGarden(s?.garden), menu: cleanMenu(s?.menu), fed: cleanFed(s?.fed), // parcels: opened, waiting, and the day of the last one
+  got: [...new Set(Array.isArray(s?.got) ? s.got : [])].filter(n => Object.hasOwn(SURPRISES, n)), gift: Object.hasOwn(SURPRISES, s?.gift) ? s.gift : '', gave: String(s?.gave ?? '').slice(0, 10), garden: cleanGarden(s?.garden), home: cleanHome(s?.home), menu: cleanMenu(s?.menu), fed: cleanFed(s?.fed), // parcels: opened, waiting, and the day of the last one
   covers: Object.fromEntries(Object.keys(COVERS).filter(k => s?.covers?.[k]).map(k => [k, { pic: /^[\w-]{36}$/.test(s.covers[k].pic) ? s.covers[k].pic : null, items: cleanItems(s.covers[k].items).map(it => s.v === 2 ? it : taller(it)) }])),
 });
 
@@ -305,10 +305,10 @@ async function pickPicture(onPick, many, stickers) {
 }
 let usTab = 2;
 function pickUs(onPick) {
-  const grid = el('div', { className: 'grid us' }), tabs = el('div', { className: 'row tabs' }), names = [S.us[0].name, S.us[1].name, 'both of us'];
+  const grid = el('div', { className: 'grid us' }), tabs = el('div', { className: 'row tabs' }), names = [S.us[0].name, S.us[1].name, 'both of us', 'Spot'];
   const show = () => {
     [...tabs.children].forEach((t, i) => t.setAttribute('aria-pressed', i === usTab)); grid.classList.toggle('two', usTab === 2);
-    grid.replaceChildren(...Object.keys(POSES).filter(p => !POSES[p].out && !!POSES[p].two === (usTab === 2)).map(p => { const b = el('button', { className: POSES[p].bubble ? 'wide' : '', onclick: () => { pop.close(); onPick(p, usTab); } }); b.innerHTML = chibi(p, usTab, S.us); return b; }));
+    grid.replaceChildren(...Object.keys(POSES).filter(p => !POSES[p].out && (POSES[p].cat ? 3 : POSES[p].two ? 2 : Math.min(usTab, 1)) === usTab).map(p => { const b = el('button', { className: POSES[p].bubble ? 'wide' : '', onclick: () => { pop.close(); onPick(p, usTab % 3); } }); b.innerHTML = chibi(p, usTab, S.us); return b; }));
   };
   tabs.append(...names.map((n, i) => el('button', { className: 'pill', textContent: n, onclick: () => { usTab = i; show(); } })));
   show(); sheet('us', tabs, grid, el('div', { className: 'row' }, el('button', { className: 'pill', textContent: 'change how we look', onclick: () => dressUp(() => pickUs(onPick)) })));

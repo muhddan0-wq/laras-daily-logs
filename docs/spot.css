@@ -1,0 +1,25 @@
+/* How Spot moves. She is slow and heavy, so everything wobbles a little late. */
+.spot .c-say{font-size:26px}.actor .spot .c-say{font-size:46px}
+.s-body,.s-belly{transform-origin:110px 160px;animation:s-breathe 3.2s ease-in-out infinite}@keyframes s-breathe{50%{transform:scale(1.02,1.035)}}
+.s-belly{animation-name:s-tum}@keyframes s-tum{50%{transform:scale(1.02,1.07)}}
+.s-tail{transform-origin:185px 150px;animation:s-swish 2.8s ease-in-out infinite}@keyframes s-swish{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(9deg)}}
+.s-tail.up{transform-origin:40px 108px}.s-tail.wrap{animation:none}
+.s-eyes{transform-box:fill-box!important;transform-origin:center;animation:c-blink 4.6s infinite}
+.s-look{animation:s-look 5s ease-in-out infinite}@keyframes s-look{0%,40%,100%{transform:none}55%,85%{transform:translateX(4px)}}:is(.k-catsit,.k-catmew,.k-catyip,.k-catwalk) .s-look{animation:none}
+.k-catwatch .s-look{animation:none;transform:translateX(calc(var(--d,0)*3px))}
+/* pretending not to care, but the tail gives her away */
+.k-catmeh .s-tail{animation:s-flick 1.4s ease-in-out infinite}@keyframes s-flick{0%,55%,100%{transform:none}65%,85%{transform:rotate(14deg)}75%{transform:rotate(4deg)}}
+.s-up{transform-box:fill-box!important;transform-origin:center;animation:c-up 3.2s ease-out infinite}
+/* two short yips, then a wait */
+.s-yip{transform-box:fill-box!important;transform-origin:center;animation:s-yip 2.4s infinite}@keyframes s-yip{0%,8%,22%,34%,100%{transform:scale(.3)}14%,28%{transform:scale(1.25)}}
+:is(.k-catyip,.k-catmew) .s-head{animation:s-hop 2.4s infinite}@keyframes s-hop{0%,8%,22%,34%,100%{transform:none}14%,28%{transform:translateY(-6px)}}
+.s-want{transform-origin:176px 42px;animation:s-want 2.4s ease-in-out infinite}@keyframes s-want{50%{transform:scale(1.06)}}
+.s-tongue{transform-box:fill-box;transform-origin:50% 0;animation:s-lick .6s ease-in-out infinite}@keyframes s-lick{50%{transform:scaleY(.35)}}
+:is(.k-catice,.k-cateat) .s-head{animation:s-nod .6s ease-in-out infinite}@keyframes s-nod{50%{transform:translateY(4px)}}
+.k-catwalk .s-body{animation:s-jelly .6s ease-in-out infinite}@keyframes s-jelly{0%,100%{transform:none}50%{transform:scale(1.02,.95)}}
+.s-l1{animation:s-step .3s ease-in-out infinite alternate}.s-l2{animation:s-step .3s ease-in-out infinite alternate-reverse}@keyframes s-step{from{transform:translateX(-6px)}to{transform:translateX(6px)}}
+.left .k-catwalk{transform:scaleX(-1)}
+.s-rock{transform-origin:125px 150px;animation:s-rock 1.8s ease-in-out infinite}@keyframes s-rock{0%,100%{transform:rotate(-13deg) translateX(-8px)}50%{transform:rotate(13deg) translateX(8px)}}
+.s-paws{transform-origin:100px 100px;animation:s-knead 1.2s ease-in-out infinite}@keyframes s-knead{50%{transform:translate(3px,-4px) rotate(5deg)}}.k-catbelly .s-paws{animation-duration:3.2s}
+.s-hind{transform-origin:170px 104px;animation:s-kick 1.6s ease-in-out infinite}@keyframes s-kick{50%{transform:rotate(7deg)}}.k-catbelly .s-hind{animation-duration:6s}
+@media(prefers-reduced-motion:reduce){.spot *{animation:none!important}}
