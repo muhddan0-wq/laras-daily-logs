@@ -18,6 +18,7 @@
 .it.picked{outline:2.5px dashed var(--rose);outline-offset:4px;border-radius:6px}
 /* the two of them. The feet are 84.8% of the way down the drawing */
 .actor{position:absolute;left:0;top:0;width:104px;margin:-121.7px 0 0 -52px;transform-origin:50% 84.8%}
+.actor{pointer-events:none}.actor .c-who{pointer-events:visiblePainted} /* only the drawing itself can be tapped, not the empty space around it */
 .actor.both{width:167.5px;margin-left:-83.75px}
 .actor .chibi .c-say{font-size:42px}
 .dark .actor{filter:brightness(calc(1 + var(--n)*.9))} /* so they can still be seen at night */
@@ -36,7 +37,7 @@
 .gthings>[aria-pressed=true]:not(.pill){outline:3px solid var(--rose);outline-offset:-3px}
 .gthings .add{background:var(--blush)!important;font-weight:700;line-height:1.05}
 .off_:after{content:"×";position:absolute;right:4px;top:4px;width:26px;height:26px;line-height:25px;border-radius:50%;background:var(--rose);color:#fff;font-weight:700}
-.gsay{text-align:center;padding:2px 6px 8px}
+.gwho{justify-content:center}.gsay{text-align:center;padding:6px 6px 8px}
 .gair label{display:block;padding:12px 4px 2px}.gair input{width:100%;height:44px;accent-color:var(--rose)}
 .gtag{z-index:2102;translate:-50% -100%;background:var(--card);padding:8px 14px;border-radius:14px;box-shadow:0 4px 14px #7a5a5a55;text-align:center;line-height:1.1;white-space:nowrap}
 .gtag b{display:block;font:700 26px/1.1 Gwendolyn,cursive;color:var(--rose);max-width:230px;overflow:hidden;text-overflow:ellipsis}

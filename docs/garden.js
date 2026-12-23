@@ -1,16 +1,20 @@
 // Our garden: a place to decorate, with the two of them living in it. The sky follows the real time of day.
-// Her garden, the food on the menu and how well fed he is are kept in the settings, so they are in every backup.
+// Her garden, the food on the menu and how well fed they are are kept in the settings, so they are in every backup.
 import { S, el, pill, pop, sewn, soon, toast, picSrc, saveSettings, pickPicture, pickUs, showPage, showList, pagesNow, go } from './app.js';
 import { chibi, POSES } from './chibi.js';
 import { isCalm } from './fx.js';
 import { THINGS, ALL, SCENES, FOOD, MOST, within, cleanMenu, tummy, sizeOf } from './kept.js';
 
 const STICKER = ['bunny', 'frog', 'snail', 'mochi', 'mushroom', 'bee'], src = n => STICKER.includes(n) ? `art/stickers/${n}.webp` : `art/garden/${n}.webp`;
-/* feeding him */
-export const size = () => sizeOf(tummy(S.fed));
+/* how well fed: one of them, or both */
+const size = who => sizeOf(tummy(S.fed[who]));
+export const sizes = () => [size(0), size(1)];
 
-const MOOD = { '-2': n => `${n} is starving, and very dramatic about it`, '-1': n => `${n} is a bit hungry`, 0: n => `${n} is happy`, 1: n => `${n} is getting round`, 2: n => `${n} is a ball now. Maybe stop?` };
-export const mood = () => MOOD[size()](S.us[1].name);
+const MOOD = { '-2': n => `${n} is starving, very dramatically`, '-1': n => `${n} is a bit hungry`, 0: n => `${n} is happy`, 1: n => `${n} is getting round`, 2: n => `${n} is a ball now. Maybe stop?` };
+const mood = who => MOOD[size(who)](S.us[who].name);
+const BOTH = { '-2': 'we are both starving, very dramatically', '-1': 'we are both a bit hungry', 1: 'we are both getting round', 2: 'we are both balls now' };
+// The line on the way in: whoever needs it most.
+export const news = () => { const [a, b] = sizes(); return a === b ? BOTH[a] ?? 'come and see us' : mood(a && (!b || a < b) ? 0 : 1); };
 
 let G, q, H, top0, sel = null, tab = 'us', hour = null, tagT, editing = false, taking = false, playing = false, night = 0;
 const nodes = new Map(), W = () => G.clientWidth, deep = () => H - top0 - 40, X = x => x * W(), Y = y => top0 + y * deep(), far = y => .6 + .5 * y;
@@ -23,7 +27,7 @@ function build() {
     <div class="tint"></div><div class="glow"><div class="moon"></div></div><canvas class="air" aria-hidden="true"></canvas>
     <button class="ico gback" aria-label="Back to all pages">${icon('M15 5l-7 7 7 7')}</button><div class="gname"><b>Our garden</b><span></span></div><button class="gtag" hidden></button>
     <section class="gcard gtray" hidden aria-label="Decorate"><div class="strip gtabs"></div><div class="strip gthings"></div></section>
-    <section class="gcard gfood" hidden aria-label="Feed"><p class="gsay" role="status"></p><div class="strip gthings"></div></section>
+    <section class="gcard gfood" hidden aria-label="Feed"><div class="strip gwho"></div><p class="gsay" role="status"></p><div class="strip gthings"></div></section>
     <section class="gcard gair" hidden aria-label="Sky and weather"><div class="strip gweather"></div><label>peek at another time: <b></b><input type="range" min="0" max="24" step=".1"></label><div class="strip"><button class="pill glive">back to now</button></div></section>
     <button class="corner gpen" aria-label="Decorate the garden">${icon(ICON.gpen)}</button><button class="corner gfeed" aria-label="Feed us">${icon(ICON.gfeed)}</button><button class="corner gsky" aria-label="Sky and weather">${icon(ICON.gsky)}</button>`;
   sewn(q('.gback')).onclick = soon(showList);
@@ -31,7 +35,7 @@ function build() {
   q('.gair input').oninput = e => { hour = +e.target.value; sky(); }; q('.glive').onclick = () => { hour = null; sky(); };
   [60, 128, 26, 92, 158, 4].forEach((top, i) => { const c = el('img', { className: 'cl', src: 'art/garden/cloud.webp', alt: '' }); c.style.cssText = `top:${top}px;width:${[150, 112, 190, 170, 140, 160][i]}px;animation-duration:${[120, 160, 140, 110, 180, 150][i]}s;animation-delay:${-[30, 110, 80, 14, 60, 130][i]}s`; q('.clouds').append(c); });
   for (let i = 0; i < 38; i++) { const s = el('div', { className: 'twink' }); s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 18}%;scale:${.4 + Math.random() * .8};animation-delay:${-Math.random() * 6}s`; q('.glow').prepend(s); }
-  for (const a of [...A, PAIR]) { a.el = el('div', { className: 'actor' + (a === PAIR ? ' both' : '') }); a.el.onclick = () => { if (editing) { tab = 'us'; pick(null); } else hearts(a.el); }; q('.items').append(a.el); }
+  for (const a of [...A, PAIR]) { a.el = el('div', { className: 'actor' + (a === PAIR ? ' both' : '') }); a.el.onclick = () => { if (editing) { tab = 'us'; pick(null); } else if (!q('.gfood').hidden && a !== PAIR) { eater = a.who; table(); } else hearts(a.el); }; q('.items').append(a.el); }
   addEventListener('resize', () => playing && layout());
   pop.addEventListener('close', () => { if (playing) { for (const a of [...A, PAIR]) a.now = ''; live(before || 'roam'); } }); // she may have changed how they look
 }
@@ -40,11 +44,11 @@ const CARDS = { '.gpen': '.gtray', '.gfeed': '.gfood', '.gsky': '.gair' };
 
 export function openGarden() {
   if (!G) build();
-  if (!S.fed.at) { S.fed = { at: Date.now(), n: 0 }; saveSettings(); }
+  for (const f of S.fed) if (!f.at) { f.at = Date.now(); saveSettings(); }
   hour = null; sel = null; tab = 'us'; go('garden'); playing = true;
   for (const it of [...nodes.keys()]) unmount(it);
   scenery(); layout(); open(''); for (const a of [...A, PAIR]) a.now = ''; A[0].x = .4; A[1].x = .56; A[0].y = A[1].y = .56;
-  last = performance.now(); cancelAnimationFrame(frame); frame = requestAnimationFrame(tick); live(size() === -2 ? 'starve' : 'roam');
+  last = performance.now(); cancelAnimationFrame(frame); frame = requestAnimationFrame(tick); begin();
 }
 export function leaveGarden() { if (!playing) return; playing = false; cancelAnimationFrame(frame); stop(); bits = []; for (const a of [...A, PAIR]) { a.el.replaceChildren(); a.now = ''; } }
 function layout() {
@@ -94,7 +98,7 @@ function open(card) {
   editing = card === '.gtray'; taking = false; if (sel) nodes.get(sel)?.classList.remove('picked'); sel = null; q('.gtag').hidden = true;
   for (const [b, c] of Object.entries(CARDS)) { const on = c === card; q(c).hidden = !on; q(b).setAttribute('aria-expanded', on); q(b).querySelector('path').setAttribute('d', on ? 'M6 6l12 12M18 6L6 18' : ICON[b.slice(1)]); }
   if (editing) tray();
-  if (card === '.gfood') { table(); live('dinner'); } else if (before === 'dinner' && playing) live('roam');
+  if (card === '.gfood') { eater = size(0) < size(1) ? 0 : size(1) < size(0) ? 1 : eater; table(); live('dinner'); } else if (before === 'dinner' && playing) begin();
 }
 function pick(it) { nodes.get(sel)?.classList.remove('picked'); sel = it; nodes.get(it)?.classList.add('picked'); tray(); }
 function tray() {
@@ -114,24 +118,25 @@ function tray() {
 }
 
 /* feeding */
+let eater = 1;
 function table() {
-  q('.gsay').textContent = mood();
+  q('.gsay').textContent = mood(eater); q('.gwho').replaceChildren(...S.us.map((u, i) => pill('feed ' + u.name, () => { eater = i; table(); }, i === eater)));
   const food = s => { const im = el('img', { alt: '' }), b = el('button', { className: taking ? 'off_' : '', onclick: () => { if (!taking) return eat(s, b); S.menu.splice(S.menu.indexOf(s), 1); saveSettings(); taking = taking && S.menu.length > 0; table(); } }, im); picSrc(s).then(u => { if (u) im.src = u; else b.remove(); }); b.setAttribute('aria-label', taking ? 'Take this off the menu' : s.startsWith('s:') ? 'Feed ' + s.slice(2).replace('-', ' ') : 'Feed your own food'); return b; };
   const B = q('.gfood .gthings'), at = B.scrollLeft, add = el('button', { className: 'add', textContent: '+ our own food', onclick: () => pickPicture(s => { if (!S.menu.includes(s) && !FOOD.includes(s)) S.menu.push(s); S.menu = cleanMenu(S.menu); saveSettings(); table(); }, false, true) });
   B.replaceChildren(...(taking ? S.menu : [...S.menu, ...FOOD]).map(food), add, ...(S.menu.length ? [pill(taking ? 'done' : 'take one off', () => { taking = !taking; table(); })] : [])); B.scrollLeft = at;
 }
 async function eat(s, from) {
-  const him = A[1], was = size(), n = tummy(S.fed); S.fed = { at: Date.now(), n: Math.min(10, n + (n <= -1 ? 1.5 : 1)) }; saveSettings(); // counted straight away, so it stays even if she closes the app now
+  const who = eater, one = A[who], other = A[1 - who], was = size(who), n = tummy(S.fed[who]); S.fed[who] = { at: Date.now(), n: Math.min(10, n + (n <= -1 ? 1.5 : 1)) }; saveSettings(); // counted straight away, so it stays even if she closes the app now
   stop(); G.querySelectorAll('.bite').forEach(b => b.remove());
-  const r = from.getBoundingClientRect(), g = G.getBoundingClientRect(), im = el('img', { className: 'bite', src: from.querySelector('img').src, alt: '' }), k = far(him.y), mx = X(him.x), my = Y(him.y) - 51 * k, at = (x, y, z) => `translate(${x}px,${y}px) scale(${z})`; G.append(im);
+  const r = from.getBoundingClientRect(), g = G.getBoundingClientRect(), im = el('img', { className: 'bite', src: from.querySelector('img').src, alt: '' }), k = far(one.y), mx = X(one.x), my = Y(one.y) - 51 * k, at = (x, y, z) => `translate(${x}px,${y}px) scale(${z})`; G.append(im);
   try {
-    if (PAIR.on) apart(); him.to = null; pose(him, 'eat'); pose(A[0], 'love');
+    if (PAIR.on) apart(); pose(one, 'eat'); size(1 - who) === -2 ? pose(other, 'starve', 'me too!') : pose(other, 'love');
     const fly = im.animate([{ transform: at(r.left - g.left + r.width / 2, r.top - g.top + r.height / 2, 1.2) }, { transform: at((r.left - g.left + mx) / 2, my - 70, 1.3), offset: .5 }, { transform: at(mx, my, .8) }], { duration: isCalm() ? 1 : 520, easing: 'ease-in-out', fill: 'forwards' });
     await hold(.55); fly.commitStyles?.(); fly.cancel();
     for (const z of [.6, .4, .2]) { im.style.transform = at(mx + (z * 20 - 8), my, z); crumbs(mx, my); await hold(.42); }
-    im.remove(); const now = size(); if (!q('.gfood').hidden) q('.gsay').textContent = mood();
+    im.remove(); const now = size(who); if (!q('.gfood').hidden) q('.gsay').textContent = mood(eater);
     const [p, say] = now === 2 ? ['burp', 'BUUURP'] : now === -2 ? ['starve', 'more!'] : was < 0 ? ['love', 'thank you'] : now > was ? ['jump', 'oops'] : [['jump', 'yum!'], ['laugh', 'so good'], ['love', 'nom nom']][Math.floor(Math.random() * 3)];
-    pose(him, p, say); hearts(him.el, 6); await hold(2.6); live(q('.gfood').hidden ? 'roam' : 'dinner');
+    pose(one, p, say); hearts(one.el, 6); await hold(2.6); q('.gfood').hidden ? begin() : live('dinner');
   } catch (e) { im.remove(); if (e !== OVER) throw e; }
 }
 
@@ -142,7 +147,7 @@ const hold = s => new Promise((ok, no) => waits.push({ t: s, ok, no }));
 const reach = (a, s = 9) => new Promise((ok, no) => waits.push({ t: s, a, ok, no }));
 function stop() { const w = waits; waits = []; for (const a of A) a.to = null; w.forEach(x => x.no(OVER)); }
 function pose(a, name, say = '') {
-  const key = [name, say, size()].join(); if (a.now !== key) { a.now = key; a.el.innerHTML = chibi(name, a.who, S.us, say, size()); a.el.style.setProperty('--d', 0); }
+  const key = [name, say, sizes()].join(); if (a.now !== key) { a.now = key; a.el.innerHTML = chibi(name, a.who, S.us, say, sizes()); a.el.style.setProperty('--d', 0); }
   if (a !== PAIR) a.el.hidden = false; stand(a);
 }
 function stand(a) { const y = Y(a.y); a.el.style.transform = `translate(${X(a.x)}px,${y}px) scale(${far(a.y)})`; a.el.style.zIndex = Math.round(y) + (a.who === 0 ? 1 : 0); }
@@ -153,41 +158,42 @@ const ponds = () => garden().items.filter(i => i.n === 'pond').map(i => { const 
 const wet = (x, y, p) => Math.hypot((x - p.x) / p.a, (y - p.y) / p.b);
 function spot(a = .14, b = .86, c = .22, d = .84) { for (let i = 0; i < 30; i++) { const s = { x: a + Math.random() * (b - a), y: c + Math.random() * (d - c) }; if (ponds().every(p => wet(X(s.x), Y(s.y), p) > 1.25)) return s; } return { x: .3, y: .7 }; }
 const PACE = { '-2': 20, '-1': 36, 0: 46, 1: 38, 2: 26 };
-function walk(a, to, how = 'walk', pace) { pose(a, how); a.to = to; a.v = pace ?? (a.who === 1 ? PACE[size()] : 46); return reach(a, how === 'walk' ? 12 : 5); }
+function walk(a, to, how = 'walk', pace) { pose(a, how); a.to = to; a.v = pace ?? PACE[size(a.who)]; return reach(a, how === 'walk' ? 12 : 5); }
 // Somewhere nothing stands in front of them.
 function clearing() { for (let i = 0; i < 40; i++) { const s = spot(.28, .72, .3, .8); if (!garden().items.some(t => ALL[t.n][2] !== 'flat' && Math.abs(t.x - s.x) < .24 + ALL[t.n][1] * t.k / 900 && t.y > s.y - .03 && t.y < s.y + ALL[t.n][1] * t.k / 420)) return s; } return spot(.3, .7, .36, .8); }
 async function meet() { const s = clearing(), h = HALF(s.y); await Promise.all([walk(A[0], { x: s.x - h, y: s.y }), walk(A[1], { x: s.x + h, y: s.y })]); A[0].x = s.x - h; A[1].x = s.x + h; A[0].y = A[1].y = s.y; }
 async function pairUp(name, secs, say) { await meet(); together(name, say); await hold(secs); apart(); }
 const pickOne = l => l[Math.floor(Math.random() * l.length)];
 const ACTS = {
-  roam: () => Promise.all(A.map(async (a, i) => { for (let n = 0; n < 2; n++) { if (i) await hold(.4 + Math.random()); await walk(a, spot()); const p = pickOne(['stand', 'stand', 'wave', 'love', ...(a.who && size() === 2 ? ['burp', 'fart'] : [])]); pose(a, a.who && size() === -1 ? 'pout' : p); await hold(1.6 + Math.random() * 2.4); } })),
+  roam: () => Promise.all(A.map(async (a, i) => { for (let n = 0; n < 2; n++) { if (i) await hold(.4 + Math.random()); await walk(a, spot()); const p = pickOne(['stand', 'stand', 'wave', 'love', ...(size(a.who) === 2 ? ['burp', 'fart'] : [])]); pose(a, size(a.who) === -1 ? 'pout' : p); await hold(1.6 + Math.random() * 2.4); } })),
   peek: () => pairUp('peek', 9.6),
   gaze: async () => { await meet(); together('gaze'); for (let i = 0; i < 4; i++) { await hold(4.5); if (night > .6 && garden().weather === 'clear') bits.push({ k: 'shoot', x: W() * (.3 + Math.random() * .5), y: 40 + Math.random() * 70, s: 1, t: 0, life: 1.1 }); } apart(); },
   // While the food is out they stand just above it, waiting.
-  dinner: async () => { const y = within((q('.gfood').offsetTop - 30 - top0) / deep(), .02, .8, .3); await Promise.all(A.map((a, i) => walk(a, { x: .36 + i * .28, y }, 'walk', 130))); pose(A[0], 'stand'); pose(A[1], ...(size() === -2 ? ['starve', 'feed me'] : size() === -1 ? ['pout', 'hungry'] : ['stand'])); await hold(3600); },
+  dinner: async () => { const y = within((q('.gfood').offsetTop - 30 - top0) / deep(), .02, .8, .3); await Promise.all(A.map((a, i) => walk(a, { x: .36 + i * .28, y }, 'walk', 130))); for (const a of A) pose(a, ...({ '-2': ['starve', 'feed me'], '-1': ['pout', 'hungry'] }[size(a.who)] ?? ['stand'])); await hold(3600); },
   hug: () => pairUp('hug', 20),
   tickle: async () => { await meet(); together('tickle'); await hold(4.5); together('tickled'); await hold(4.5); together('hug'); await hold(2.4); apart(); },
   tag: async () => {
     if (isCalm()) return pairUp('lean', 12);
     let [r, c] = Math.random() < .5 ? A : [A[1], A[0]];
     for (let n = 0; n < 3; n++) {
-      const fast = a => a.who && size() === 2 ? 118 : 150; pose(c, 'jump', "you're it!"); pose(r, 'stand'); await hold(.9);
+      const fast = a => size(a.who) === 2 ? 118 : 150; pose(c, 'jump', "you're it!"); pose(r, 'stand'); await hold(.9);
       const run = (async () => { for (let i = 0; i < 3; i++) await walk(r, spot(.12, .88, .3, .84), 'run', fast(r)); pose(r, 'laugh'); })(); run.catch(() => {});
       await hold(.7); pose(c, 'chase'); c.to = r; c.v = fast(c) * .86; await Promise.all([run, reach(c, 16)]);
       pose(c, 'jump', 'got you!'); pose(r, 'laugh', 'aaah'); hearts(r.el, 4); await hold(1.7); [r, c] = [c, r];
     }
   },
   emoji: async () => { const [p, who] = asked, say = POSES[p].say; if (POSES[p].two) return pairUp(p, 14, say); pose(A[who], p, say); pose(A[1 - who], 'stand'); await hold(12); },
-  // Nobody fed him. She keeps walking over to see if he is all right.
-  starve: async () => { const [her, him] = A; pose(him, 'starve', 'feed me'); await walk(her, { x: him.x + (him.x > .5 ? -.24 : .24), y: him.y }); pose(her, 'cry', 'oh no'); await hold(6); pose(him, 'walk'); pose(her, 'stand'); await walk(him, { x: within(him.x + Math.random() * .3 - .15, .2, .8, .5), y: him.y }); },
+  // Nobody fed them. If only one is starving, the other keeps walking over to see if they are all right.
+  starve: async () => { if (size(0) === size(1)) return pairUp('starving', 14, 'feed us'); const [thin, pal] = size(1) === -2 ? [A[1], A[0]] : A; pose(thin, 'starve', 'feed me'); await walk(pal, { x: thin.x + (thin.x > .5 ? -.24 : .24), y: thin.y }); pose(pal, 'cry', 'oh no'); await hold(6); pose(pal, 'stand'); await walk(thin, { x: within(thin.x + Math.random() * .3 - .15, .2, .8, .5), y: thin.y }); },
 };
 const ASK = { hug: 'a long hug', tickle: 'tickle', tag: 'play tag', gaze: 'lie down and look at the sky', peek: 'look at the floor', roam: 'just wander' };
 function next() {
-  if (size() === -2) return 'starve';
+  if (sizes().includes(-2)) return 'starve';
   if (before !== 'roam') return 'roam';
   const dry = garden().weather !== 'rain'; return pickOne(['peek', 'tickle', 'hug', ...(isCalm() ? [] : ['tag']), ...(dry ? night > .6 ? ['gaze', 'gaze', 'gaze'] : ['gaze'] : [])].filter(a => a !== lastAct));
 }
 let lastAct = '';
+const begin = () => live(sizes().includes(-2) ? 'starve' : 'roam');
 async function live(first) {
   stop(); if (PAIR.on) apart(); PAIR.el.hidden = true; q('.gtag').hidden = true;
   try { for (let a = first; playing; a = next()) { before = a; if (a !== 'roam') lastAct = a; await ACTS[a](); } } catch (e) { if (e !== OVER) { console.error(e); } }

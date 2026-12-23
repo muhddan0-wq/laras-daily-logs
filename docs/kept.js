@@ -1,4 +1,4 @@
-// What the garden keeps: the things in it, the food, and how well fed he is. No drawing here, so /test/ can check it.
+// What the garden keeps: the things in it, the food, and how well fed they are. No drawing here, so /test/ can check it.
 // what it is called, how wide, how it behaves, and where it lights up at night (part across, part down, size)
 export const THINGS = {
   flowers: { 'hydrangea-blue': ['blue hydrangea', 84, 'sway'], 'hydrangea-pink': ['pink hydrangea', 84, 'sway'], 'hydrangea-lilac': ['lilac hydrangea', 84, 'sway'], tulips: ['tulips', 74, 'sway'], daisies: ['daisies', 72, 'sway'], roses: ['rose bush', 84, 'sway'], lavender: ['lavender', 66, 'sway'], sunflowers: ['sunflowers', 66, 'sway'] },
@@ -18,12 +18,13 @@ export const cleanGarden = g => ({
   items: (Array.isArray(g?.items) ? g.items.filter(i => i && Object.hasOwn(ALL, i.n)) : START).slice(0, MOST).map(i => ({ n: i.n, x: within(i.x, 0, 1, .5), y: within(i.y, 0, 1, .5), k: within(i.k, .5, 1.8, 1), f: !!i.f })),
 });
 export const cleanMenu = m => [...new Set(Array.isArray(m) ? m : [])].filter(s => /^(s:[a-z-]+|f:[a-z]+|m:[\w-]{36})$/.test(s)).slice(0, 60);
-export const cleanFed = f => ({ at: within(f?.at, 0, 8e15, 0), n: within(f?.n, -4, 10, 0) });
+export const cleanFed = f => [0, 1].map(i => ({ at: within(f?.[i]?.at, 0, 8e15, 0), n: within(f?.[i]?.n, -4, 10, 0) })); // one for each of them
 
-/* how well fed he is: each bite adds one, a day without food takes one away (a full tummy goes down three times as fast) */
+/* how well fed they are. Each bite adds one. 36 hours after the last meal they are skin and bones; anyone overfed slims down first, three a day */
 export function tummy(fed, now = Date.now()) {
   if (!fed.at) return 0;
-  const days = Math.max(0, now - fed.at) / 864e5, down = Math.max(0, fed.n) / 3;
-  return Math.max(-4, days < down ? fed.n - days * 3 : Math.min(0, fed.n) - (days - down));
+  const days = Math.max(0, now - fed.at) / 864e5, slim = Math.max(0, fed.n - 3) / 3, n = Math.min(3, fed.n), left = days - slim;
+  if (left < 0) return fed.n - days * 3;
+  return n > -3 && left < 1.5 ? n - (n + 3) * left / 1.5 : Math.max(-4, Math.min(n, -3) - Math.max(0, n > -3 ? left - 1.5 : left) * 2);
 }
 export const sizeOf = n => n <= -3 ? -2 : n <= -1.5 ? -1 : n < 4 ? 0 : n < 8 ? 1 : 2;

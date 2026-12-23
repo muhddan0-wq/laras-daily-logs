@@ -6,7 +6,7 @@ import { burst, flakes, isCalm } from './fx.js';
 import { tune, refresh, hush, music, openedFromSpotify, FORMS } from './music.js';
 import { cutSticker, squishyMaker } from './maker.js';
 import { SURPRISES, unwrap } from './gift.js';
-import { openGarden, leaveGarden, size, mood } from './garden.js';
+import { openGarden, leaveGarden, sizes, news } from './garden.js';
 import { cleanGarden, cleanMenu, cleanFed } from './kept.js';
 export { S, sewn, soon, picSrc, saveSettings, pickPicture, pickUs, showPage, showList, pagesNow, go };
 
@@ -90,7 +90,7 @@ const soon = fn => () => setTimeout(fn, 190); // a moment to see the squish befo
 
 /* the two characters popping up to say something */
 let palT;
-function pal(pose, who, text, fed = 0) {
+function pal(pose, who, text, fed) {
   if (!S.pops || pop.open || !$('#draw').hidden) return;
   const p = $('#pal'); clearTimeout(palT); p.innerHTML = chibi(pose, who, S.us, text, fed); p.className = POSES[pose].two || POSES[pose].bubble ? 'two on' : 'on';
   palT = setTimeout(() => { p.className = p.className.replace('on', ''); palT = setTimeout(() => p.replaceChildren(), 500); }, 3400);
@@ -500,7 +500,7 @@ async function showList() {
   if (page && page.edited > opened && (page.title || page.items.length > 3 || page.items.some(i => i.text))) wrapParcel() ? pal('love', 1, 'for you!') : new Date().getHours() >= 21 ? pal('sleepy', 1, `night, ${S.us[0].name}`) : pal(...[['love', 1], ['lean', 2], ['plush', 1], ['blow', 0], ['bil', 0]][Math.floor(Math.random() * 5)]);
   // A page she opened but never touched isn't worth keeping.
   if (page && !page.title && !page.stars && !page.pic && page.items.every(i => i.start && (i.k !== 'text' || !i.text))) await del('pages', page.id);
-  page = null; showBars(); showParcel(); $('#toGarden small').textContent = size() ? mood() : 'come and see us';
+  page = null; showBars(); showParcel(); $('#toGarden small').textContent = news();
   const ps = await pagesNow();
   $('#listName').textContent = S.name;
   $('#cards').replaceChildren(...(ps.length ? ps.map(p => {
@@ -601,6 +601,7 @@ function settings() {
     el('p', { className: 'note', textContent: 'Everything stays on this phone. If the app or the phone goes, so does the diary, so save a backup now and then.' }));
 }
 pop.onclose = () => { if ($('#cover').hidden === false && !$('#cover').classList.contains('decorating')) showCover(); };
+function hello() { const fed = sizes(), thin = fed.indexOf(-2); if (thin < 0) pal('wave', 1, `hi ${S.us[0].name}!`, fed); else fed[0] === fed[1] ? pal('starving', 2, 'feed us', fed) : pal('starve', thin, 'feed me', fed); }
 async function restore([file]) {
   if (!file) return;
   try {
@@ -633,7 +634,7 @@ try {
   await tidy(); await showCover();
   const back = await openedFromSpotify().catch(e => (console.warn(e), false)), asked = !back && await monday();
   document.addEventListener('visibilitychange', () => document.hidden || monday().catch(console.warn));
-  const today = new Date().toLocaleDateString('en-CA'); if (!back && !asked && S.hi !== today) { S.hi = today; saveSettings(); setTimeout(() => $('#cover').hidden || (size() === -2 ? pal('starve', 1, 'feed me', -2) : pal('wave', 1, `hi ${S.us[0].name}!`, size())), 700); }
+  const today = new Date().toLocaleDateString('en-CA'); if (!back && !asked && S.hi !== today) { S.hi = today; saveSettings(); setTimeout(() => $('#cover').hidden || hello(), 700); }
 } catch (e) { console.error(e); toast('The diary could not open its storage. Close the app and try again', true); }
 navigator.storage?.persist?.();
 $('#install').hidden = !/iPhone|iPad/.test(navigator.userAgent) || navigator.standalone === true;
