@@ -10,7 +10,7 @@ const FRAG = `
 precision highp float;
 varying vec2 v;
 uniform sampler2D img, nrm;
-uniform float asp, S, lean, kind, puff, shade, R;
+uniform float asp, S, kind, puff, shade, R;
 uniform vec4 dent[${MAX_DENTS}];
 uniform vec3 crack[3];
 const float M = ${MARGIN.toFixed(2)};
@@ -23,7 +23,6 @@ void main(){
   vec2 q=vec2(v.x*(1.+2.*M)-M,(1.-v.y)*(asp+2.*M)-M);
   // the whole thing gets wider as it gets shorter, standing on its bottom edge
   vec2 c=vec2(.5,asp*.94), s=c+(q-c)/vec2(1.+.17*S,1.-.16*S);
-  s.x-=lean*(c.y-s.y);
   // each finger mark pushes the picture outwards and leaves a dip with a soft raised rim
   vec2 dip=vec2(0.); float deep=0.;
   for(int i=0;i<${MAX_DENTS};i++){
@@ -51,9 +50,9 @@ void main(){
     vec2 p=s*7.5, ip=floor(p), fp=fract(p), mr=vec2(0.), mg=vec2(0.); float md=9., ed=9.;
     for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)),r=g+rnd(ip+g)-fp; float d=dot(r,r); if(d<md){md=d;mr=r;mg=g;} }
     for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){ vec2 g=mg+vec2(float(i),float(j)),r=g+rnd(ip+g)-fp; vec2 k=r-mr; if(dot(k,k)>.0001) ed=min(ed,dot(.5*(mr+r),normalize(k))); }
-    vec2 cell=ip+mg, mid=(cell+rnd(cell))/7.5, w=rnd(cell+7.3); float lv=0.;
-    for(int i=0;i<3;i++) lv=max(lv,clamp((crack[i].z-distance(mid,crack[i].xy))*6.,0.,1.));
-    float gone=step(.5,lv)*step(w.x,.16+.3*clamp(deep*1.5,0.,1.)), gap=lv*(.045+.05*w.y);
+    vec2 cell=ip+mg, mid=(cell+rnd(cell))/7.5, w=rnd(cell+7.3); float far=0.;
+    for(int i=0;i<3;i++) far=max(far,crack[i].z-distance(mid,crack[i].xy));
+    float lv=clamp(far*6.,0.,1.), gone=smoothstep(.4,.9,lv)*step(w.x,.38), gap=lv*(.045+.05*w.y);
     float plate=mix(1.,smoothstep(gap*.4,gap*.4+.05,ed)*(1.-gone),step(.02,lv));
     vec3 T=normalize(vec3(n+(w.yx-.5)*.75*lv,1.));
     vec3 wax=mix(base,vec3(1.,.97,.91),.30);wax=lamp(wax,.5*(dot(T,L)-L.z))+.07*pow(max(dot(T,H),0.),12.)*puff;
@@ -74,7 +73,7 @@ function start() {
   gl.attachShader(prog, make(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog); gl.useProgram(prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const p = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(['img', 'nrm', 'asp', 'S', 'lean', 'kind', 'puff', 'shade', 'R', 'dent', 'crack'].map(n => [n, gl.getUniformLocation(prog, n)]));
+  const u = Object.fromEntries(['img', 'nrm', 'asp', 'S', 'kind', 'puff', 'shade', 'R', 'dent', 'crack'].map(n => [n, gl.getUniformLocation(prog, n)]));
   gl.uniform1i(u.img, 0); gl.uniform1i(u.nrm, 1);
   // iPhones take the drawing surface away in the background. Pictures stay on their own canvases, so just start afresh next time.
   canvas.addEventListener('webglcontextlost', () => { G = undefined; });
@@ -128,7 +127,7 @@ export class Squish {
   // pic: an <img> or <canvas> that has loaded. key: a name for it, so the same picture is only sent to the 3D surface once.
   constructor(pic, key, { feel = 'foam', puff = 1, shade = .3, onFlake } = {}) {
     const w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height;
-    Object.assign(this, { pic, key, feel, puff, shade, onFlake, w, h, asp: h / w, dents: [], cracks: [], S: 0, Sv: 0, lean: 0, leanv: 0, held: null, idle: 0, snaps: 0, snapT: 0 });
+    Object.assign(this, { pic, key, feel, puff, shade, onFlake, w, h, asp: h / w, dents: [], cracks: [], S: 0, held: null, idle: 0 });
     this.R = .27 * Math.min(1, Math.max(.6, this.asp));
     this.canvas = document.createElement('canvas'); this.canvas.className = 'squish'; this.canvas.setAttribute('aria-hidden', 'true');
   }
@@ -147,7 +146,7 @@ export class Squish {
     if (e.canvas.width < W || e.canvas.height < H) { e.canvas.width = Math.max(e.canvas.width, W); e.canvas.height = Math.max(e.canvas.height, H); }
     gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.nrm); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.img);
-    gl.uniform1f(u.asp, this.asp); gl.uniform1f(u.S, S); gl.uniform1f(u.lean, this.lean); gl.uniform1f(u.kind, KIND[this.feel]); gl.uniform1f(u.puff, this.puff); gl.uniform1f(u.shade, this.shade); gl.uniform1f(u.R, this.R);
+    gl.uniform1f(u.asp, this.asp); gl.uniform1f(u.S, S); gl.uniform1f(u.kind, KIND[this.feel]); gl.uniform1f(u.puff, this.puff); gl.uniform1f(u.shade, this.shade); gl.uniform1f(u.R, this.R);
     const d = new Float32Array(MAX_DENTS * 4), k = new Float32Array(9);
     this.dents.forEach((n, i) => d.set([n.x, n.y, n.z, 0], i * 4)); this.cracks.forEach((n, i) => k.set([n.x, n.y, n.z], i * 3));
     gl.uniform4fv(u.dent, d); gl.uniform3fv(u.crack, k);
@@ -156,50 +155,39 @@ export class Squish {
   }
   // x and y are parts of the picture's width, from its top left corner
   press(x, y) {
-    let d = this.feel === 'gel' ? null : this.dents[0];
-    if (d) { d.x = x; d.y = y; } else {
-      if (this.dents.length >= MAX_DENTS) this.dents.splice(this.dents.indexOf(this.dents.reduce((a, b) => b.z < a.z ? b : a)), 1);
-      this.dents.push(d = { x, y, z: 0, v: 0, rest: 0 });
-    }
-    this.held = d; this.down = true; this.t = 0; this.idle = 0;
+    if (this.dents.length >= MAX_DENTS) this.dents.splice(this.dents.indexOf(this.dents.reduce((a, b) => b.z < a.z ? b : a)), 1);
+    this.dents.push(this.held = { x, y, z: 0, v: 0, rest: 0 });
+    this.down = true; this.t = 0; this.idle = 0;
     if (this.feel === 'wax') {
-      if (this.cracks.length >= 3) this.cracks.shift();
-      this.cracks.push({ x, y, z: .04 }); this.snaps = 5; this.snapT = .05;
+      const far = c => Math.hypot(x - c.x, y - c.y);
+      if (this.cracks.length < 3) this.cracks.push(this.crack = { x, y, z: 0, to: .5, chip: .15 });
+      else this.crack = this.cracks.reduce((a, b) => far(b) < far(a) ? b : a); // no room for another, so the nearest one carries on
     }
     wake(this);
   }
   move(x, y) {
     const d = this.held; if (!d || !this.down) return;
-    if (this.feel === 'gel' && Math.hypot(x - d.x, y - d.y) > this.R * .9) { const t = this.t; this.press(x, y); this.t = t; return; }
-    if (this.feel !== 'gel') { d.x = x; d.y = y; }
-    if (this.feel === 'wax' && Math.hypot(x - this.cracks.at(-1).x, y - this.cracks.at(-1).y) > .25) this.press(x, y);
+    if (Math.hypot(x - d.x, y - d.y) > this.R * .9) { const t = this.t; this.press(x, y); this.t = t; }
   }
   release() { this.down = false; }
   step(dt) {
-    const f = this.feel;
-    if (this.held) { this.t += dt; if (!this.down && this.t > (f === 'gel' ? .3 : .15)) this.held = null; } // even a quick tap gets a proper squish
-    const on = !!this.held, spring = (o, z, v, to, k, c) => { o[v] += ((to - o[z]) * k - o[v] * c) * dt; o[z] += o[v] * dt; };
-    if (f === 'gel') {
-      for (const d of this.dents) { if (d === this.held) { d.z += (1 - d.z) * (1 - Math.exp(-9 * dt)); d.rest = 0; } else { d.rest += dt; if (d.rest > .6) d.z *= Math.exp(-dt * .75); } }
-      this.dents = this.dents.filter(d => d.z > .012 || d === this.held);
-      const to = Math.min(1.1, this.dents.reduce((s, d) => s + d.z, 0) * .75); this.S += (to - this.S) * (1 - Math.exp(-8 * dt));
-    } else {
-      const d = this.dents[0], soft = f === 'wax';
-      if (d) spring(d, 'z', 'v', on ? (soft ? .8 : 1) : 0, on ? 520 : soft ? 60 : 330, on ? 34 : soft ? 15 : 8.5);
-      spring(this, 'S', 'Sv', on ? (soft ? .55 : .9) : 0, on ? 420 : soft ? 70 : 300, on ? 26 : soft ? 14 : 7.5);
-      if (d && !on && Math.abs(d.z) < .004 && Math.abs(d.v) < .03) this.dents = [];
+    const air = this.feel === 'foam', ease = k => 1 - Math.exp(-k * dt);
+    if (this.held) { this.t += dt; if (!this.down && this.t > .3) this.held = null; } // even a quick tap gets a proper squish
+    const on = !!this.held;
+    for (const d of this.dents) {
+      if (d === this.held) d.z += (1 - d.z) * ease(air ? 6 : 9);
+      else if (air) { d.v -= (2.56 * d.z + 3.2 * d.v) * dt; d.z += d.v * dt; } // foam floats up at once, softly at both ends, and never wobbles past flat
+      else if ((d.rest += dt) > .6) d.z *= Math.exp(-dt * .75); // needoh and butter hold the dent a moment, then rise slowly
     }
-    spring(this, 'lean', 'leanv', 0, 500, 16);
-    if (f === 'wax') {
-      const k = this.cracks.at(-1); this.idle = on ? 0 : this.idle + dt;
-      if (k && this.snaps && (this.snapT -= dt) <= 0) { // it gives way in quick little snaps, not smoothly
-        k.z += .1 + Math.random() * .1; this.snaps -= on ? 1 : 2; if (this.snaps < 0) this.snaps = 0;
-        this.snapT = .05 + Math.random() * .1; this.leanv += (Math.random() - .5) * 2.4; this.Sv += 3; this.onFlake?.(k.x, k.y);
-      }
+    this.dents = this.dents.filter(d => d.z > .012 || d === this.held);
+    const deep = this.dents.reduce((s, d) => s + d.z, 0); this.S += ((air ? Math.min(1.3, deep * 1.1) : Math.min(1.1, deep * .75)) - this.S) * ease(8);
+    if (this.cracks.length) {
+      this.idle = on ? 0 : this.idle + dt; if (on) this.crack.to = Math.max(this.crack.to, Math.min(.8, this.crack.z + .1)); // holding on makes it spread further
       if (this.idle > 3) { for (const c of this.cracks) c.z -= dt * .45; this.cracks = this.cracks.filter(c => c.z > 0); } // the wax slowly sets again, ready for next time
+      else for (const c of this.cracks) if (c.z < c.to) { c.z += dt * .3; if (c.z > c.chip) { c.chip += .15; this.onFlake?.(c.x, c.y); } } // it creeps outwards and drops a few flakes on the way
     }
-    const still = Math.abs(this.S) < .004 && Math.abs(this.Sv) < .03 && Math.abs(this.lean) < .002 && Math.abs(this.leanv) < .02;
-    if (!on && !this.dents.length && !this.cracks.length && still) { this.S = this.Sv = this.lean = this.leanv = 0; return false; }
+    const still = Math.abs(this.S) < .004;
+    if (!on && !this.dents.length && !this.cracks.length && still) { this.S = 0; return false; }
     return true;
   }
 }
