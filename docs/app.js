@@ -625,7 +625,8 @@ document.addEventListener('focusout', () => scrollTo(0, 0)); // iOS leaves the p
 
 try {
   S = cleanSettings(await get('kv', 'settings'));
-  await Promise.all(['700 50px Gwendolyn', '700 22px Gaegu'].map(f => document.fonts.load(f))); await tidy(); // the buttons are cut to fit their words, so the letters have to be there first await showCover();
+  await Promise.all(['700 50px Gwendolyn', '700 22px Gaegu'].map(f => document.fonts.load(f))); // the buttons are cut to fit their words, so the letters have to be there first
+  await tidy(); await showCover();
   const back = await openedFromSpotify().catch(e => (console.warn(e), false)), asked = !back && await monday();
   document.addEventListener('visibilitychange', () => document.hidden || monday().catch(console.warn));
   const today = new Date().toLocaleDateString('en-CA'); if (!back && !asked && S.hi !== today) { S.hi = today; saveSettings(); setTimeout(() => $('#cover').hidden || pal('wave', 1, `hi ${S.us[0].name}!`), 700); }
