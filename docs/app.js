@@ -6,6 +6,9 @@ import { burst, flakes, isCalm } from './fx.js';
 import { tune, refresh, hush, music, openedFromSpotify, FORMS } from './music.js';
 import { cutSticker, squishyMaker } from './maker.js';
 import { SURPRISES, unwrap } from './gift.js';
+import { openGarden, leaveGarden, size, mood } from './garden.js';
+import { cleanGarden, cleanMenu, cleanFed } from './kept.js';
+export { S, sewn, soon, picSrc, saveSettings, pickPicture, pickUs, showPage, showList, pagesNow, go };
 
 const $ = s => document.querySelector(s);
 export const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -44,7 +47,7 @@ const cleanSettings = s => ({
   name: String(s?.name || FRESH.name).slice(0, 40), cover: COVERS[s?.cover] ? s.cover : 'rose', paper: PAPERS.includes(s?.paper) ? s.paper : 'dots', v: 2,
   btn: { shape: SHAPES.includes(s?.btn?.shape) ? s.btn.shape : 'flower', colour: Object.hasOwn(COLOURS, s?.btn?.colour) ? s.btn.colour : 'rose', feel: Object.hasOwn(FEELS, s?.btn?.feel) ? s.btn.feel : 'gel' },
   open: Object.hasOwn(OPENINGS, s?.open) ? s.open : 'petals', pops: s?.pops !== false, remind: s?.remind !== false, asked: String(s?.asked ?? '').slice(0, 10), saved: Number(s?.saved) || 0, us: cleanUs(s?.us), hi: String(s?.hi ?? '').slice(0, 10),
-  got: [...new Set(Array.isArray(s?.got) ? s.got : [])].filter(n => Object.hasOwn(SURPRISES, n)), gift: Object.hasOwn(SURPRISES, s?.gift) ? s.gift : '', gave: String(s?.gave ?? '').slice(0, 10), // parcels: opened, waiting, and the day of the last one
+  got: [...new Set(Array.isArray(s?.got) ? s.got : [])].filter(n => Object.hasOwn(SURPRISES, n)), gift: Object.hasOwn(SURPRISES, s?.gift) ? s.gift : '', gave: String(s?.gave ?? '').slice(0, 10), garden: cleanGarden(s?.garden), menu: cleanMenu(s?.menu), fed: cleanFed(s?.fed), // parcels: opened, waiting, and the day of the last one
   covers: Object.fromEntries(Object.keys(COVERS).filter(k => s?.covers?.[k]).map(k => [k, { pic: /^[\w-]{36}$/.test(s.covers[k].pic) ? s.covers[k].pic : null, items: cleanItems(s.covers[k].items).map(it => s.v === 2 ? it : taller(it)) }])),
 });
 
@@ -87,9 +90,9 @@ const soon = fn => () => setTimeout(fn, 190); // a moment to see the squish befo
 
 /* the two characters popping up to say something */
 let palT;
-function pal(pose, who, text) {
+function pal(pose, who, text, fed = 0) {
   if (!S.pops || pop.open || !$('#draw').hidden) return;
-  const p = $('#pal'); clearTimeout(palT); p.innerHTML = chibi(pose, who, S.us, text); p.className = POSES[pose].two || POSES[pose].bubble ? 'two on' : 'on';
+  const p = $('#pal'); clearTimeout(palT); p.innerHTML = chibi(pose, who, S.us, text, fed); p.className = POSES[pose].two || POSES[pose].bubble ? 'two on' : 'on';
   palT = setTimeout(() => { p.className = p.className.replace('on', ''); palT = setTimeout(() => p.replaceChildren(), 500); }, 3400);
 }
 
@@ -305,7 +308,7 @@ function pickUs(onPick) {
   const grid = el('div', { className: 'grid us' }), tabs = el('div', { className: 'row tabs' }), names = [S.us[0].name, S.us[1].name, 'both of us'];
   const show = () => {
     [...tabs.children].forEach((t, i) => t.setAttribute('aria-pressed', i === usTab)); grid.classList.toggle('two', usTab === 2);
-    grid.replaceChildren(...Object.keys(POSES).filter(p => !!POSES[p].two === (usTab === 2)).map(p => { const b = el('button', { className: POSES[p].bubble ? 'wide' : '', onclick: () => { pop.close(); onPick(p, usTab); } }); b.innerHTML = chibi(p, usTab, S.us); return b; }));
+    grid.replaceChildren(...Object.keys(POSES).filter(p => !POSES[p].out && !!POSES[p].two === (usTab === 2)).map(p => { const b = el('button', { className: POSES[p].bubble ? 'wide' : '', onclick: () => { pop.close(); onPick(p, usTab); } }); b.innerHTML = chibi(p, usTab, S.us); return b; }));
   };
   tabs.append(...names.map((n, i) => el('button', { className: 'pill', textContent: n, onclick: () => { usTab = i; show(); } })));
   show(); sheet('us', tabs, grid, el('div', { className: 'row' }, el('button', { className: 'pill', textContent: 'change how we look', onclick: () => dressUp(() => pickUs(onPick)) })));
@@ -491,13 +494,14 @@ function showParcel() {
   if (S.gift && !box.firstChild) squishy(box, 's:parcel', 'wax', 84).catch(e => console.warn(e));
 }
 $('#gift').onclick = () => S.gift && unwrap(S.gift, () => { S.got.push(S.gift); S.gift = ''; saveSettings(); showParcel(); }).catch(oops);
+const pagesNow = async () => (await all('pages')).map(p => live.get(p.id) ?? p).sort((a, b) => b.created - a.created);
 async function showList() {
   board = null; await flush();
   if (page && page.edited > opened && (page.title || page.items.length > 3 || page.items.some(i => i.text))) wrapParcel() ? pal('love', 1, 'for you!') : new Date().getHours() >= 21 ? pal('sleepy', 1, `night, ${S.us[0].name}`) : pal(...[['love', 1], ['lean', 2], ['plush', 1], ['blow', 0], ['bil', 0]][Math.floor(Math.random() * 5)]);
   // A page she opened but never touched isn't worth keeping.
   if (page && !page.title && !page.stars && !page.pic && page.items.every(i => i.start && (i.k !== 'text' || !i.text))) await del('pages', page.id);
-  page = null; showBars(); showParcel();
-  const ps = (await all('pages')).map(p => live.get(p.id) ?? p).sort((a, b) => b.created - a.created);
+  page = null; showBars(); showParcel(); $('#toGarden small').textContent = size() ? mood() : 'come and see us';
+  const ps = await pagesNow();
   $('#listName').textContent = S.name;
   $('#cards').replaceChildren(...(ps.length ? ps.map(p => {
     const im = el('img', { alt: '' }), hero = p.items.find(i => i.k === 'photo' || i.k === 'video') ?? p.items.find(i => i.k === 'pic');
@@ -602,11 +606,11 @@ async function restore([file]) {
   try {
     toast('bringing your pages back…', true);
     await flush(); const r = await readBackup(file); live.clear();
-    if (r.settings && (!await get('kv', 'settings') || confirm('Use the name and covers from the backup too?'))) { const got = S.got; S = cleanSettings(r.settings); S.got = [...new Set([...got, ...S.got])]; await put('kv', S, 'settings'); }
+    if (r.settings && (!await get('kv', 'settings') || confirm('Use the name and covers from the backup too?'))) { const { got, menu } = S; S = cleanSettings(r.settings); S.got = [...new Set([...got, ...S.got])]; S.menu = cleanMenu([...menu, ...S.menu]); await put('kv', S, 'settings'); }
     toast(`${r.added} page${r.added === 1 ? '' : 's'} brought back`); pop.close();
   } catch (e) { console.error(e); toast(e?.name === 'QuotaExceededError' ? 'Your phone is too full to bring everything back' : 'That file is not a diary backup, or part of it is missing'); }
 }
-const usedMedia = async () => new Set([...(await all('pages')), ...Object.values(S.covers)].flatMap(h => [h.pic, ...h.items.map(i => i.src?.startsWith('m:') && i.src.slice(2))]));
+const usedMedia = async () => new Set([...S.menu.map(m => ({ pic: m.slice(2), items: [] })), ...(await all('pages')), ...Object.values(S.covers)].flatMap(h => [h.pic, ...h.items.map(i => i.src?.startsWith('m:') && i.src.slice(2))]));
 async function tidyPictures() {
   await flush(); const used = await usedMedia(), mine = (await all('media')).filter(m => m.kind === 'pic' && !used.has(m.id));
   sheet('tidy my pictures', el('p', { textContent: mine.length ? 'These are not on any page or cover. Tap one to delete it.' : 'Nothing to tidy. All your pictures are in use.' }), el('div', { className: 'grid' }, ...mine.map(m => {
@@ -616,10 +620,10 @@ async function tidyPictures() {
 // Videos and doodles that are no longer on any page would only fill up the phone.
 async function tidy() { await flush(); const used = await usedMedia(); for (const m of await all('media')) if (m.kind !== 'pic' && !used.has(m.id)) await dropMedia(m.id); }
 
-function go(id) { document.querySelectorAll('.item video').forEach(v => v.pause()); for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; requestAnimationFrame(() => { reskin(); refresh(); }); }
+function go(id) { if (id !== 'garden') leaveGarden(); document.querySelectorAll('.item video').forEach(v => v.pause()); for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; requestAnimationFrame(() => { reskin(); refresh(); }); }
 document.querySelectorAll('[data-go]').forEach(b => { sewn(b); b.onclick = soon(() => { board?.unselect(); b.dataset.go === 'cover' ? closeBook() : showList(); }); });
 sewn($('#toMenu'), $('#toMenu'), 'plain').onclick = soon(function open() { turning ? setTimeout(open, 60) : menu(); }); sewn($('#pagePaper')); sewn($('#pageBin')); sewn($('#edit')).onclick = soon(() => edit(!!board?.read)); sewn($('#newPage'), $('#newPage'), 'pill');
-$('#openDiary').onclick = openBook; $('#book').onclick = openBook; $('#newPage').onclick = soon(newPage);
+$('#openDiary').onclick = openBook; $('#book').onclick = openBook; $('#newPage').onclick = soon(newPage); $('#toGarden').onclick = () => openGarden();
 $('#app').addEventListener('click', e => { if (board?.sel && e.target.isConnected && !e.target.closest('.item,.bar')) board.unselect(); });
 document.addEventListener('focusout', () => scrollTo(0, 0)); // iOS leaves the page shifted after the keyboard closes
 
@@ -629,7 +633,7 @@ try {
   await tidy(); await showCover();
   const back = await openedFromSpotify().catch(e => (console.warn(e), false)), asked = !back && await monday();
   document.addEventListener('visibilitychange', () => document.hidden || monday().catch(console.warn));
-  const today = new Date().toLocaleDateString('en-CA'); if (!back && !asked && S.hi !== today) { S.hi = today; saveSettings(); setTimeout(() => $('#cover').hidden || pal('wave', 1, `hi ${S.us[0].name}!`), 700); }
+  const today = new Date().toLocaleDateString('en-CA'); if (!back && !asked && S.hi !== today) { S.hi = today; saveSettings(); setTimeout(() => $('#cover').hidden || (size() === -2 ? pal('starve', 1, 'feed me', -2) : pal('wave', 1, `hi ${S.us[0].name}!`, size())), 700); }
 } catch (e) { console.error(e); toast('The diary could not open its storage. Close the app and try again', true); }
 navigator.storage?.persist?.();
 $('#install').hidden = !/iPhone|iPad/.test(navigator.userAgent) || navigator.standalone === true;

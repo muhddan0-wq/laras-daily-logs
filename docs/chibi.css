@@ -5,7 +5,8 @@
 .chibi :is(g,text){transform-box:view-box}
 .c-all{transform-origin:100px 212px;animation:c-breathe 2.4s ease-in-out infinite}
 .c-head{transform-origin:100px 136px}.c-eyes{transform-origin:100px 97px;animation:c-blink 3.6s infinite}
-.c-armL{transform-origin:71px 149px}.c-armR{transform-origin:129px 149px}
+.c-armL{transform-origin:var(--aL,71px) 149px}.c-armR{transform-origin:var(--aR,129px) 149px}
+.c-legL{transform-origin:87px 186px}.c-legR{transform-origin:113px 186px}
 .c-cheeks{transform-origin:100px 112px}.c-mouth{transform-origin:100px 114px}
 .c-armL.c-over{display:none}
 .w1 :is(.c-all,.c-eyes){animation-delay:-1.1s}
@@ -153,4 +154,50 @@
 .c-swing{transform-origin:125px 149px;transform:rotate(24deg);animation:c-swing 1.8s infinite}@keyframes c-swing{0%,100%{transform:rotate(-6deg)}24%{transform:rotate(-14deg)}40%,58%{transform:rotate(26deg)}}
 .p-bonk .w0{transform-origin:100px 212px;animation:c-wind 1.8s infinite}@keyframes c-wind{0%,100%{transform:rotate(-4deg)}24%{transform:rotate(-9deg)}40%,58%{transform:rotate(3deg)}}
 .c-star{transform-origin:224px 40px;animation:c-star 1.8s infinite}@keyframes c-star{0%,38%{transform:scale(0);opacity:0}48%{transform:scale(1.15);opacity:1}80%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}
+/* in the garden. --d is the way they are going: 1 right, -1 left */
+:is(.p-walk,.p-run,.p-chase) .c-face{transform:translateX(calc(var(--d,0)*9px))}
+.p-walk .c-all{animation:c-waddle .72s ease-in-out infinite}@keyframes c-waddle{0%,100%{transform:rotate(-3deg)}25%,75%{transform:translateY(-3px)}50%{transform:rotate(3deg)}}
+.p-walk .c-legL,.p-walk .c-armR{animation:c-stride .36s ease-in-out infinite alternate}.p-walk .c-legR,.p-walk .c-armL{animation:c-stride .36s ease-in-out infinite alternate-reverse}
+@keyframes c-stride{from{transform:rotate(-17deg)}to{transform:rotate(17deg)}}
+.p-walk .s2 .c-all{animation:c-wobbly 1.1s ease-in-out infinite}@keyframes c-wobbly{0%,100%{transform:rotate(-9deg)}25%,75%{transform:scale(1.04,.96)}50%{transform:rotate(9deg)}}
+.p-walk .s-2 .c-all{animation:c-totter 1.500s ease-in-out infinite}@keyframes c-totter{0%,100%{transform:rotate(-6deg)}30%{transform:rotate(5deg) translateY(2px)}60%{transform:rotate(-2deg)}80%{transform:rotate(7deg)}}
+:is(.p-run,.p-chase) .c-all{animation:c-dash .34s ease-in-out infinite}@keyframes c-dash{0%,100%{transform:rotate(calc(var(--d,1)*7deg))}50%{transform:translateY(-11px) rotate(calc(var(--d,1)*10deg)) scale(.98,1.03)}}
+:is(.p-run,.p-chase) .c-legL{animation:c-sprint .17s ease-in-out infinite alternate}:is(.p-run,.p-chase) .c-legR{animation:c-sprint .17s ease-in-out infinite alternate-reverse}@keyframes c-sprint{from{transform:rotate(-34deg)}to{transform:rotate(34deg)}}
+.p-run .c-armR{transform:rotate(-104deg);animation:c-flapR .34s ease-in-out infinite}.p-run .c-armL{transform:rotate(104deg);animation:c-flapL .34s ease-in-out infinite}
+@keyframes c-flapR{50%{transform:rotate(-128deg)}}@keyframes c-flapL{50%{transform:rotate(128deg)}}
+.p-chase .c-armR{transform:rotate(-62deg) scale(1,1.2)}.p-chase .c-armL{transform:rotate(-104deg) scale(1,1.2)}.left .p-chase .c-armL{transform:rotate(62deg) scale(1,1.2)}.left .p-chase .c-armR{transform:rotate(104deg) scale(1,1.2)}
+:is(.p-run,.p-chase) .s2 .c-all{transform-origin:100px 128px;animation:c-roll 1s linear infinite}@keyframes c-roll{to{transform:rotate(calc(var(--d,1)*360deg))}}
+/* nom nom */
+.p-eat .c-cheeks{animation:c-chew .42s ease-in-out infinite}.p-eat .c-mouth{animation:c-munch .42s ease-in-out infinite}@keyframes c-munch{0%,100%{transform:scale(1.5,.5)}50%{transform:scale(1.7,2)}}
+.p-eat .c-head{animation:c-nod .84s ease-in-out infinite}.p-eat .c-armR{transform:rotate(-70deg)}.p-eat .c-armL{transform:rotate(70deg)}
+/* feed me: skin, bones and two waterfalls */
+.p-starve .c-all{animation:c-tremble .28s linear infinite}@keyframes c-tremble{0%,100%{transform:translateX(-1px)}50%{transform:translateX(1px) rotate(.8deg)}}
+.p-starve .c-head{transform:rotate(-5deg);animation:c-wail 2.4s ease-in-out infinite}@keyframes c-wail{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+.p-starve .c-mouth{animation:c-howl 1.2s ease-in-out infinite}@keyframes c-howl{0%,100%{transform:scale(.8,.7)}50%{transform:scale(1.25,1.3)}}
+.p-starve .c-armR{transform:rotate(30deg)}.p-starve .c-armL{transform:rotate(-30deg)}
+.c-river{transform-origin:100px 106px;animation:c-river .5s ease-in-out infinite alternate}@keyframes c-river{from{transform:scale(1,.96)}to{transform:scale(1.05,1)}}
+.c-pool{transform-origin:100px 213px;animation:c-pool 2.4s ease-in-out infinite}@keyframes c-pool{50%{transform:scale(1.09,1.12)}}
+.c-plip{animation:c-plip .7s ease-out infinite}@keyframes c-plip{0%{transform:translateY(8px);opacity:0}30%{opacity:1}100%{transform:translateY(-12px);opacity:0}}
+/* squatting down to look at something small */
+.p-peek .c-all{transform:translateY(17px);animation:c-squat 3.2s ease-in-out infinite}@keyframes c-squat{0%,100%{transform:translateY(17px)}50%{transform:translateY(19px) scale(1.01,.985)}}
+.p-peek :is(.c-legL,.c-legR){transform:translateY(-17px)}.p-peek .c-legL{transform:translate(-9px,-17px)}.p-peek .c-legR{transform:translate(9px,-17px)}
+.p-peek .w0{--d:1;transform:translateX(-20px)}.p-peek .w1{--d:-1;transform:translateX(20px)}.p-peek .c-face{transform:translate(calc(var(--d)*8px),11px)}
+.p-peek .c-head{transform:translateY(9px) rotate(calc(var(--d)*9deg));animation:c-curious 3.2s ease-in-out infinite}@keyframes c-curious{0%,100%{transform:translateY(9px) rotate(calc(var(--d)*8deg))}40%,60%{transform:translateY(13px) rotate(calc(var(--d)*14deg))}}
+.p-peek .w0 .c-armR{transform:rotate(-26deg)}.p-peek .w1 .c-armL{transform:rotate(26deg);animation:c-point 3.2s ease-in-out infinite}@keyframes c-point{0%,30%,100%{transform:rotate(14deg)}45%,75%{transform:rotate(48deg)}}
+.c-bug{transform-box:fill-box!important;transform-origin:center;animation:c-bug 6.4s ease-in-out infinite}@keyframes c-bug{0%,100%{transform:translateX(13px)}40%{transform:translate(-11px,2px)}46%{transform:translate(-11px,2px) scaleX(-1)}90%{transform:translate(13px,0) scaleX(-1)}}
+/* lying on a blanket, heads together */
+.p-gaze .c-who{transform-origin:100px 130px}.p-gaze .w0{transform:translate(-34px,6px) rotate(58deg)}.p-gaze .w1{transform:translate(34px,6px) rotate(-58deg)}
+.p-gaze .c-all{animation-duration:4.8s}.p-gaze .c-armL{transform:rotate(24deg)}.p-gaze .c-armR{transform:rotate(-24deg)}
+.p-gaze .w0 .c-head{transform:rotate(-16deg)}.p-gaze .w1 .c-head{transform:rotate(16deg)}
+.p-gaze .w1 .c-armL{animation:c-lookup 9s ease-in-out infinite}@keyframes c-lookup{0%,45%,85%,100%{transform:rotate(24deg)}55%,75%{transform:rotate(160deg) scale(1,1.3)}}
+.c-twinkle path{transform-box:fill-box}.c-twinkle{animation:c-twinkle 3s ease-in-out infinite}@keyframes c-twinkle{0%,100%{opacity:.2}50%{opacity:1}}
+/* tickle, one way and the other */
+.p-tickle .w0,.p-tickled .w1{--t:-1;transform-origin:100px 212px;animation:c-squirm .5s ease-in-out infinite}.p-tickled .w1{--t:1}
+@keyframes c-squirm{0%,100%{transform:rotate(calc(var(--t)*5deg))}30%{transform:rotate(calc(var(--t)*11deg)) translateY(-5px)}65%{transform:rotate(calc(var(--t)*7deg)) scale(1.04,.96)}}
+.p-tickle .w1{transform:translateX(-22px) rotate(-7deg);transform-origin:100px 212px}.p-tickled .w0{transform:translateX(22px) rotate(7deg);transform-origin:100px 212px}
+.p-tickle .w1 .c-armL{transform:rotate(58deg);animation:c-kitchy .16s linear infinite alternate}.p-tickled .w0 .c-armR{transform:rotate(-58deg);animation:c-kitchyR .16s linear infinite alternate}
+.p-tickle .w1 .c-armR{transform:rotate(96deg);animation:c-kitchy2 .18s linear infinite alternate}.p-tickled .w0 .c-armL.c-over{display:inline;transform:rotate(-96deg);animation:c-kitchy2R .18s linear infinite alternate}.p-tickled .w0 .c-armL:not(.c-over){display:none}
+@keyframes c-kitchy{from{transform:rotate(48deg)}to{transform:rotate(68deg)}}@keyframes c-kitchyR{from{transform:rotate(-48deg)}to{transform:rotate(-68deg)}}@keyframes c-kitchy2{from{transform:rotate(88deg)}to{transform:rotate(102deg)}}@keyframes c-kitchy2R{from{transform:rotate(-88deg)}to{transform:rotate(-102deg)}}
+.p-tickle .w0 .c-armL{transform:rotate(100deg);animation:c-flapL .34s ease-in-out infinite}.p-tickled .w1 .c-armR{transform:rotate(-100deg);animation:c-flapR .34s ease-in-out infinite}
+.p-tickle .w0 .c-legL,.p-tickled .w1 .c-legR{animation:c-sprint .2s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){.chibi *{animation:none!important}}

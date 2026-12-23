@@ -1,0 +1,49 @@
+/* Our garden. Everything is inside #garden, and only transform and opacity move. */
+#garden{--n:0;overflow:hidden;isolation:isolate;background:#cfe0c0;padding:0}
+#garden>*{position:absolute}
+#garden :is(.sky,.tint,.air){inset:0;width:100%;height:100%}
+.sun{width:78px;height:78px;margin:-39px;border-radius:50%;background:radial-gradient(#fffbe6 32%,#ffeaa8 60%,#ffeaa800 72%);box-shadow:0 0 60px 26px #fff3c780}
+.clouds{left:0;width:100%}.cl{position:absolute;animation:drift linear infinite;transition:opacity 2s}@keyframes drift{from{transform:translateX(-200px)}to{transform:translateX(400px)}}
+#garden :is(.far,.ground){left:0;width:100%;pointer-events:none}.ground{-webkit-mask:linear-gradient(#0000,#000 46px);mask:linear-gradient(#0000,#000 46px)}
+.tint{mix-blend-mode:multiply;pointer-events:none;z-index:2000}
+.glow{inset:0;z-index:2001;pointer-events:none;opacity:var(--n)}.glow *{position:absolute}
+.lamp{border-radius:50%;background:radial-gradient(#ffe2a0e6,#ffc97a66 30%,#ffc97a00 68%);mix-blend-mode:screen;animation:breathe 5s ease-in-out infinite alternate}@keyframes breathe{from{opacity:.8}to{opacity:1}}
+.twink{width:3px;height:3px;border-radius:50%;background:#fff;animation:breathe 3s ease-in-out infinite alternate}
+.moon{width:62px;height:62px;margin:-31px;border-radius:50%;box-shadow:inset -15px -6px 0 0 #fff6d6;rotate:-20deg;filter:drop-shadow(0 0 16px #fff1c4)}
+.air{z-index:2002;pointer-events:none}
+.it{position:absolute;translate:-50% -100%;touch-action:none}
+.it img{display:block;width:100%;height:auto;pointer-events:none}.it.flip>*{scale:-1 1}
+.sway{transform-origin:50% 100%;animation:sway 6s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-1.3deg)}to{transform:rotate(1.3deg)}}
+.hop{animation:hop .5s ease-out}@keyframes hop{35%{transform:translateY(-16%) scale(.97,1.04)}75%{transform:scale(1.06,.94)}}
+.it.picked{outline:2.5px dashed var(--rose);outline-offset:4px;border-radius:6px}
+/* the two of them. The feet are 84.8% of the way down the drawing */
+.actor{position:absolute;left:0;top:0;width:104px;margin:-121.7px 0 0 -52px;transform-origin:50% 84.8%}
+.actor.both{width:167.5px;margin-left:-83.75px}
+.actor .chibi .c-say{font-size:42px}
+.dark .actor{filter:brightness(calc(1 + var(--n)*.9))} /* so they can still be seen at night */
+.gname{left:72px;top:calc(env(safe-area-inset-top) + 14px);z-index:2100;background:var(--card);padding:6px 18px 8px 16px;rotate:-1.5deg;border-radius:14px 18px 12px 20px;box-shadow:0 4px 14px #7a5a5a33;line-height:1.15}
+.gname b{display:block;font:700 34px/1 Gwendolyn,cursive;color:var(--rose)}.gname span{font-size:16px}
+#garden .gback{left:14px;top:calc(env(safe-area-inset-top) + 18px);z-index:2100}
+#garden .corner{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 4px);width:58px;height:58px;display:grid;place-items:center;z-index:2101}
+.corner svg{width:24px;height:24px}
+.gpen{left:16px}.gfeed{left:calc(50% - 29px)}.gsky{right:16px}
+.gcard{left:10px;right:10px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 74px);z-index:2100;background:var(--card);border-radius:24px 28px 22px 30px;box-shadow:0 4px 18px #7a5a5a55;padding:12px}
+.strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}.strip::-webkit-scrollbar{display:none}.strip .pill{flex:none;min-height:44px}
+.gthings{margin-top:8px}
+.gthings>button:not(.pill){flex:none;position:relative;width:82px;height:86px;background:#f3f6ea;border-radius:16px;display:grid;place-items:center;padding:7px}
+.gthings img{max-width:100%;max-height:72px;object-fit:contain}
+.gthings>.wide{width:118px!important;padding:0!important;overflow:hidden}.gthings .wide img{width:100%;height:100%;max-height:none;object-fit:cover}
+.gthings>[aria-pressed=true]:not(.pill){outline:3px solid var(--rose);outline-offset:-3px}
+.gthings .add{background:var(--blush)!important;font-weight:700;line-height:1.05}
+.off_:after{content:"×";position:absolute;right:4px;top:4px;width:26px;height:26px;line-height:25px;border-radius:50%;background:var(--rose);color:#fff;font-weight:700}
+.gsay{text-align:center;padding:2px 6px 8px}
+.gair label{display:block;padding:12px 4px 2px}.gair input{width:100%;height:44px;accent-color:var(--rose)}
+.gtag{z-index:2102;translate:-50% -100%;background:var(--card);padding:8px 14px;border-radius:14px;box-shadow:0 4px 14px #7a5a5a55;text-align:center;line-height:1.1;white-space:nowrap}
+.gtag b{display:block;font:700 26px/1.1 Gwendolyn,cursive;color:var(--rose);max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.bite{z-index:2103;pointer-events:none;width:46px;height:46px;margin:-23px;object-fit:contain;left:0;top:0}
+/* the way in, on the list of pages */
+#toGarden{display:block;position:relative;width:342px;height:92px;margin:24px auto 0;border-radius:22px 28px 20px 26px;overflow:hidden;box-shadow:0 5px 14px #7a5a5a2e;background:#cde8f5}
+#toGarden img{position:absolute;left:0;bottom:-46px;width:100%}
+#toGarden span{position:absolute;left:14px;bottom:12px;background:var(--card);border-radius:14px 18px 12px 20px;padding:3px 16px 6px 14px;text-align:left;line-height:1.1}
+#toGarden b{display:block;font:700 28px/1.1 Gwendolyn,cursive;color:var(--rose)}#toGarden small{font-size:16px}
+@media(prefers-reduced-motion:reduce){.cl,.lamp,.twink,.sway,.hop{animation:none}.cl{left:20%}}

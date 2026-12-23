@@ -3,6 +3,7 @@
 // Run with a local server and open /test/. Uses its own records and removes them after.
 import { get, put, del, addMedia, dropMedia, makeBackup, readBackup, shrinkVideo, shrinkPhoto, cleanItems } from '../docs/lib.js';
 import { chibi, cleanUs } from '../docs/chibi.js';
+import { cleanGarden, cleanMenu, cleanFed, tummy, sizeOf } from '../docs/kept.js';
 const log = (n, ok, x = '') => { o.textContent += `${ok ? 'PASS' : 'FAIL'} ${n} ${x}\n`; };
 const text = async b => new TextDecoder().decode(await b.arrayBuffer());
 try {
@@ -26,6 +27,11 @@ try {
   const sq = await addMedia('pic', new Blob(['png'], { type: 'image/png' }), { feel: 'wax' }), sf = await makeBackup(); await dropMedia(sq); await readBackup(sf); log('a home-made squishy keeps its texture in a backup', (await get('media', sq)).feel === 'wax'); await dropMedia(sq);
   const us = cleanUs([{ name: '<img src=x>', hair: 'constructor', skin: 'f' }]);
   log('characters only wear what the app knows', us.length === 2 && us[0].hair === 'long' && us[0].skin === 'f' && !chibi('wave', 0, us, '<img src=x>').includes('<img'));
+  const D = 864e5, after = (n, days) => tummy({ at: D * 100, n }, D * (100 + days));
+  log('he gets hungry slowly, and slims down first', after(0, 1) === -1 && sizeOf(after(0, 1)) === 0 && sizeOf(after(0, 2)) === -1 && sizeOf(after(0, 3)) === -2 && after(0, 99) === -4 && after(9, 1) === 6 && after(3, 2) === -1 && tummy({ at: D * 100, n: 2 }, D) === 2 && tummy({ at: 0, n: 0 }) === 0);
+  const gd = cleanGarden({ scene: 'constructor', weather: 'hail', items: [{ n: 'cherry', x: 9, y: 'a', k: 99 }, { n: '<img>' }, null, { n: 'toString' }] });
+  log('a garden only holds what the app knows', gd.scene === 'meadow' && gd.weather === 'clear' && gd.items.length === 1 && gd.items[0].x === 1 && gd.items[0].y === .5 && gd.items[0].k === 1.8 && cleanGarden().items.length > 9 && cleanGarden({ items: [] }).items.length === 0);
+  log('the menu and his tummy survive nonsense', cleanMenu(['m:javascript:alert(1)', 's:cake', 's:cake', 5]).join() === 's:cake' && cleanMenu('x').length === 0 && cleanFed({ at: 'x', n: NaN }).n === 0 && cleanFed({ at: 5, n: 99 }).n === 10);
   log('GIF is not re-encoded', (await shrinkPhoto(new File(['GIF89a-hello'], 'a.gif', { type: 'image/gif' }))).size === 12);
   const c = document.createElement('canvas'); c.width = 4000; c.height = 3000; c.getContext('2d').fillRect(0, 0, 4000, 3000);
   const bm = await createImageBitmap(await shrinkPhoto(await new Promise(r => c.toBlob(r, 'image/jpeg'))));
