@@ -88,16 +88,16 @@ function eyes(kind, style, skin) {
   const lash = (list, w) => `<path d="${list.map(([x, y, X, Y]) => `M${x - w} ${y}Q${(x + X) / 2 + 2} ${(y + Y) / 2 + 1.5} ${X} ${Y}Q${(x + X) / 2 + 3} ${(y + Y) / 2 + 3} ${x + w} ${y + w}Z`).join('')}" fill="${INK}"/>`;
   const up = style === 'wing' ? lash([[3, -16.5, 3.5, -24], [9.5, -16, 13, -25.5], [15, -14, 22, -23.5], [19, -10, 29, -17], [21, -5, 32, -9]], 1.7) : lash([[17, -12, 23, -18], [20.5, -7.5, 27, -11]], 1.2);
   const low = style === 'wing' ? line('M18 9.500L23 14.500M12.5 13.500L16 20M5.5 16L7 22.500M-2 16.500L-3 22', INK, 1.4) : line('M17 10L20.5 13.5M10 14.5L12 18.5', INK, 1.1);
-  const pupil = (x = -4.5, y = -1, r = 13.5) => `<g class="c-look"><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r + .8}" fill="#120d0f"/>${line(`M${x - r * .6} ${y - r * .3}q4-5 9-6M${x - r * .65} ${y + r * .3}q6-7 13-9M${x - r * .2} ${y + r * .7}q6-3 9-9`, '#ffffff1f', 1)}</g>`;
+  const pupil = (x = -2, y = -1, r = 13.5) => `<g class="c-look"><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r + .8}" fill="#120d0f"/>${line(`M${x - r * .6} ${y - r * .3}q4-5 9-6M${x - r * .65} ${y + r * .3}q6-7 13-9M${x - r * .2} ${y + r * .7}q6-3 9-9`, '#ffffff1f', 1)}</g>`;
   const top = (d, w = 2.8) => line(d, INK, w), over = d => `<path d="${d}" fill="${skin}"/>`;
   const one = {
     open: () => white + pupil() + top(lid) + up + low,
     sleepy: () => white + pupil() + over('M-24-20H26V-3Q2-5-22 3Z') + top('M-20.5 4Q0-6 22-3', 3.2) + (style === 'wing' ? line('M22-3L31-7M20-4L27-11', INK, 2) : '') + low,
     happy: () => line('M-18 7Q2-19 20 5', INK, 3.6) + (style === 'wing' ? line('M20 5L29 3M17.5 0L26-5M13-5L19-12', INK, 2) : line('M18.5 1L25-2', INK, 1.7)),
     shut: () => line('M-19-1Q0 15 21-2', INK, 3.2) + (style === 'wing' ? line('M-9 6L-11 12M0 8L0 15M9 6L12 13M16 2L21 8M21-2L28 1', INK, 1.9) : line('M6 7L8 12M14 3.500L18 8', INK, 1.6)),
-    sad: () => white + pupil(-3, 0, 14) + '<circle cx="-8" cy="-6" r="4" fill="#fff"/><circle cx="3" cy="6" r="2.4" fill="#fff"/>' + line('M-14 11Q0 19 16 9', '#a9d3ea', 3) + top(lid) + up + low,
+    sad: () => white + pupil(-2, 0, 14) + '<circle cx="-8" cy="-6" r="4" fill="#fff"/><circle cx="3" cy="6" r="2.4" fill="#fff"/>' + line('M-14 11Q0 19 16 9', '#a9d3ea', 3) + top(lid) + up + low,
     cross: () => white + pupil() + over('M-24 1L24-13V-22H-24Z') + top('M-21 2L22-11', 3.4) + (style === 'wing' ? line('M20-11L30-17M22-8L31-11', INK, 2) : '') + low,
-    flat: () => white + pupil(-4, 0, 12.5) + over('M-24-20H26V-4H-22Z') + top('M-21-3.500H22', 3.4) + (style === 'wing' ? line('M22-3.500L31-7M20-5L27-11', INK, 2) : '') + low,
+    flat: () => white + pupil(-2, 0, 12.5) + over('M-24-20H26V-4H-22Z') + top('M-21-3.500H22', 3.4) + (style === 'wing' ? line('M22-3.500L31-7M20-5L27-11', INK, 2) : '') + low,
     strain: () => line('M-13-11L13 0L-13 11', INK, 3.6), swirl: () => line('M1 1q4-4 5 2q0 8-8 7q-10-3-7-12q4-11 15-7q12 6 8 18', INK, 2.6),
     crazy: () => `<circle cx="2" cy="-2" r="21" fill="#fffefb" stroke="${INK}" stroke-width="2.6"/><g class="c-roll"><circle cx="12" cy="4" r="7" fill="#120d0f"/></g>`, wide: () => `<circle cx="1" cy="-1" r="19" fill="#fffefb" stroke="${INK}" stroke-width="2.6"/><circle cx="1" cy="-1" r="5.5" fill="#120d0f"/>`,
   }[kind === 'open' && style === 'sleepy' ? 'sleepy' : kind];

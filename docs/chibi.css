@@ -111,7 +111,7 @@
 .p-bil .c-armR{transform:rotate(74deg)}.p-bil .c-armL{transform:rotate(-74deg)}
 .p-bil .c-head{transform:rotate(-3deg);animation:c-unimpressed 3.6s ease-in-out infinite}@keyframes c-unimpressed{0%,100%{transform:rotate(-3deg)}8%{transform:rotate(1deg) translateY(2px)}16%,45%{transform:rotate(-3deg)}58%,88%{transform:rotate(-9deg) translate(-3px,2px)}}
 .p-bil .c-mouth{animation:c-bil 3.6s infinite}@keyframes c-bil{0%,3%,15%,100%{transform:none}7%{transform:scale(.75,2.6)}11%{transform:scale(1.15,1.2)}}
-.c-look{animation:c-look 3.6s ease-in-out infinite}@keyframes c-look{0%,45%,100%{transform:none}58%,86%{transform:translateX(-9px)}}
+.c-look{animation:c-look 3.6s ease-in-out infinite}@keyframes c-look{0%,45%,100%{transform:none}58%,86%{transform:translateX(calc(var(--look,-1)*6px))}}.c-eyes>:first-child{--look:1} /* the left eye is drawn mirrored, so it has to move the other way for both to look the same way */
 .p-bil .c-eyes{animation:c-slowblink 3.6s infinite}@keyframes c-slowblink{0%,46%,56%,100%{transform:none}50%,52%{transform:scaleY(.08)}}
 .c-bubble{transform-origin:172px 112px;animation:c-bubble 3.6s infinite}@keyframes c-bubble{0%,3%{transform:scale(.2);opacity:0}9%{transform:scale(1.12);opacity:1}14%,88%{transform:scale(1);opacity:1}97%,100%{transform:scale(.8);opacity:0}}
 .c-vein{transform-origin:148px 50px;animation:c-throb .7s ease-in-out infinite}@keyframes c-throb{50%{transform:scale(1.3)}}
