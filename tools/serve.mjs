@@ -1,6 +1,6 @@
 // Local test server: node tools/serve.mjs, then open http://127.0.0.1:8792/docs/
 // http://127.0.0.1:8793/docs/ is a second pretend phone with its own diary. Both share one pretend mailbox, which forgets everything when this stops.
-// It also lets tools/stickers.html save finished stickers into docs/art/stickers. Nothing else can be written.
+// It also lets tools/stickers.html and tools/spot.html save finished pictures into docs/art/stickers and docs/art/spot. Nothing else can be written.
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
@@ -21,11 +21,11 @@ const serve = async (q, r) => {
       return send(a.status, Buffer.from(await a.arrayBuffer()));
     }
     if (q.method === 'PUT') {
-      const name = /^\/docs\/art\/stickers\/([a-z0-9-]+\.webp)$/.exec(path);
+      const name = /^\/docs\/art\/(stickers|spot)\/([a-z0-9-]+\.webp)$/.exec(path);
       if (!name || q.headers.host !== host || q.headers.origin !== 'http://' + host) return send(403);
       const parts = []; let size = 0;
       for await (const p of q) { if ((size += p.length) > 1e6) return send(413); parts.push(p); }
-      await writeFile(join(root, 'docs/art/stickers', name[1]), Buffer.concat(parts)); return send(200, 'saved');
+      await writeFile(join(root, 'docs/art', name[1], name[2]), Buffer.concat(parts)); return send(200, 'saved');
     }
     const file = normalize(join(root, path.endsWith('/') ? path + 'index.html' : path));
     if (!file.startsWith(root.endsWith(sep) ? root : root + sep) || file.includes(sep + '.git')) return send(403);
