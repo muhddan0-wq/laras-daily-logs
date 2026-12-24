@@ -20,7 +20,7 @@ const webLink = uri => { const [, kind, id] = uri.split(':'); return `https://op
 const cover = src => { const i = el('img', { alt: '', draggable: false }); if (src) i.src = src; else i.hidden = true; return i; };
 const listen = uri => { const a = el('a', { href: webLink(uri), target: '_blank', rel: 'noopener', textContent: 'listen on Spotify' }); a.onclick = e => e.stopPropagation(); return a; };
 const act = fn => (...a) => Promise.resolve(fn(...a)).catch(e => toast(S.sayWhy(e)));
-const go = act(item => { document.querySelectorAll('video').forEach(v => v.pause()); return S.toggle(item); });
+export const go = act(item => { document.querySelectorAll('video').forEach(v => v.pause()); return S.toggle(item); });
 export const hush = () => S.pause().catch(() => {}); // when a video starts talking
 
 /* a music sticker on a page. Sizes inside are in em, and the item sets the font size from its width. */
@@ -55,7 +55,7 @@ function nowPlaying() {
 
 /* connecting */
 const steps = l => el('ol', { className: 'steps' }, ...l.map(x => el('li', {}, ...[].concat(x))));
-async function connect(next) {
+async function connect(next, play) {
   const who = await S.account(), box = el('input', { type: 'text', autocomplete: 'off', placeholder: 'Client ID', value: who.id, spellcheck: false }); box.setAttribute('aria-label', 'Client ID'); box.className = 'code'; box.autocapitalize = 'off';
   const start = pill('connect Spotify', async () => {
     const id = who.id && !box.isConnected ? who.id : box.value.trim(); if (!/^[0-9a-f]{32}$/i.test(id)) return toast('A Client ID is 32 letters and numbers');
@@ -63,7 +63,7 @@ async function connect(next) {
   });
   const copy = pill('copy the address', async () => { try { await navigator.clipboard.writeText(S.HOME); copy.textContent = 'copied'; } catch { prompt('Copy this address', S.HOME); } });
   const paste = el('input', { type: 'text', autocomplete: 'off', placeholder: 'code' }); paste.className = 'code'; paste.setAttribute('aria-label', 'Code from the other window');
-  const late = who.waiting ? [el('h3', { textContent: 'did Spotify open somewhere else?' }), el('p', { className: 'note', textContent: 'If you ended up in Safari with a code, paste it here.' }), paste, el('div', { className: 'row' }, pill('use the code', act(async () => { await S.finish(paste.value); toast('Spotify is connected'); music(next); })))] : [];
+  const late = who.waiting ? [el('h3', { textContent: 'did Spotify open somewhere else?' }), el('p', { className: 'note', textContent: 'If you ended up in Safari with a code, paste it here.' }), paste, el('div', { className: 'row' }, pill('use the code', act(async () => { await S.finish(paste.value); toast('Spotify is connected'); music(next, play); })))] : [];
   const setup = () => [el('p', { textContent: 'Spotify asks for one bit of setting up, only once, by someone with Premium.' }),
     steps(['Open developer.spotify.com/dashboard in a browser and sign in.', 'Press “Create app”. Any name and description will do.', ['Under “Redirect URIs” paste this address: ', el('code', { textContent: S.HOME })], 'Tick “Web API” and “Web Playback SDK”, then save.', 'Under “User Management” add the Spotify email of anyone else who will use it.', 'Copy the “Client ID” into the box here. Leave the secret alone. The diary never needs it.']),
     el('div', { className: 'row' }, copy), box, el('div', { className: 'row' }, start)];
@@ -72,18 +72,18 @@ async function connect(next) {
 }
 export async function openedFromSpotify() {
   const r = await S.cameBack(); if (!r) { S.warm(); return false; }
-  if (r.ok) toast('Spotify is connected. Add music with the music button on any page'); else if (r.no) toast(r.no);
+  if (r.ok) toast('Spotify is connected. Pick songs in our jukebox, or with the music button on any page'); else if (r.no) toast(r.no);
   else { const c = el('code', { textContent: r.code }), b = pill('copy the code', async () => { try { await navigator.clipboard.writeText(r.code); b.textContent = 'copied'; } catch { getSelection().selectAllChildren(c); } }); sheet('nearly there', el('p', { textContent: 'Spotify came back to this window instead of the diary. Copy this code, open the diary from your Home Screen, press music and paste it in.' }), c, el('div', { className: 'row' }, b)); }
   return true;
 }
 
-/* choosing music. With onPick it becomes a sticker, without it just plays. */
+/* choosing music. With onPick it becomes a sticker, without it just plays, and `play` is what the jukebox does with it. */
 let tab = 'liked';
-export async function music(onPick) {
-  if (!(await S.account()).on) return connect(onPick);
+export async function music(onPick, play = go) {
+  if (!(await S.account()).on) return connect(onPick, play);
   const list = el('div', { className: 'songs' }), box = el('input', { type: 'text', placeholder: 'search for a song', autocomplete: 'off', enterKeyHint: 'search' }), tabs = el('div', { className: 'row tabs' }); box.setAttribute('aria-label', 'Search for a song'); box.className = 'code';
   let turn = 0, wait;
-  const choose = s => onPick ? pickForm(s, onPick) : go(s);
+  const choose = s => onPick ? pickForm(s, onPick) : play(s);
   const row = (s, fn) => el('button', { className: 'song', onclick: fn }, cover(s.art), el('span', {}, el('b', { textContent: s.title }), el('small', { textContent: s.artist })));
   const show = async (load, open = choose, head = []) => {
     const me = ++turn; list.replaceChildren(el('p', { className: 'note', textContent: 'looking…' })); let first = true;
@@ -92,7 +92,7 @@ export async function music(onPick) {
         const r = await load(next); if (me !== turn) return; if (first) list.replaceChildren(...head); first = false; list.querySelector('.more')?.remove();
         list.append(...r.list.map(s => row(s, () => open(s)))); if (r.next) { const m = pill('show more', () => { m.textContent = 'looking…'; more(r.next); }); m.classList.add('more'); list.append(m); }
         if (list.children.length === head.length) list.append(el('p', { className: 'note', textContent: 'Nothing here yet.' }));
-      } catch (e) { if (me === turn) { list.replaceChildren(...head, el('p', { className: 'note', textContent: S.sayWhy(e) })); if (e.kind === 'again') list.append(pill('connect again', () => connect(onPick))); } }
+      } catch (e) { if (me === turn) { list.replaceChildren(...head, el('p', { className: 'note', textContent: S.sayWhy(e) })); if (e.kind === 'again') list.append(pill('connect again', () => connect(onPick, play))); } }
     };
     await more();
   };
@@ -101,7 +101,7 @@ export async function music(onPick) {
   const pick = t => { tab = t; box.value = ''; [...tabs.children].forEach((b, i) => b.setAttribute('aria-pressed', Object.keys(TABS)[i] === t)); TABS[t][1](); };
   tabs.append(...Object.keys(TABS).map(t => pill(TABS[t][0], () => pick(t))));
   box.oninput = () => { clearTimeout(wait); const q = box.value.trim(); if (!q) return pick(tab); wait = setTimeout(() => { [...tabs.children].forEach(b => b.setAttribute('aria-pressed', false)); show(() => S.search(q)); }, 450); };
-  sheet(onPick ? 'pick a song' : 'music', ...(onPick ? [] : [el('p', { className: 'note', textContent: 'Tap a song to play it while you write. The music button on a page turns one into a sticker.' })]), box, tabs, list,
+  sheet(onPick ? 'pick a song' : 'music', ...(onPick ? [] : [el('p', { className: 'note', textContent: play === go ? 'Tap a song to play it while you write. The music button on a page turns one into a sticker.' : 'Tap a song and it plays in our house. It stays in the jukebox for next time.' })]), box, tabs, list,
     ...(onPick ? [] : [el('div', { className: 'row' }, pill('disconnect Spotify', async () => { if (!confirm('Disconnect Spotify from the diary? Your music stickers stay on their pages.')) return; await S.disconnect(); pop.close(); toast('Spotify is disconnected'); }))]));
   pick(tab);
 }

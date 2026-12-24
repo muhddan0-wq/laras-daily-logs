@@ -1,5 +1,6 @@
 // What the garden and the house keep: the things in them, the food, and how well fed they are. No drawing here, so /test/ can check it.
 // what it is called, how wide, how it behaves, and where it lights up at night (part across, part down, size)
+import { TUNE, ARTWORK } from './lib.js';
 export const THINGS = {
   flowers: { 'hydrangea-blue': ['blue hydrangea', 84, 'sway'], 'hydrangea-pink': ['pink hydrangea', 84, 'sway'], 'hydrangea-lilac': ['lilac hydrangea', 84, 'sway'], tulips: ['tulips', 74, 'sway'], daisies: ['daisies', 72, 'sway'], roses: ['rose bush', 84, 'sway'], lavender: ['lavender', 66, 'sway'], sunflowers: ['sunflowers', 66, 'sway'] },
   trees: { cherry: ['cherry tree', 176, 'sway'], oak: ['big green tree', 176, 'sway'], pine: ['pine tree', 104, 'sway'] },
@@ -42,7 +43,9 @@ export const cleanGarden = g => ({
   items: things(g?.items, OUTDOORS, START),
 });
 export const SONGS = 30, songName = n => String(n ?? '').replace(/[_\s]+/g, ' ').trim().slice(0, 40) || 'our song';
-export const cleanSongs = l => (Array.isArray(l) ? l : []).filter((s, i, a) => /^[\w-]{36}$/.test(s?.id) && a.findIndex(x => x?.id === s.id) === i).slice(0, SONGS).map(s => ({ id: s.id, name: songName(s.name) }));
+// The songs in the jukebox: Spotify ones by their address. Files from the phone (`id`) could be added in version 17, and stay until she takes them off.
+export const cleanSongs = l => (Array.isArray(l) ? l : []).filter((s, i, a) => (TUNE.test(s?.uri) || /^[\w-]{36}$/.test(s?.id)) && a.findIndex(x => (x?.uri ?? x?.id) === (s.uri ?? s.id)) === i).slice(0, SONGS)
+  .map(s => TUNE.test(s.uri) ? { uri: s.uri, title: String(s.title ?? '').slice(0, 200), artist: String(s.artist ?? '').slice(0, 200), art: ARTWORK.test(s.art) ? s.art : '' } : { id: s.id, name: songName(s.name) });
 // A house from before there was music gets a record player once, where there is the most room. Put away is put away: `tuned` remembers it.
 const withPlayer = l => { if (l.length >= MOST || l.some(i => INDOORS[i.n][2] === 'music')) return l; const room = ([x, y]) => Math.min(...l.filter(i => !['wall', 'flat'].includes(INDOORS[i.n][2])).map(i => Math.hypot(i.x - x, (i.y - y) * 1.4)), 9), [x, y] = [[.85, .9], [.62, .92], [.88, .7], [.1, .66], [.62, .1], [.1, .08]].reduce((a, b) => room(b) > room(a) + .05 ? b : a); return [...l, { n: 'player', x, y, k: 1, f: false, on: true }]; };
 export const cleanHome = h => ({

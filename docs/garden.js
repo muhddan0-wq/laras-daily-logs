@@ -1,14 +1,14 @@
 // Our garden and our house: two places to decorate, with the two of them and Spot living there. The sky follows the real time of day.
 // Any house in the garden is a door to the same home. Through its window is the garden itself, only smaller.
 // Her garden, her house, the food on the menu and how well fed they are are kept in the settings, so they are in every backup.
-import { S, el, pill, pop, sewn, soon, toast, oops, picSrc, saveSettings, pickPicture, fromPhone, pickUs, showPage, showList, pagesNow, go } from './app.js';
+import { S, el, pill, pop, sewn, soon, toast, picSrc, saveSettings, pickPicture, pickUs, showPage, showList, pagesNow, go } from './app.js';
 import { chibi, POSES } from './chibi.js';
 import { isCalm } from './fx.js';
-import { hush } from './music.js';
-import { onMusic } from './spotify.js';
-import { addMedia, dropMedia } from './lib.js';
+import { hush, music, go as spotify } from './music.js';
+import * as Spotify from './spotify.js';
+import { dropMedia } from './lib.js';
 import * as Tunes from './tunes.js';
-import { THINGS, ROOM, KITCHEN, INDOORS, ALL, SCENES, WALLS, FLOORS, FOOD, TREATS, MOST, within, cleanMenu, SONGS, songName, tummy, sizeOf, slimmer } from './kept.js';
+import { THINGS, ROOM, KITCHEN, INDOORS, ALL, SCENES, WALLS, FLOORS, FOOD, TREATS, MOST, within, cleanMenu, SONGS, tummy, sizeOf, slimmer } from './kept.js';
 import { SHOWS } from './shows.js';
 import { waiting, readLetter, NAMES } from './letters.js';
 import { DISHES, kitchenActs, clearMeal, placeMeal } from './kitchen.js';
@@ -54,7 +54,7 @@ function build() {
   for (const a of ALL3) { a.el = el('div', { className: 'actor' + (a === PAIR ? ' both' : a === C ? ' puss' : '') }); a.el.onclick = () => { if (editing) open('.gacts'); else if (!q('.gfood').hidden && a !== PAIR) { eater = a.who; table(); } else if (a === C) pester(); else if (giving) live('take'); else hearts(a.el); }; stage().append(a.el); }
   G.addEventListener('click', e => { if (!['.gacts', '.gdish', '.gsongs'].every(c => q(c).hidden) && !e.target.closest('.gcard,.corner')) open(''); }, true); // tapping anywhere else puts the menu away
   addEventListener('resize', () => playing && layout());
-  Tunes.setUp(() => [...Object.keys(Tunes.TUNES), ...S.songs.map(s => s.id)], tuned); onMusic(n => { if (n?.playing) Tunes.stop(); }); // her Spotify wins
+  Tunes.setUp(() => [...Object.keys(Tunes.TUNES), ...S.songs.flatMap(s => s.id ?? [])], tuned); Spotify.onMusic(n => { if (n?.playing && Tunes.now) Tunes.stop(); else tuned(); }); // only one of them at a time
   pop.addEventListener('close', () => { if (playing) { for (const a of ALL3) a.now = ''; live(before || 'roam'); } }); // she may have changed how they look
 }
 const ICON = { gact: 'M12 20C6 16 3.500 12.500 3.500 9A4.300 4.300 0 0112 7.500 4.300 4.300 0 0120.500 9C20.500 12.500 18 16 12 20z', gpen: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', gfeed: 'M3 12h18a9 8 0 01-5 7H8a9 8 0 01-5-7zM9 8q-2-2 0-4M14 8q-2-2 0-4', gsky: 'M7 18a4 4 0 010-8 5.5 5.5 0 0110.5-1.5A4.700 4.700 0 0117.500 18zM12 2v2M4.500 5l1.500 1.500' };
@@ -77,7 +77,7 @@ function move(to) {
   for (const n of ['.room', '.rtint', '.rglow']) q(n).hidden = !inside(); G.classList.toggle('home', inside()); q('.gname b').textContent = cooking() ? 'Our kitchen' : inside() ? 'Our home' : 'Our garden'; q('.groom').hidden = !inside(); q('.groom span').textContent = cooking() ? 'living room' : 'kitchen'; q('.gback').setAttribute('aria-label', cooking() ? 'Back to the living room' : inside() ? 'Back to the garden' : 'Back to all pages');
   PAIR.on = false; PAIR.el.hidden = true; for (const a of ALL3) { a.now = ''; a.up = a.z = 0; stage(inside()).append(a.el); } const [x, y] = cooking() ? [.4, .52] : inside() ? [.72, .72] : [.48, .56]; Object.assign(A[0], { x: x - .08, y }); Object.assign(A[1], { x: x + .08, y }); Object.assign(C, cooking() ? { x: .68, y: .5 } : inside() ? { x: .56, y: .47 } : { x: .3, y: .62 });
   if (place === 'house' && !S.home.been) { S.home.been = true; saveSettings(); }
-  layout(); open(''); entering = true; begin(); entering = false; cat('sit');
+  layout(); open(''); entering = true; begin(); entering = false; cat('sit'); tuned();
 }
 // Through a door: up to the house, a soft white moment, and there we are.
 let moving = false;
@@ -201,26 +201,23 @@ function dishes() {
   q('.gdish .gsay').textContent = 'what shall we cook?'; B.replaceChildren(...S.menu.map(s => tile(s, 'Cook your own food')), ...Object.entries(DISHES).map(([id, d]) => tile(id, 'Cook ' + d.name)), add); B.scrollLeft = 0;
 }
 
-/* what shall we listen to: the tunes in tunes.js, and songs from her phone */
+/* what shall we listen to: the tunes in tunes.js, and songs from Spotify, which stay here with their covers */
 let dropping = false;
-const tuneOn = () => inside() && Tunes.now, tuneName = () => Tunes.TUNES[Tunes.now]?.name ?? S.songs.find(s => s.id === Tunes.now)?.name ?? '';
+const spot_ = () => Spotify.now?.playing && Spotify.now, tuneOn = () => inside() && (Tunes.now || spot_()), tuneName = () => Tunes.TUNES[Tunes.now]?.name ?? S.songs.find(s => s.id && s.id === Tunes.now)?.name ?? (spot_() ? (spot_().track ?? spot_()).title : '');
 // The music started, stopped or went on to the next tune.
 function tuned() { if (!playing) return; G.style.setProperty('--beat', (Tunes.beat() || .6) + 's'); G.querySelectorAll('.it.music').forEach(d => d.classList.toggle('on', !!tuneOn())); sky(); if (!q('.gsongs').hidden) songs(); }
-function put_on(id) { hush(); Tunes.play(id).catch(e => { console.error(e); toast('That song would not play'); }); open(''); live(SUITS[id] ? pickOne(SUITS[id]) : 'goofy'); }
+function put_on(id) { hush(); Tunes.play(id).catch(e => { console.error(e); toast('That song would not play'); }); open(''); live(pickOne(SUITS[id] ?? DANCES)); }
+// A song picked in Spotify plays, and stays in the jukebox.
+const fromSpotify = () => music(null, s => { pop.close(); if (!S.songs.some(x => x.uri === s.uri)) { if (S.songs.length < SONGS) { S.songs.push({ uri: s.uri, title: s.title, artist: s.artist, art: s.art }); saveSettings(); } else toast('The jukebox is full, so this one is not kept. Take one off first'); } playSpotify(s); });
+function playSpotify(s) { if (spot_()?.uri !== s.uri) spotify(s); open(''); live(pickOne(DANCES)); }
 function songs() {
   const B = q('.gsongs .gthings'), at = B.scrollLeft, tile = (id, name, c) => { const b = el('button', { className: 'song' + (dropping ? ' off_' : ''), onclick: () => dropping ? forget(id) : put_on(id) }, el('i'), el('span', { textContent: name })); b.style.setProperty('--c', c); b.setAttribute('aria-pressed', id === Tunes.now); b.setAttribute('aria-label', (dropping ? 'Take away ' : 'Play ') + name); return b; };
-  const forget = async id => { if (!confirm('Take this song out of the diary?')) return; if (Tunes.now === id) Tunes.stop(); S.songs = S.songs.filter(s => s.id !== id); saveSettings(); await dropMedia(id); dropping = dropping && S.songs.length > 0; songs(); };
-  const add = el('button', { className: 'add', textContent: '+ song from phone', onclick: () => fromPhone('audio/*,.mp3,.m4a,.wav,.aac', addSongs, true) }), mine = S.songs.map((s, i) => tile(s.id, s.name, ['#f4a3b6', '#a9c6ea', '#f7dd97', '#cfc0ea'][i % 4]));
-  q('.gsongs .gsay').textContent = dropping ? 'tap a song to take it away' : Tunes.now ? 'playing ' + tuneName() : 'what shall we play?';
-  B.replaceChildren(...(Tunes.now && !dropping ? [pill('stop the music', () => { Tunes.stop(); open(''); })] : []), ...(dropping ? mine : [...Object.entries(Tunes.TUNES).map(([id, t]) => tile(id, t.name, t.c)), ...mine, add]), ...(mine.length ? [pill(dropping ? 'done' : 'take one off', () => { dropping = !dropping; songs(); })] : [])); B.scrollLeft = at;
-}
-async function addSongs(files) {
-  let n = 0;
-  for (const f of files) {
-    if (S.songs.length >= SONGS) { toast('The song shelf is full. Take one off first'); break; } if (f.size > 20e6) { toast('That song is too big, 20 MB is the most'); continue; }
-    try { if (!await Tunes.plays(f)) { toast('This phone cannot play that file'); continue; } const id = await addMedia('song', new Blob([await f.arrayBuffer()], { type: f.type || 'audio/mpeg' })); S.songs.push({ id, name: songName(f.name.replace(/\.\w{2,4}$/, '')) }); saveSettings(); n++; } catch (e) { oops(e); }
-  }
-  if (n && playing) { toast(n > 1 ? n + ' songs added' : 'song added'); if (!q('.gsongs').hidden) songs(); }
+  const forget = async id => { if (!confirm('Take this song out of the jukebox?')) return; if (Tunes.now === id) Tunes.stop(); const file = S.songs.some(s => s.id === id); S.songs = S.songs.filter(s => (s.uri ?? s.id) !== id); saveSettings(); if (file) await dropMedia(id); dropping = dropping && S.songs.length > 0; songs(); };
+  // Spotify covers are shown whole, never cut to a round label
+  const cover = s => { const b = tile(s.uri, s.title, '#93b98a'), im = el('img', { src: s.art, alt: '' }); b.onclick = () => dropping ? forget(s.uri) : playSpotify(s); b.setAttribute('aria-pressed', spot_()?.uri === s.uri); if (s.art) { im.onerror = () => im.replaceWith(el('i')); b.querySelector('i').replaceWith(im); } return b; };
+  const add = el('button', { className: 'add', textContent: '+ Spotify', onclick: fromSpotify }), mine = S.songs.map((s, i) => s.uri ? cover(s) : tile(s.id, s.name, ['#f4a3b6', '#a9c6ea', '#f7dd97', '#cfc0ea'][i % 4])), on = Tunes.now || spot_();
+  q('.gsongs .gsay').textContent = dropping ? 'tap a song to take it away' : on ? 'playing ' + tuneName() : 'what shall we play?';
+  B.replaceChildren(...(on && !dropping ? [pill('stop the music', () => { Tunes.stop(); Spotify.stop(); open(''); })] : []), ...(dropping ? mine : [add, ...mine, ...Object.entries(Tunes.TUNES).map(([id, t]) => tile(id, t.name, t.c))]), ...(mine.length ? [pill(dropping ? 'done' : 'take one off', () => { dropping = !dropping; songs(); })] : [])); B.scrollLeft = at;
 }
 
 /* feeding. Spot is always fat, so nothing about her is counted or saved: she just gets her treats. */
@@ -465,7 +462,7 @@ async function zoom(g, seen = () => {}) {
 const KITCH = kitchenActs(); Object.assign(ACTS, { cook: KITCH.cook, dine: KITCH.dine });
 const ALONE = ['crazy', 'robot', 'guitar', 'hula', 'boba', 'phones', 'phones', 'groove', 'wiggle'], MOVES = ['groove', 'groove', 'wiggle', 'chicken', 'disco'];
 // which dances go with which tune
-const SUITS = { rain: ['slowdance', 'listen'], box: ['slowdance', 'spotdance'], waltz: ['slowdance'], hop: ['goofy', 'match', 'spotdance'], beach: ['match', 'goofy', 'spotdance'], disco: ['goofy', 'match'] };
+const DANCES = ['goofy', 'match', 'spotdance', 'slowdance'], SUITS = { rain: ['slowdance', 'listen'], box: ['slowdance', 'spotdance'], waltz: ['slowdance'], hop: ['goofy', 'match', 'spotdance'], beach: ['match', 'goofy', 'spotdance'], disco: ['goofy', 'match'] };
 const ASK = {
   us: { hug: 'a long hug', sneak: 'sneak up, BOO!', bored: 'so bored', lap: 'rest on a lap', tickle: 'tickle', silly: 'crazy face', spin: 'spin around', starve: 'cry for food', roam: 'just wander' },
   dance: { slowdance: 'slow dance', goofy: 'silly dances', match: 'the same steps', spotdance: 'dance with Spot', listen: 'headphones' },

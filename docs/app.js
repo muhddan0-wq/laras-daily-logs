@@ -633,7 +633,7 @@ async function restore([file]) {
     await recount(); toast(`${r.added} page${r.added === 1 ? '' : 's'} brought back`); pop.close();
   } catch (e) { console.error(e); toast(e?.name === 'QuotaExceededError' ? 'Your phone is too full to bring everything back' : 'That file is not a diary backup, or part of it is missing'); }
 }
-const usedMedia = async () => new Set([...S.menu.map(m => ({ pic: m.slice(2), items: [] })), ...(await all('pages')), ...Object.values(S.covers)].flatMap(h => [h.pic, ...h.items.map(i => i.src?.startsWith('m:') && i.src.slice(2))]).concat(S.songs.map(s => s.id)));
+const usedMedia = async () => new Set([...S.menu.map(m => ({ pic: m.slice(2), items: [] })), ...(await all('pages')), ...Object.values(S.covers)].flatMap(h => [h.pic, ...h.items.map(i => i.src?.startsWith('m:') && i.src.slice(2))]).concat(S.songs.flatMap(s => s.id ?? [])));
 async function tidyPictures() {
   await flush(); const used = await usedMedia(), mine = (await all('media')).filter(m => m.kind === 'pic' && !used.has(m.id));
   sheet('tidy my pictures', el('p', { textContent: mine.length ? 'These are not on any page or cover. Tap one to delete it.' : 'Nothing to tidy. All your pictures are in use.' }), el('div', { className: 'grid' }, ...mine.map(m => {

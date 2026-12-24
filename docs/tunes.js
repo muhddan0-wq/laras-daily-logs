@@ -1,5 +1,5 @@
 // The music in the house: tunes written for this app, played by a little orchestra made here in code (so they need no internet and
-// no space), and songs she adds from her phone. All of it goes through one <audio>, which also works with an iPhone on silent.
+// no space), and song files from her phone, which could be added in version 17. Spotify is in music.js. All of it goes through one <audio>, which also works with an iPhone on silent.
 import { mediaURL } from './lib.js';
 
 // A tune is a speed, a few bars of chords, and a melody. Melody: note/beats, a dot is a rest, | is only for reading.
@@ -78,5 +78,4 @@ export async function play(id) {
 export function stop() { now = null; audio?.pause(); tell(); }
 // Quiet while they are in the garden or the diary is out of sight, and on again after.
 export function hold(out) { away = out; if (!audio || !now) return; if (out || document.hidden) audio.pause(); else audio.play().catch(() => {}); }
-// Can this phone play the file? Asked before it is kept.
-export const plays = file => new Promise(ok => { const a = new Audio(), u = URL.createObjectURL(file), end = v => { URL.revokeObjectURL(u); a.removeAttribute('src'); ok(v); }; a.preload = 'metadata'; a.onloadedmetadata = () => end(true); a.onerror = () => end(false); setTimeout(() => end(false), 8000); a.src = u; });
+

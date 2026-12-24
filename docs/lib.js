@@ -110,7 +110,7 @@ export const makeBackup = async () => pack({ app: 'laras-daily-logs', v: 1, page
 const num = (v, d) => Number.isFinite(+v) ? +v : d;
 const src = s => /^(f:[a-z]+|s:[a-z-]+|m:[\w-]{36})$/.test(s) ? s : null;
 const mid = s => /^[\w-]{36}$/.test(s) ? s : null;
-const TUNE = /^spotify:(track|playlist|album):[A-Za-z0-9]{22}$/, ARTWORK = /^https:\/\/([a-z0-9-]+\.)+(scdn\.co|spotifycdn\.com)\//;
+export const TUNE = /^spotify:(track|playlist|album):[A-Za-z0-9]{22}$/; export const ARTWORK = /^https:\/\/([a-z0-9-]+\.)+(scdn\.co|spotifycdn\.com)\//;
 const feel = v => ['wax', 'gel', 'foam'].includes(v) && { feel: v };
 export const cleanItems = l => (Array.isArray(l) ? l : []).filter(i => i && (i.k === 'text' || (i.k === 'music' && TUNE.test(i.uri)) || (i.k === 'chibi' && /^[a-z]+$/.test(i.pose)) || (['pic', 'photo', 'video'].includes(i.k) && src(i.src))))
   .map(i => ({ k: i.k, src: src(i.src), x: num(i.x, 40), y: num(i.y, 260), w: num(i.w, 160), r: num(i.r, 0), fs: num(i.fs, 21), tape: num(i.tape, 1), text: String(i.text ?? ''), ...feel(i.feel), ...(['photo', 'video'].includes(i.k) && i.cap && { cap: Math.max(.6, Math.min(3, num(i.cap, 1))) }), ...(i.k === 'music' && { uri: i.uri, form: /^[a-z]+$/.test(i.form) ? i.form : 'vinyl', title: String(i.title ?? ''), artist: String(i.artist ?? ''), art: ARTWORK.test(i.art) ? i.art : '' }), ...(i.k === 'chibi' && { pose: i.pose, who: [0, 1, 2].includes(i.who) ? i.who : 0 }) }));
