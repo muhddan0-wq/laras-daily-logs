@@ -1,12 +1,17 @@
 // Our garden and our house: two places to decorate, with the two of them and Spot living there. The sky follows the real time of day.
 // Any house in the garden is a door to the same home. Through its window is the garden itself, only smaller.
 // Her garden, her house, the food on the menu and how well fed they are are kept in the settings, so they are in every backup.
-import { S, el, pill, pop, sewn, soon, toast, picSrc, saveSettings, pickPicture, pickUs, showPage, showList, pagesNow, go } from './app.js';
+import { S, el, pill, pop, sewn, soon, toast, oops, picSrc, saveSettings, pickPicture, fromPhone, pickUs, showPage, showList, pagesNow, go } from './app.js';
 import { chibi, POSES } from './chibi.js';
 import { isCalm } from './fx.js';
-import { THINGS, ROOM, INDOORS, ALL, SCENES, WALLS, FLOORS, FOOD, TREATS, MOST, within, cleanMenu, tummy, sizeOf, slimmer } from './kept.js';
+import { hush } from './music.js';
+import { onMusic } from './spotify.js';
+import { addMedia, dropMedia } from './lib.js';
+import * as Tunes from './tunes.js';
+import { THINGS, ROOM, KITCHEN, INDOORS, ALL, SCENES, WALLS, FLOORS, FOOD, TREATS, MOST, within, cleanMenu, SONGS, songName, tummy, sizeOf, slimmer } from './kept.js';
 import { SHOWS } from './shows.js';
 import { waiting, readLetter, NAMES } from './letters.js';
+import { DISHES, kitchenActs, clearMeal, placeMeal } from './kitchen.js';
 
 const STICKER = ['bunny', 'frog', 'snail', 'mochi', 'mushroom', 'bee'], src = n => STICKER.includes(n) ? `art/stickers/${n}.webp` : `art/${Object.hasOwn(INDOORS, n) || TREATS.includes(n) ? 'house' : 'garden'}/${n}.webp`;
 /* how well fed: one of them, or both */
@@ -19,10 +24,12 @@ const BOTH = { '-2': 'we are both starving, very dramatically', '-1': 'we are bo
 // The line on the way in: whoever needs it most.
 export const news = () => { const [a, b] = sizes(); return a === b ? BOTH[a] ?? 'come and see us' : mood(a && (!b || a < b) ? 0 : 1); };
 
+// What kitchen.js needs from here.
+export { A, C, PAIR, hold, walk, hop, pose, face, together, apart, hearts, puffs, withSpot, find, node, far, X, Y, W, pickOne, maybe, clearing, down, tag, onTV, fill, live, idle, HALF };
 let place = 'garden', view = null; // view: where the window is, and which part of the garden it shows
 let G, q, H, top0, sel = null, tab = '', part = 'us', hour = null, tagT, editing = false, taking = false, playing = false, night = 0;
 const FLAT = ['flat', 'nest', 'bowl'], nodes = new Map(), W = () => G.clientWidth, deep = () => H - top0 - 40, X = x => x * W(), Y = y => top0 + y * deep(), far = y => .6 + .5 * y;
-const garden = () => S.garden, inside = () => place === 'house', here = () => inside() ? S.home : S.garden, indoors = it => Object.hasOwn(INDOORS, it.n), stage = home => q(home ? '.room .items' : '.outside .items');
+const garden = () => S.garden, inside = () => place !== 'garden', cooking = () => place === 'kitchen', here = () => S[place === 'house' ? 'home' : place], node = it => nodes.get(it), indoors = it => Object.hasOwn(INDOORS, it.n), stage = home => q(home ? '.room .items' : '.outside .items');
 
 function build() {
   G = document.querySelector('#garden'); q = s => G.querySelector(s);
@@ -30,24 +37,28 @@ function build() {
   G.innerHTML = `<div class="outside"><div class="sky"></div><div class="sun"></div><div class="clouds"></div><img class="far" alt=""><img class="ground" alt=""><div class="items"></div>
     <div class="tint"></div><div class="glow"><div class="moon"></div></div></div>
     <div class="room" hidden><img class="wall" alt=""><img class="floor" alt=""><canvas class="breeze" aria-hidden="true"></canvas><img class="frame" src="art/house/window.webp" alt=""><div class="items"></div></div><div class="rtint" hidden></div><div class="rglow" hidden></div><canvas class="air" aria-hidden="true"></canvas>
-    <button class="ico gback" aria-label="Back to all pages">${icon('M15 5l-7 7 7 7')}</button><div class="gname"><b></b><span></span></div><button class="gtag" hidden></button>
+    <button class="ico gback" aria-label="Back to all pages">${icon('M15 5l-7 7 7 7')}</button><div class="gname"><b></b><span></span></div><button class="gtag" hidden></button><button class="groom" hidden>${icon('M6 21V4h12v17M4 21h16M14.500 12.500v1')}<span></span></button>
     <section class="gcard gtray" hidden aria-label="Decorate"><div class="strip gtabs"></div><div class="strip gthings"></div></section>
     <section class="gcard gfood" hidden aria-label="Feed"><div class="strip gwho"></div><p class="gsay" role="status"></p><div class="strip gthings"></div></section>
     <section class="gcard gair" hidden aria-label="Sky and weather"><div class="strip gweather"></div><label>peek at another time: <b></b><input type="range" min="0" max="24" step=".1"></label><div class="strip"><button class="pill glive">back to now</button></div></section>
+    <section class="gcard gdish" hidden aria-label="What shall we cook"><p class="gsay" role="status"></p><div class="strip gthings"></div></section>
+    <section class="gcard gsongs" hidden aria-label="What shall we play"><p class="gsay" role="status"></p><div class="strip gthings"></div></section>
     <section class="gcard gacts" hidden aria-label="What shall we do"><div class="glist"></div><div class="gparts"></div></section>
     <button class="corner gpen" aria-label="Decorate">${icon(ICON.gpen)}</button><button class="corner gfeed" aria-label="Feed us">${icon(ICON.gfeed)}</button><button class="corner gsky" aria-label="Sky and weather">${icon(ICON.gsky)}</button><button class="corner gact" aria-label="What shall we do">${icon(ICON.gact)}</button><div class="door"></div>`;
-  sewn(q('.gback')).onclick = soon(() => inside() ? door('garden') : showList());
+  sewn(q('.gback')).onclick = soon(() => cooking() ? door('house') : inside() ? door('garden') : showList());
+  q('.groom').onclick = () => door(cooking() ? 'house' : 'kitchen');
   for (const [b, card] of Object.entries(CARDS)) sewn(q(b)).onclick = soon(() => open(q(card).hidden ? card : ''));
   q('.gair input').oninput = e => { hour = +e.target.value; sky(); }; q('.glive').onclick = () => { hour = null; sky(); };
   [60, 128, 26, 92, 158, 4].forEach((top, i) => { const c = el('img', { className: 'cl', src: 'art/garden/cloud.webp', alt: '' }); c.style.cssText = `top:${top}px;width:${[150, 112, 190, 170, 140, 160][i]}px;animation-duration:${[120, 160, 140, 110, 180, 150][i]}s;animation-delay:${-[30, 110, 80, 14, 60, 130][i]}s`; q('.clouds').append(c); });
   for (let i = 0; i < 38; i++) { const s = el('div', { className: 'twink' }); s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 18}%;scale:${.4 + Math.random() * .8};animation-delay:${-Math.random() * 6}s`; q('.glow').prepend(s); }
   for (const a of ALL3) { a.el = el('div', { className: 'actor' + (a === PAIR ? ' both' : a === C ? ' puss' : '') }); a.el.onclick = () => { if (editing) open('.gacts'); else if (!q('.gfood').hidden && a !== PAIR) { eater = a.who; table(); } else if (a === C) pester(); else if (giving) live('take'); else hearts(a.el); }; stage().append(a.el); }
-  G.addEventListener('click', e => { if (!q('.gacts').hidden && !e.target.closest('.gacts,.corner')) open(''); }, true); // tapping anywhere else puts the menu away
+  G.addEventListener('click', e => { if (!['.gacts', '.gdish', '.gsongs'].every(c => q(c).hidden) && !e.target.closest('.gcard,.corner')) open(''); }, true); // tapping anywhere else puts the menu away
   addEventListener('resize', () => playing && layout());
+  Tunes.setUp(() => [...Object.keys(Tunes.TUNES), ...S.songs.map(s => s.id)], tuned); onMusic(n => { if (n?.playing) Tunes.stop(); }); // her Spotify wins
   pop.addEventListener('close', () => { if (playing) { for (const a of ALL3) a.now = ''; live(before || 'roam'); } }); // she may have changed how they look
 }
 const ICON = { gact: 'M12 20C6 16 3.500 12.500 3.500 9A4.300 4.300 0 0112 7.500 4.300 4.300 0 0120.500 9C20.500 12.500 18 16 12 20z', gpen: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', gfeed: 'M3 12h18a9 8 0 01-5 7H8a9 8 0 01-5-7zM9 8q-2-2 0-4M14 8q-2-2 0-4', gsky: 'M7 18a4 4 0 010-8 5.5 5.5 0 0110.5-1.5A4.700 4.700 0 0117.500 18zM12 2v2M4.500 5l1.500 1.500' };
-const CARDS = { '.gpen': '.gtray', '.gfeed': '.gfood', '.gsky': '.gair', '.gact': '.gacts' };
+const CARDS = { '.gpen': '.gtray', '.gfeed': '.gfood', '.gsky': '.gair', '.gact': '.gacts' }, idle = () => [...Object.values(CARDS), '.gdish', '.gsongs'].every(c => q(c).hidden);
 
 export function openGarden(first, to = 'garden') {
   if (!G) build();
@@ -59,13 +70,13 @@ export function openGarden(first, to = 'garden') {
 }
 // Back to wherever the letter was handed over, and a letter that comes in while she is already there.
 export const backHere = first => openGarden(first, place);
-export const delivery = () => { if (playing && !moving && Object.values(CARDS).every(c => q(c).hidden)) live('letter'); return playing; };
-// Everyone goes to the other place: the garden or the house.
+export const delivery = () => { if (playing && !moving && idle()) live('letter'); return playing; };
+// Everyone goes to the other place: the garden, the house or the kitchen.
 function move(to) {
-  stop(); stop('cat'); place = to; tvOff(); sel = null; tab = '';
-  for (const n of ['.room', '.rtint', '.rglow']) q(n).hidden = !inside(); G.classList.toggle('home', inside()); q('.gname b').textContent = inside() ? 'Our home' : 'Our garden'; q('.gback').setAttribute('aria-label', inside() ? 'Back to the garden' : 'Back to all pages');
-  PAIR.on = false; PAIR.el.hidden = true; for (const a of ALL3) { a.now = ''; a.up = a.z = 0; stage(inside()).append(a.el); } const [x, y] = inside() ? [.72, .72] : [.48, .56]; Object.assign(A[0], { x: x - .08, y }); Object.assign(A[1], { x: x + .08, y }); Object.assign(C, inside() ? { x: .56, y: .47 } : { x: .3, y: .62 });
-  if (inside() && !S.home.been) { S.home.been = true; saveSettings(); }
+  stop(); stop('cat'); tvOff(); place = to; Tunes.hold(!inside()); KITCH.forget(); sel = null; tab = ''; if (inside()) for (const it of [...nodes.keys()]) if (indoors(it) && !here().items.includes(it)) unmount(it);
+  for (const n of ['.room', '.rtint', '.rglow']) q(n).hidden = !inside(); G.classList.toggle('home', inside()); q('.gname b').textContent = cooking() ? 'Our kitchen' : inside() ? 'Our home' : 'Our garden'; q('.groom').hidden = !inside(); q('.groom span').textContent = cooking() ? 'living room' : 'kitchen'; q('.gback').setAttribute('aria-label', cooking() ? 'Back to the living room' : inside() ? 'Back to the garden' : 'Back to all pages');
+  PAIR.on = false; PAIR.el.hidden = true; for (const a of ALL3) { a.now = ''; a.up = a.z = 0; stage(inside()).append(a.el); } const [x, y] = cooking() ? [.4, .52] : inside() ? [.72, .72] : [.48, .56]; Object.assign(A[0], { x: x - .08, y }); Object.assign(A[1], { x: x + .08, y }); Object.assign(C, cooking() ? { x: .68, y: .5 } : inside() ? { x: .56, y: .47 } : { x: .3, y: .62 });
+  if (place === 'house' && !S.home.been) { S.home.been = true; saveSettings(); }
   layout(); open(''); entering = true; begin(); entering = false; cat('sit');
 }
 // Through a door: up to the house, a soft white moment, and there we are.
@@ -73,22 +84,22 @@ let moving = false;
 async function door(to, d) {
   if (moving) return; moving = true; const v = q('.door'), o = q('.outside'), fade = (a, b, t, delay = 0) => v.animate([{ opacity: a }, { opacity: b }], { duration: isCalm() ? 160 : t, delay, fill: 'both' }).finished; let zoom;
   try {
-    if (to === 'house') room();
+    if (to !== 'garden' && !inside()) room(to);
     if (d && !isCalm()) { o.style.transformOrigin = `${d.offsetLeft}px ${d.offsetTop - d.offsetHeight * .2}px`; zoom = o.animate([{ transform: 'none' }, { transform: 'scale(2.4)' }], { duration: 640, easing: 'ease-in', fill: 'forwards' }); }
-    await fade(0, 1, 420, d ? 220 : 0); if (to === 'house') await Promise.race([Promise.all(['.wall', '.floor', '.frame'].map(n => q(n).decode().catch(() => {}))), new Promise(ok => setTimeout(ok, 1500))]);
+    await fade(0, 1, 420, d ? 220 : 0); if (to !== 'garden') room(to), await Promise.race([Promise.all(['.wall', '.floor', '.frame'].map(n => q(n).decode().catch(() => {}))), new Promise(ok => setTimeout(ok, 1500))]);
     zoom?.cancel(); o.style.transformOrigin = ''; if (playing) move(to); await fade(1, 0, 460);
   } finally { moving = false; }
 }
-export function leaveGarden() { if (!playing) return; playing = false; cancelAnimationFrame(frame); stop(); stop('cat'); tvOff(); bits = []; for (const a of ALL3) { a.el.replaceChildren(); a.now = ''; } }
+export function leaveGarden() { if (!playing) return; playing = false; cancelAnimationFrame(frame); stop(); stop('cat'); tvOff(); Tunes.stop(); bits = []; for (const a of ALL3) { a.el.replaceChildren(); a.now = ''; } }
 function layout() {
   H = G.clientHeight; top0 = H * .37; const u = W() / 390;
   q('.far').style.top = top0 - 168 * u + 'px'; q('.ground').style.cssText = `top:${top0 - 14}px;height:${H - top0 + 20}px`;
-  for (const it of [...garden().items, ...(inside() ? S.home.items : [])]) nodes.has(it) ? put(it) : mount(it);
+  for (const it of [...garden().items, ...(inside() ? here().items : [])]) nodes.has(it) ? put(it) : mount(it);
   if (inside()) room(); peep(); sky();
 }
 const scenery = () => { q('.far').src = `art/garden/far-${garden().scene}.webp`; q('.ground').src = `art/garden/ground-${garden().scene}.webp`; };
 
-const room = () => { q('.wall').src = `art/house/wall-${S.home.wall}.webp`; q('.floor').src = `art/house/floor-${S.home.floor}.webp`; q('.wall').style.top = top0 + 24 - W() * 380 / 390 + 'px'; q('.floor').style.cssText = `top:${top0 + 24}px;height:${H - top0 - 24}px`; };
+const room = (to = place) => { const { wall, floor } = to === 'kitchen' ? S.kitchen : S.home; q('.wall').src = `art/house/wall-${wall}.webp`; q('.floor').src = `art/house/floor-${floor}.webp`; q('.wall').style.top = top0 + 24 - W() * 380 / 390 + 'px'; q('.floor').style.cssText = `top:${top0 + 24}px;height:${H - top0 - 24}px`; };
 // The window. The garden is not drawn again: the real one is shrunk and cut to the shape of the glass.
 function peep() {
   const o = q('.outside'); if (!inside()) { o.style.cssText = ''; view = null; return; }
@@ -102,6 +113,7 @@ function put(it) {
   const d = nodes.get(it), [, wide, how, lamps] = ALL[it.n], hung = how === 'wall', size_ = hung ? it.k * top0 / 312 : far(it.y) * it.k, w = wide * size_, y = hung ? it.y * top0 : Y(it.y);
   d.style.cssText = `left:${X(it.x)}px;top:${y}px;width:${w}px;z-index:${hung ? 5 : FLAT.includes(how) ? 6 + Math.round(it.y * 20) : Math.round(y)}`; d.classList.toggle('flip', it.f);
   if (d.cover) d.cover.style.cssText = `left:${X(it.x)}px;top:${y}px;width:${w}px;z-index:${Math.round(y) + 5}`;
+  if (d.seats) d.seats.style.cssText = `left:${X(it.x)}px;top:${y - 44 * size_}px;width:${w}px;z-index:${Math.round(y) - 20}`; placeMeal();
   d.lamps.forEach((m, i) => { const [a, b, r] = lamps[i], s = r * size_ * 2, h = d.offsetHeight; m.style.cssText = `left:${X(it.x) - w / 2 + (it.f ? 1 - a : a) * w - s / 2}px;top:${y - h + b * h - s / 2}px;width:${s}px;height:${s}px`; });
 }
 function mount(it) {
@@ -109,7 +121,9 @@ function mount(it) {
   if (how === 'sway') { a.classList.add('sway'); a.style.animationDelay = -Math.random() * 6 + 's'; }
   nodes.set(it, d); d.lamps = (lamps ?? []).map(() => { const m = el('div', { className: 'lamp', hidden: it.on === false }); q(indoors(it) ? '.rglow' : '.glow').append(m); return m; });
   if (how === 'bed') { d.cover = el('img', { className: 'it quilt', src: `art/house/${it.n.replace('bed', 'cover')}.webp`, alt: '', hidden: true }); stage(true).append(d.cover); }
-  if (how === 'tv') d.append(el('div', { className: 'telly', hidden: true })); a.onload = () => nodes.has(it) && put(it);
+  if (how === 'dine') { d.seats = el('img', { className: 'it seats' + (it.f ? ' flipped' : ''), src: `art/house/${it.n.replace('dining', 'chairs')}.webp`, alt: '' }); stage(true).append(d.seats); }
+  if (how === 'tv') d.classList.toggle('cart', it.n === 'tvcart'), d.append(el('div', { className: 'telly', hidden: true })); a.onload = () => nodes.has(it) && put(it);
+  if (how === 'music') { d.append(el('div', { className: it.n === 'player' ? 'disc' : 'bulbs' }, el('i'), el('i'))); d.classList.add('music'); d.classList.toggle('on', !!tuneOn()); }
   const shift = (x, y) => { it.x = within(x, 0, 1, .5); it.y = within(y, 0, 1, .5); put(it); };
   d.onpointerdown = e => {
     if (!editing) return; e.preventDefault(); d.setPointerCapture(e.pointerId); pick(it); const x0 = e.clientX, y0 = e.clientY, { x, y } = it, tall = how === 'wall' ? top0 : deep();
@@ -125,11 +139,13 @@ function mount(it) {
 // Tapping something in the house uses it.
 function use(it, d) {
   const how = ALL[it.n][2];
-  if (d.lamps.length) { it.on = !it.on; d.lamps.forEach(m => { m.hidden = !it.on; }); saveSettings(); sky(); }
+  if (how === 'cook' || how === 'dine' && !KITCH.waiting()) { open('.gdish'); if (how === 'dine') q('.gdish .gsay').textContent = 'nothing on the table yet. What shall we cook?'; }
+  else if (how === 'music') open('.gsongs'); else if (how === 'dine') live('dine', it); else if (how === 'tv' && cooking()) tvOn !== it ? switchOn(it) : channel === last_ ? tvOff() : turnOver();
+  else if (d.lamps.length) { it.on = !it.on; d.lamps.forEach(m => { m.hidden = !it.on; }); saveSettings(); sky(); }
   else if (how === 'couch') live('sofa', it); else if (how === 'bed') live('sleep', it); else if (how === 'tv') tvOn === it ? turnOver() : live('tv', it);
   else if (how === 'nest') { hearts(d, 2); if (!C.busy) cat('nap', it); } else if (how === 'bowl') live('ice'); else { d.classList.remove('hop'); void d.offsetWidth; d.classList.add('hop'); }
 }
-function unmount(it) { const d = nodes.get(it); d.cover?.remove(); d.lamps.forEach(m => m.remove()); d.remove(); nodes.delete(it); }
+function unmount(it) { const d = nodes.get(it); d.cover?.remove(); d.seats?.remove(); setTimeout(placeMeal); d.lamps.forEach(m => m.remove()); d.remove(); nodes.delete(it); }
 // Every flower holds some of her pages. Tapping it again shows the next one, and tapping the label opens that page.
 const turnOf = new Map();
 async function remember(it, d) {
@@ -150,6 +166,7 @@ function open(card) {
   editing = card === '.gtray'; taking = false; if (sel) nodes.get(sel)?.classList.remove('picked'); sel = null; q('.gtag').hidden = true;
   for (const [b, c] of Object.entries(CARDS)) { const on = c === card; q(c).hidden = !on; q(b).setAttribute('aria-expanded', on); q(b).querySelector('path').setAttribute('d', on ? 'M6 6l12 12M18 6L6 18' : ICON[b.slice(1)]); }
   if (editing) tray(); if (card === '.gacts') { acts(); if (before === 'roam') live('roam'); } // out from behind the menu
+  q('.gdish').hidden = card !== '.gdish'; if (card === '.gdish') dishes(); q('.gsongs').hidden = card !== '.gsongs'; if (card === '.gsongs') { dropping = false; songs(); }
   if (card === '.gfood') { eater = size(0) < size(1) ? 0 : size(1) < size(0) ? 1 : eater; table(); live('dinner'); } else if (before === 'dinner' && playing) begin();
 }
 function pick(it) { nodes.get(sel)?.classList.remove('picked'); sel = it; nodes.get(it)?.classList.add('picked'); tray(); }
@@ -159,9 +176,9 @@ function tray() {
     const it = sel, set = f => () => { f(); put(it); saveSettings(); }; B.hidden = true;
     return T.replaceChildren(pill('smaller', set(() => { it.k = Math.max(.5, it.k * .88); })), pill('bigger', set(() => { it.k = Math.min(1.8, it.k * 1.14); })), pill('turn round', set(() => { it.f = !it.f; })), pill('put away', () => { here().items.splice(here().items.indexOf(it), 1); unmount(it); sel = null; saveSettings(); sky(); tray(); }), pill('done', () => pick(null)));
   }
-  const shop = inside() ? ROOM : THINGS, tabs = [...Object.keys(shop), ...(inside() ? ['walls', 'floors'] : ['scenery'])]; if (!tabs.includes(tab)) tab = tabs[0]; B.hidden = false; T.replaceChildren(...tabs.map(k => pill(k, () => { tab = k; B.scrollLeft = 0; tray(); }, k === tab))); T.scrollLeft = at;
+  const shop = cooking() ? KITCHEN : inside() ? ROOM : THINGS, tabs = [...Object.keys(shop), ...(inside() ? ['walls', 'floors'] : ['scenery'])]; if (!tabs.includes(tab)) tab = tabs[0]; B.hidden = false; T.replaceChildren(...tabs.map(k => pill(k, () => { tab = k; B.scrollLeft = 0; tray(); }, k === tab))); T.scrollLeft = at;
   const tile = (n, name, fn, wide) => { const b = el('button', { className: wide ? 'wide' : '', onclick: fn }, el('img', { src: wide ? n : src(n), alt: '' })); b.setAttribute('aria-label', name); return b; };
-  const paper = (part, set) => B.replaceChildren(...Object.keys(set).map(k => { const b = tile(`art/house/${part}-${k}.webp`, set[k], () => { S.home[part] = k; saveSettings(); room(); tray(); }, true); b.setAttribute('aria-pressed', S.home[part] === k); return b; }));
+  const paper = (part, set) => B.replaceChildren(...Object.keys(set).map(k => { const b = tile(`art/house/${part}-${k}.webp`, set[k], () => { here()[part] = k; saveSettings(); room(); tray(); }, true); b.setAttribute('aria-pressed', here()[part] === k); return b; }));
   if (tab === 'walls') return paper('wall', WALLS); if (tab === 'floors') return paper('floor', FLOORS);
   if (tab === 'scenery') return B.replaceChildren(...Object.keys(SCENES).map(k => { const b = tile(`art/garden/far-${k}.webp`, SCENES[k], () => { garden().scene = k; saveSettings(); scenery(); sky(); tray(); }, true); b.setAttribute('aria-pressed', garden().scene === k); return b; }));
   B.replaceChildren(...Object.keys(shop[tab]).map(n => tile(n, 'Add ' + shop[tab][n][0], () => {
@@ -172,9 +189,38 @@ function tray() {
 
 /* what they can do: a small see-through menu that opens upwards. It stays open, so she can watch one and try the next. */
 function acts() {
-  q('.glist').replaceChildren(...Object.keys(ASK[part]).filter(can).map(k => { const b = pill(ASK[part][k], () => live(k), k === before); b.dataset.act = k; return b; }),
-    ...(part === 'us' ? [pill('all our emotes', () => pickUs((pose, who) => { asked = [pose, who]; open(''); live('emoji'); }))] : part === 'here' ? [pill(inside() ? 'go to the garden' : 'go in the house', () => { open(''); door(inside() ? 'garden' : 'house'); })] : []));
-  q('.gparts').replaceChildren(...Object.entries({ us: 'us', spot: 'Spot', here: inside() ? 'at home' : 'outside' }).map(([k, name]) => pill(name, () => { part = k; acts(); }, k === part)));
+  q('.glist').replaceChildren(...Object.keys(ASK[part]).filter(can).map(k => { const b = pill(ASK[part][k], () => k === 'cook' ? open('.gdish') : live(k, k === 'dine' ? find('dine') : k === 'listen'), k === before); b.dataset.act = k; return b; }),
+    ...(part === 'us' ? [pill('all our emotes', () => pickUs((pose, who) => { asked = [pose, who]; open(''); live('emoji'); }))] : part === 'here' ? ['garden', 'house', 'kitchen'].filter(p => p !== place && (inside() || p !== 'kitchen')).map(p => pill({ garden: 'go to the garden', house: inside() ? 'go to the living room' : 'go in the house', kitchen: 'go to the kitchen' }[p], () => { open(''); door(p); })) : []));
+  q('.gparts').replaceChildren(...Object.entries({ us: 'us', dance: 'dance', spot: 'Spot', here: 'here' }).map(([k, name]) => pill(name, () => { part = k; acts(); }, k === part)));
+}
+
+/* what shall we cook: the dishes in kitchen.js, or a picture of their own */
+function dishes() {
+  const B = q('.gdish .gthings'), add = el('button', { className: 'add', textContent: '+ our own food', onclick: () => pickPicture(s => { if (!S.menu.includes(s) && !FOOD.includes(s)) S.menu.push(s); S.menu = cleanMenu(S.menu); saveSettings(); open('.gdish'); }, false, true) });
+  const tile = (id, name) => { const im = el('img', { alt: '' }), b = el('button', { onclick: () => { open(''); KITCH.order(id); } }, im); b.setAttribute('aria-label', name); if (DISHES[id]) im.src = `art/food/${id}.webp`; else picSrc(id).then(u => { if (u) im.src = u; else b.remove(); }); return b; };
+  q('.gdish .gsay').textContent = 'what shall we cook?'; B.replaceChildren(...S.menu.map(s => tile(s, 'Cook your own food')), ...Object.entries(DISHES).map(([id, d]) => tile(id, 'Cook ' + d.name)), add); B.scrollLeft = 0;
+}
+
+/* what shall we listen to: the tunes in tunes.js, and songs from her phone */
+let dropping = false;
+const tuneOn = () => inside() && Tunes.now, tuneName = () => Tunes.TUNES[Tunes.now]?.name ?? S.songs.find(s => s.id === Tunes.now)?.name ?? '';
+// The music started, stopped or went on to the next tune.
+function tuned() { if (!playing) return; G.style.setProperty('--beat', (Tunes.beat() || .6) + 's'); G.querySelectorAll('.it.music').forEach(d => d.classList.toggle('on', !!tuneOn())); sky(); if (!q('.gsongs').hidden) songs(); }
+function put_on(id) { hush(); Tunes.play(id).catch(e => { console.error(e); toast('That song would not play'); }); open(''); live(SUITS[id] ? pickOne(SUITS[id]) : 'goofy'); }
+function songs() {
+  const B = q('.gsongs .gthings'), at = B.scrollLeft, tile = (id, name, c) => { const b = el('button', { className: 'song' + (dropping ? ' off_' : ''), onclick: () => dropping ? forget(id) : put_on(id) }, el('i'), el('span', { textContent: name })); b.style.setProperty('--c', c); b.setAttribute('aria-pressed', id === Tunes.now); b.setAttribute('aria-label', (dropping ? 'Take away ' : 'Play ') + name); return b; };
+  const forget = async id => { if (!confirm('Take this song out of the diary?')) return; if (Tunes.now === id) Tunes.stop(); S.songs = S.songs.filter(s => s.id !== id); saveSettings(); await dropMedia(id); dropping = dropping && S.songs.length > 0; songs(); };
+  const add = el('button', { className: 'add', textContent: '+ song from phone', onclick: () => fromPhone('audio/*,.mp3,.m4a,.wav,.aac', addSongs, true) }), mine = S.songs.map((s, i) => tile(s.id, s.name, ['#f4a3b6', '#a9c6ea', '#f7dd97', '#cfc0ea'][i % 4]));
+  q('.gsongs .gsay').textContent = dropping ? 'tap a song to take it away' : Tunes.now ? 'playing ' + tuneName() : 'what shall we play?';
+  B.replaceChildren(...(Tunes.now && !dropping ? [pill('stop the music', () => { Tunes.stop(); open(''); })] : []), ...(dropping ? mine : [...Object.entries(Tunes.TUNES).map(([id, t]) => tile(id, t.name, t.c)), ...mine, add]), ...(mine.length ? [pill(dropping ? 'done' : 'take one off', () => { dropping = !dropping; songs(); })] : [])); B.scrollLeft = at;
+}
+async function addSongs(files) {
+  let n = 0;
+  for (const f of files) {
+    if (S.songs.length >= SONGS) { toast('The song shelf is full. Take one off first'); break; } if (f.size > 20e6) { toast('That song is too big, 20 MB is the most'); continue; }
+    try { if (!await Tunes.plays(f)) { toast('This phone cannot play that file'); continue; } const id = await addMedia('song', new Blob([await f.arrayBuffer()], { type: f.type || 'audio/mpeg' })); S.songs.push({ id, name: songName(f.name.replace(/\.\w{2,4}$/, '')) }); saveSettings(); n++; } catch (e) { oops(e); }
+  }
+  if (n && playing) { toast(n > 1 ? n + ' songs added' : 'song added'); if (!q('.gsongs').hidden) songs(); }
 }
 
 /* feeding. Spot is always fat, so nothing about her is counted or saved: she just gets her treats. */
@@ -188,8 +234,10 @@ function table() {
   const add = el('button', { className: 'add', textContent: '+ our own food', onclick: () => pickPicture(s => { if (!S.menu.includes(s) && !FOOD.includes(s)) S.menu.push(s); S.menu = cleanMenu(S.menu); saveSettings(); table(); }, false, true) });
   B.replaceChildren(...(taking ? S.menu : [...S.menu, ...FOOD]).map(food), add, ...(S.menu.length ? [pill(taking ? 'done' : 'take one off', () => { taking = !taking; table(); })] : [])); B.scrollLeft = at;
 }
+// One more bite for one of them. Counted and saved straight away, so it stays even if she closes the app now.
+const fill = (who, pen) => { const n = tummy(S.fed[who]); S.fed[who] = { at: Date.now(), n: pen ? slimmer(n) : Math.min(10, n + (n <= -1 ? 1.5 : 1)) }; saveSettings(); };
 async function eat(s, from) {
-  const pen = s === 's:ozempic', who = eater, puss = who === 2, one = puss ? C : A[who], was = puss ? 0 : size(who); if (!puss) { const n = tummy(S.fed[who]); S.fed[who] = { at: Date.now(), n: pen ? slimmer(n) : Math.min(10, n + (n <= -1 ? 1.5 : 1)) }; saveSettings(); } // counted straight away, so it stays even if she closes the app now
+  const pen = s === 's:ozempic', who = eater, puss = who === 2, one = puss ? C : A[who], was = puss ? 0 : size(who); if (!puss) fill(who, pen);
   stop(); G.querySelectorAll('.bite').forEach(b => b.remove());
   const r = from.getBoundingClientRect(), g = G.getBoundingClientRect(), im = el('img', { className: 'bite', src: from.querySelector('img').src, alt: '' }), k = far(one.y), mx = X(one.x) - (puss ? 6 * k : 0), my = Y(one.y) - one.up - (puss ? 34 : pen ? 22 : 51) * k, at = (x, y, z) => `translate(${x}px,${y}px) scale(${z})`; G.append(im);
   try {
@@ -218,9 +266,14 @@ function stop(g = 'us') { const w = waits.filter(x => x.g === g); waits = waits.
 const withSpot = act => async (...x) => { stop('cat'); const me = C.busy = Symbol(); try { await act(...x); } finally { if (C.busy === me) { C.busy = false; if (playing) cat('sit'); } } };
 function pose(a, name, say = POSES[name].cat ? undefined : '') {
   const key = [name, say, a === C ? '' : sizes()].join(); if (a.now !== key) { a.now = key; a.el.innerHTML = chibi(name, a.who, S.us, say, sizes()); a.el.style.setProperty('--d', 0); }
-  if (a !== PAIR) a.el.hidden = false; stand(a);
+  if (a !== PAIR) a.el.hidden = false; stand(a); if (say) queueMicrotask(() => onScreen(a.el.querySelector('.c-say')));
 }
-function stand(a) { const y = Y(a.y), half = (a === PAIR ? 84 : a === C ? 0 : 44) * far(a.y), x = Math.max(half, Math.min(W() - half, X(a.x))); a.el.style.transform = `translate(${x}px,${y - a.up}px) scale(${far(a.y)})`; a.el.style.zIndex = Math.round(y) + a.z + (a.who === 0 ? 1 : 0); }
+// Words near the edge of the screen move in until they can be read.
+function onScreen(t) {
+  if (!t?.isConnected) return; const g = G.getBoundingClientRect(), out = () => { const r = t.getBoundingClientRect(); return Math.min(0, r.left - g.left - 6) || Math.max(0, r.right - g.right + 6); }, by = out(); if (!by) return;
+  const x = +t.getAttribute('x'), k = by / (t.getBoundingClientRect().width / t.getBBox().width); t.setAttribute('x', x - k); if (Math.abs(out()) > Math.abs(by)) t.setAttribute('x', x + k); // the other way round when they face left
+}
+function stand(a) { const y = Y(a.y), half = (a === PAIR ? 84 : a === C ? 0 : 44) * far(a.y), x = Math.max(half, Math.min(W() - half, X(a.x))); a.el.style.transform = `translate(${x}px,${y - a.up}px) scale(${far(a.y)})`; a.el.style.zIndex = Math.round(y) + a.z + (a.who === 0 ? 1 : 0); a.el.classList.toggle('behind', a.z < 0); }
 // Up onto the couch or the bed, and down again.
 function hop(a, x, y, up, z = 0) { Object.assign(a, { x, y, up, z }); a.el.classList.add('hopping'); stand(a); setTimeout(() => a.el.classList.remove('hopping'), 420); }
 const down = a => a.up && hop(a, a.x, within(a.y + .05, 0, 1, .5), 0);
@@ -236,12 +289,12 @@ function spot(a = .14, b = .86, c = .22, d = .84) { if (free() < 1) { b = Math.m
 const PACE = { '-2': 20, '-1': 36, 0: 46, 1: 38, 2: 26 };
 function walk(a, to, how = a === C ? 'catwalk' : 'walk', pace) { if (a.up) hop(a, a.x, within(a.y + .05, 0, 1, .5), 0); a.z = 0; pose(a, how); a.to = to; a.v = pace ?? (a === C ? 30 : PACE[size(a.who)]); return reach(a, how === 'run' || how === 'chase' ? 5 : 12, a === C && !C.busy ? 'cat' : 'us'); }
 // Somewhere nothing stands in front of them. `more`: who else stands in the row, counted in steps to the side; `m` is which side.
-function clearing(a = inside() ? .2 : .28, b = inside() ? .8 : .72, more = [], side) { if (free() < 1 && more.length) a = .1; const flat = ['wall', ...FLAT]; for (let i = 0; i < 400; i++) { const s = spot(a, b, .3, .84); if (more.length) s.m = side ?? (Math.random() < .5 ? -1 : 1); const row = [s, ...more.map(n => beside(s, n))]; if (row.every(s => s.x > .07 && s.x < free() - .055) && !row.some(s => here().items.some(t => !flat.includes(ALL[t.n][2]) && Math.abs(t.x - s.x) < (more.length ? .11 : .24) + ALL[t.n][1] * t.k / 900 && t.y > s.y - .03 && t.y < s.y + ALL[t.n][1] * t.k / 420))) return s; } return inside() ? spot(.62, .78, .6, .84) : spot(.3, .7, .36, .8); }
+function clearing(a = inside() ? .2 : .28, b = inside() ? .8 : .72, more = [], side) { if (free() < 1 && more.length) a = .1; const flat = ['wall', ...FLAT], tall = t => cooking() ? ((nodes.get(t).offsetHeight || 110) + (nodes.get(t).seats ? 44 : 0)) / deep() : ALL[t.n][1] * t.k / 420; for (let i = 0; i < 400; i++) { const s = spot(a, b, .3, .84); if (more.length) s.m = side ?? (Math.random() < .5 ? -1 : 1); const row = [s, ...more.map(n => beside(s, n))]; if (row.every(s => s.x > .07 && s.x < free() - .055) && !row.some(s => here().items.some(t => !flat.includes(ALL[t.n][2]) && Math.abs(t.x - s.x) < (more.length ? .11 : .24) + ALL[t.n][1] * t.k / 900 && t.y > s.y - .03 && t.y < s.y + tall(t)))) return s; } return cooking() ? spot(.24, .46, .46, .52) : inside() ? spot(.62, .78, .6, .84) : spot(.3, .7, .36, .8); }
 async function meet() { const s = clearing(), h = HALF(s.y); await Promise.all([walk(A[0], { x: s.x - h, y: s.y }), walk(A[1], { x: s.x + h, y: s.y })]); A[0].x = s.x - h; A[1].x = s.x + h; A[0].y = A[1].y = s.y; }
 async function pairUp(name, secs, say) { await meet(); together(name, say); await hold(secs); apart(); }
 const pickOne = l => l[Math.floor(Math.random() * l.length)], maybe = n => Math.random() < n;
 // Something in the house to sit on, sleep in or watch.
-const find = how => pickOne(S.home.items.filter(i => ALL[i.n][2] === how));
+const find = how => pickOne(here().items.filter(i => ALL[i.n][2] === how));
 
 /* on the couch. With Spot there are three ways to sit: her at the end, her in the middle, or her along the top, glaring. */
 async function settle(it, her) {
@@ -251,7 +304,8 @@ async function settle(it, her) {
   if (her) { hop(C, it.x + (c ?? 0) * w, it.y, h * (c === null ? .74 : .29), c === null ? 1 : 4); pose(C, c === null ? 'catperch' : 'catwatch'); }
   await hold(.7); return r - l < .3; // are they next to each other?
 }
-let tvOn = null, channel = 0;
+let tvOn = null, channel = 0, last_ = 0; // last_: the show after which another tap switches it off
+const switchOn = it => { tvOff(); tvOn = it; channel = Math.floor(Math.random() * SHOWS.length); last_ = (channel + SHOWS.length - 1) % SHOWS.length; show(); }, onTV = () => tvOn && { x: tvOn.x, channel };
 const watching = () => SHOWS[channel];
 function show() { const s = nodes.get(tvOn)?.querySelector('.telly'); if (!s) return; s.innerHTML = `<svg viewBox="0 0 100 74" preserveAspectRatio="xMidYMid slice" role="img" aria-label="On TV: ${watching().name}">${watching().art}</svg>`; s.hidden = false; q('.gname span').textContent = 'watching ' + watching().name; }
 function turnOver() { channel = (channel + 1) % SHOWS.length; show(); }
@@ -273,20 +327,84 @@ let begging = false, giving = null, entering = false;
 const beside = (a, far_ = 1) => { const m = a.m ?? (a.x > .5 ? -1 : 1); return { x: a.x + m * far_ * 62 * far(a.y) / W(), y: within(a.y + .012, 0, 1, .5) }; };
 // The other one stands a little further along and watches.
 const aside = async (a, to) => { const b = A[1 - a.who]; await walk(b, to); pose(b, 'stand'); face(b, a.x); };
+const audience = (x, y) => { down(C); return walk(C, { x: x > .5 ? x - .37 : x + .37, y: within(y + .03, 0, 1, .5) }, 'catwalk', 70).then(() => pose(C, pickOne(['catbop', 'catbop', 'catloaf', 'catmeh']), '')); };
 const ACTS = {
-  roam: () => Promise.all(A.map(async (a, i) => { for (let n = 0; n < 2; n++) { if (i) await hold(.4 + Math.random()); await walk(a, inside() ? clearing(.12, .88) : spot()); const p = pickOne(['stand', 'stand', 'wave', 'love', ...ALONE, ...(night > .6 ? ['yawn', 'yawn'] : []), ...(size(a.who) === 2 ? ['burp', 'fart'] : [])]); pose(a, size(a.who) === -1 ? 'pout' : p); await hold(1.6 + Math.random() * 2.4 + (ALONE.includes(p) ? 2 : 0)); } })),
+  roam: () => Promise.all(A.map(async (a, i) => { for (let n = 0; n < 2; n++) { if (i) await hold(.4 + Math.random()); await walk(a, inside() ? clearing(.12, .88) : spot()); const p = tuneOn() && maybe(.75) ? pickOne(MOVES) : pickOne(['stand', 'stand', 'wave', 'love', ...ALONE, ...(night > .6 ? ['yawn', 'yawn'] : []), ...(size(a.who) === 2 ? ['burp', 'fart'] : [])]); pose(a, size(a.who) === -1 ? 'pout' : p); await hold(1.6 + Math.random() * 2.4 + (ALONE.includes(p) || MOVES.includes(p) ? 2.4 : 0)); } })),
   peek: () => pairUp('peek', 9.6),
   gaze: async () => { await meet(); together('gaze'); for (let i = 0; i < 4; i++) { await hold(4.5); if (night > .6 && garden().weather === 'clear') bits.push({ k: 'shoot', x: W() * (.3 + Math.random() * .5), y: 40 + Math.random() * 70, s: 1, t: 0, life: 1.1 }); } apart(); },
   // While the food is out they stand just above it, waiting. Spot sits in the middle and begs.
   dinner: withSpot(async () => { const y = within((q('.gfood').offsetTop - 30 - top0) / deep(), .02, .8, .3); await Promise.all([...A.map((a, i) => walk(a, { x: .26 + i * .48, y }, 'walk', 130)), walk(C, { x: .51, y }, 'catwalk', 130)]); for (const a of A) pose(a, ...({ '-2': ['starve', 'feed me'], '-1': ['pout', 'hungry'] }[size(a.who)] ?? ['stand'])); pose(C, 'catmew', 'mrrp?'); await hold(3600); }),
   hug: () => pairUp('hug', 20),
+  // One of them is busy with something nice. The other one comes closer, and closer, and BOO. And then a hug.
+  sneak: async () => {
+    const [v, s] = maybe(.5) ? A : [A[1], A[0]], at = clearing(undefined, undefined, [3]), to = n => beside(at, n); await Promise.all([walk(v, at), walk(s, to(3))]); const calm = pickOne(['boba', 'guitar', 'whistle', 'hula', 'phones', 'phones', 'groove']), back = () => { v.el.style.setProperty('--d', -at.m); };
+    pose(v, calm, ''); pose(s, 'shh', 'shhh'); await hold(2); for (const n of [2.4, 1.8]) { await walk(s, to(n), 'sneak', 24); if (n > 2) { pose(v, 'stand', 'hm?'); face(v, s.x); pose(s, 'whistle', 'la la la'); await hold(2.2); pose(v, calm, ''); back(); pose(s, 'shh', 'hehe'); await hold(1.2); } }
+    await walk(s, to(1.15), 'sneak', 20); await hold(.5); pose(s, 'boo', 'BOO!'); pose(v, 'gasp', 'AAAAH!'); hop(v, v.x, v.y, 46 * far(v.y)); await hold(.42); hop(v, v.x, v.y, 0); await hold(1.6); pose(s, 'laugh', 'haha'); pose(v, 'pout', 'hey!'); face(v, s.x); await hold(2.4);
+    pose(s, 'love', 'sorry, come here'); await hold(1.8); await meet(); together('hug', 'got you'); hearts(PAIR.el, 7); await hold(6); if (maybe(.5)) { together('kiss', ''); await hold(3); } together('hug', ''); await hold(4); apart('love'); await hold(1.4);
+  },
+  // Nothing to do, until somebody notices.
+  bored: async () => {
+    const [a, b] = maybe(.5) ? A : [A[1], A[0]], at = clearing(undefined, undefined, [2.4]); await Promise.all([walk(a, at), walk(b, beside(at, 2.4))]); pose(b, pickOne(ALONE), ''); pose(a, 'bored', 'so bored'); await hold(4); pose(a, 'bored', '...'); await hold(1.6); pose(b, 'stand', 'hm?'); face(b, a.x); await hold(1.6);
+    await walk(b, beside(at, 1.15)); face(b, a.x); pose(b, 'love', "what's wrong?"); await hold(2); pose(b, 'love', ''); pose(a, 'bored', "I'm bored"); await hold(2); pose(a, 'bored', ''); pose(b, 'crazy', 'look at me!'); await hold(2.8); pose(a, 'bored', '...'); await hold(1); pose(a, 'bored', ''); pose(b, pickOne(['robot', 'hula', 'guitar']), 'and now?'); await hold(2.6); pose(b, 'love', ''); pose(a, 'laugh', 'okay, haha'); await hold(2.2);
+    await meet(); together(a.who ? 'lean' : 'pat', a.who ? "I'm here" : 'there there'); await hold(4.5); together(pickOne(['dance', 'spin', 'piggy']), ''); hearts(PAIR.el, 4); await hold(7); together('hug', 'better?'); hearts(PAIR.el, 5); await hold(5); apart('love'); await hold(1.2);
+  },
+  // A head on a lap: on the couch, or on the grass. Spot curls up next to them.
+  lap: withSpot(async () => {
+    const it = inside() && find('couch'), side = pickOne([-1, 1]), nice = ['comfy', '', "don't move", 'five more minutes', '']; if (it) await settle(it, false); else await meet();
+    let n = pickOne(['lap', 'lapb']); together(n, 'comfy'); const x = within(PAIR.x + side * (it ? .3 : .27), .1, .9, .5), y = within(PAIR.y + (it ? .06 : .01), 0, 1, .5); walk(C, { x, y }, 'catwalk', 50).then(() => pose(C, pickOne(['catcurl', 'catloaf', 'catbelly']), ''), () => {});
+    for (let i = 0; i < 5; i++) { await hold(5); if (i === 2 && maybe(.5)) { together('hug', 'now you'); await hold(2.4); n = n === 'lap' ? 'lapb' : 'lap'; } together(n, nice[i]); if (i % 2) hearts(PAIR.el, 2); }
+    apart(it ? 'sit' : 'love'); await hold(1.6);
+  }),
+  // Somebody picks Spot up. She is heavy, floppy and has no opinion.
+  carry: withSpot(async () => {
+    let [a, b] = maybe(.5) ? A : [A[1], A[0]], how = pickOne(['carry', 'cradle']); down(C); pose(C, 'catsit', ''); const m = C.x > .5 ? -1 : 1; await Promise.all([walk(a, { x: within(C.x + m * 62 * far(C.y) / W(), .08, .92, .5), y: C.y }), walk(b, clearing(.12, .88))]); face(a, C.x); pose(a, 'pet', 'come here'); pose(b, 'stand'); await hold(1.8);
+    try {
+      for (let i = 0; i < 2; i++) {
+        C.el.hidden = true; pose(a, how, how === 'carry' ? pickOne(['look at her', 'she is so long']) : 'our baby'); hearts(a.el, 4); await hold(3); await walk(a, clearing(.14, .86), how, 26); pose(a, how, pickOne(['so heavy', 'this face', 'look, Lara'.replace('Lara', S.us[1 - a.who].name)])); await hold(2.6);
+        await walk(b, { x: within(a.x + (a.x > .5 ? -1 : 1) * 66 * far(a.y) / W(), .08, .92, .5), y: a.y }); face(b, a.x); pose(b, 'love', i ? 'hehe' : 'my turn'); await hold(1.8); if (!i) { pose(a, 'love', ''); [a, b] = [b, a]; how = how === 'carry' ? 'cradle' : 'carry'; }
+      }
+    } finally { Object.assign(C, { x: within(a.x + (a.x > .5 ? -.16 : .16), .08, .92, .5), y: within(a.y + .02, 0, 1, .5), up: 0, z: 0 }); C.el.hidden = false; }
+    pose(a, 'laugh', ''); pose(C, ...pickOne([['catblep', 'blep'], ['catmeh', 'finally'], ['catfreeze', '...']])); await hold(3);
+  }),
+  // Out of nowhere, at full speed. They can only watch.
+  zoom: withSpot(async () => { A.forEach(down); A.forEach(a => pose(a, 'stand', '')); await zoom('us', i => { const a = A[i % 2]; pose(A[1 - a.who], 'stand', ''); pose(a, ...pickOne([['gasp', 'zoomies!'], ['laugh', 'hahaha'], ['gasp', 'careful!'], ['stand', '...']])); A.forEach(p => face(p, C.to?.x ?? C.x)); }); A.forEach(a => pose(a, 'laugh', a.who ? 'silly cat' : '')); await hold(2.4); }),
   // Whoever wrote the letter comes all the way over with it, and holds it out until it is taken.
   letter: async () => {
     const p = waiting(); if (!p) return; const from = p.letter.from, by = A[from], to = A[1 - from], at = clearing(undefined, undefined, [1.6]); if (entering) Object.assign(by, { x: at.m > 0 ? .95 : .05, y: at.y });
     await Promise.all([walk(to, at), walk(by, beside(at, 1.6), 'walk', 40)]); face(by, to.x); face(to, by.x); giving = p;
-    try { for (let i = 0; ; i++) { pose(by, 'note', i % 2 ? 'open it!' : 'for you!'); pose(to, i ? 'love' : 'jump', i ? '' : 'for me?'); if (!i) hearts(to.el, 4); if (Object.values(CARDS).every(c => q(c).hidden)) tag(by.el, 'a letter from ' + NAMES[from], 'tap to open', () => live('take'), true); await hold(6); } } finally { giving = null; q('.gtag').hidden = true; }
+    try { for (let i = 0; ; i++) { pose(by, 'note', i % 2 ? 'open it!' : 'for you!'); pose(to, i ? 'love' : 'jump', i ? '' : 'for me?'); if (!i) hearts(to.el, 4); if (idle()) tag(by.el, 'a letter from ' + NAMES[from], 'tap to open', () => live('take'), true); await hold(6); } } finally { giving = null; q('.gtag').hidden = true; }
   },
   take: async () => { const p = waiting(); if (!p) return; const by = A[p.letter.from], to = A[1 - p.letter.from]; pose(by, 'love', ''); pose(to, 'note', ''); hearts(to.el, 6); await hold(1.3); readLetter(p); },
+  /* dancing, with Spot at the side instead of in front. The steps keep to the beat of whatever is playing */
+  slowdance: withSpot(async () => {
+    const [a, b] = maybe(.5) ? A : [A[1], A[0]], four = 4 * (Tunes.beat() || .6), h = clearing(); await Promise.all(A.map((p, i) => walk(p, { x: h.x + (i ? 1 : -1) * 1.5 * HALF(h.y), y: h.y }))); face(a, b.x); face(b, a.x); pose(b, 'stand', ''); pose(a, 'give', 'shall we?'); await hold(2.2); pose(a, 'love', ''); pose(b, 'jump', 'yes!'); hearts(b.el, 4); await hold(1.6);
+    await meet(); for (let i = 0; i < 2; i++) { together('slow', ''); if (!i) audience(PAIR.x, PAIR.y).catch(() => {}); await hold(four * 3); hearts(PAIR.el, 2); together('twirl', 'wheee'); await hold(four * 2); } together('slow', pickOne(['', 'my favourite place'])); hearts(PAIR.el, 5); await hold(four * 3); together('kiss', ''); await hold(3); apart('love'); await hold(1.4);
+  }),
+  goofy: withSpot(async () => {
+    const [a, b] = maybe(.5) ? A : [A[1], A[0]], at = clearing(undefined, undefined, [1.7]), show = [['wiggle', 'wiggle!'], ['chicken', 'bawk bawk'], ['disco', 'ow!']].sort(() => Math.random() - .5); await Promise.all([walk(a, at), walk(b, beside(at, 1.7)), audience((at.x + beside(at, 1.7).x) / 2, at.y)]);
+    for (const [i, [move, say]] of show.entries()) { const [on, off] = i % 2 ? [b, a] : [a, b]; pose(off, 'stand', i ? '' : 'hm?'); face(off, on.x); pose(on, move, say); await hold(2.4); pose(off, i === 1 ? 'gasp' : 'laugh', i === 1 ? 'what is that' : 'hahaha'); pose(on, move, ''); await hold(2.8); }
+    for (const p of A) pose(p, show[1][0], p === a ? 'together!' : ''); hearts(a.el, 3); hearts(b.el, 3); await hold(6); pose(a, 'laugh', 'hahaha'); pose(b, 'laugh', ''); await hold(2.2); await meet(); together('hug', 'you goof'); await hold(3); apart();
+  }),
+  // side by side, the same little steps at the same time
+  match: withSpot(async () => {
+    const eight = 8 * (Tunes.beat() || .6), at = clearing(undefined, undefined, [1.65]), both = (p, say = '') => { A.forEach(a => { a.now = ''; }); A.forEach(a => pose(a, p, a === A[1] ? '' : say)); }; await Promise.all([walk(A[0], at), walk(A[1], beside(at, 1.65)), audience((at.x + beside(at, 1.65).x) / 2, at.y)]); A[1].y = A[0].y; stand(A[1]);
+    pose(A[0], 'wave', 'ready?'); pose(A[1], 'jump', ''); await hold(1.6); both('steps', 'and one, two'); await hold(eight); both('steps'); await hold(eight * 2); both('groove'); await hold(eight / 2); both('steps'); await hold(eight * 2); both('jump', 'we did it!'); hearts(A[0].el, 4); hearts(A[1].el, 4); await hold(2.2); await meet(); together('five', 'high five!'); await hold(3.4); apart();
+  }),
+  // Spot has rhythm. She would never admit it.
+  spotdance: withSpot(async () => {
+    let [a, b] = maybe(.5) ? A : [A[1], A[0]]; const at = clearing(undefined, undefined, [1.7]), mid = beside(at, .85), four = 4 * (Tunes.beat() || .6); down(C); await Promise.all([walk(a, at), walk(b, beside(at, 1.7)), walk(C, { x: mid.x, y: within(mid.y + .035, 0, 1, .5) }, 'catwalk', 60)]);
+    pose(a, 'groove', ''); pose(b, 'wiggle', ''); pose(C, 'catmeh', ''); await hold(3); pose(C, 'catbop', ''); await hold(1.6); pose(a, 'gasp', 'look!'); face(a, C.x); pose(b, 'laugh', ''); await hold(2.4); pose(a, 'groove', ''); pose(b, 'groove', ''); await hold(4);
+    try { for (let i = 0; i < 2; i++) { C.el.hidden = true; pose(a, 'waltz', i ? 'my turn' : 'dance with me'); pose(b, pickOne(['groove', 'laugh']), ''); hearts(a.el, 4); await hold(four * 2.5); pose(a, 'waltz', ''); await hold(four); if (!i) [a, b] = [b, a]; } } finally { C.el.hidden = false; }
+    pose(C, 'catjive', ''); pose(a, 'gasp', 'wow!'); pose(b, 'laugh', ''); await hold(3); A.forEach(p => pose(p, 'wiggle', '')); await hold(4.5); pose(C, 'catfreeze', '...'); A.forEach(p => { pose(p, 'stand', ''); face(p, C.x); }); await hold(1.8); pose(C, 'catmeh', 'what?'); A.forEach(p => pose(p, 'laugh', '')); await hold(3);
+  }),
+  // Headphones on, eyes shut. Now and then the other one wants to know what is so good. `it`: asked for from the menu, then always.
+  listen: async it => {
+    const [a, b] = maybe(.5) ? A : [A[1], A[0]], m = a.who ? -1 : 1, sofa = inside() && !cooking() && maybe(.5) && find('couch'), d = sofa && nodes.get(sofa), at = sofa ? { x: within(sofa.x + (a.who ? .11 : -.12) * d.offsetWidth / W(), .05, .95, .5), y: within(sofa.y + .05, 0, 1, .2) } : clearing(undefined, undefined, [1.3, 2.4], m), next_ = sofa ? { x: sofa.x + (b.who ? .11 : -.12) * d.offsetWidth / W(), y: at.y } : { x: at.x + m * 2 * HALF(at.y), y: at.y };
+    const sit = (p, o) => { if (sofa) hop(p, sofa.x + o * d.offsetWidth / W(), sofa.y, d.offsetHeight * .29, 2); }; const other = walk(b, { x: within(next_.x + m * .16, .08, .92, .5), y: within(at.y + .1, 0, 1, .5) }); other.catch(() => {}); await walk(a, at); sit(a, a.who ? .11 : -.12); pose(a, 'phones', ''); await other; pose(b, pickOne(['stand', 'boba', 'whistle']), ''); await hold(6);
+    if (!it && maybe(.4)) { pose(a, 'phones', pickOne(['mmm', 'la la la', ''])); await hold(9); pose(a, 'love', ''); down(a); await hold(1); return; }
+    pose(b, 'stand', 'hm?'); face(b, a.x); await hold(1.8); await walk(b, { x: next_.x + (sofa ? 0 : m * .05), y: next_.y }); face(b, a.x); pose(b, 'love', 'what is it?'); await hold(2); pose(a, 'sit', 'oh! come here'); face(a, b.x); pose(b, 'jump', ''); await hold(1.8);
+    if (sofa) sit(b, b.who ? .11 : -.12); else { Object.assign(b, next_); A[1].y = A[0].y; stand(b); } pose(b, 'sit', ''); await hold(.5); together('share', ''); hearts(PAIR.el, 5); await hold(8); together('share', pickOne(['our song', 'ooh, this one', 'again!'])); await hold(5); together('share', ''); hearts(PAIR.el, 3); await hold(9); apart(sofa ? 'sit' : 'love'); await hold(1.4);
+  },
   silly: () => pairUp('silly', 11, 'blehhh'),
   spin: () => pairUp('spin', 10.4, 'wheeee'),
   play: () => pairUp(pickOne(['five', 'piggy', 'pat', 'dance', 'kiss', 'lean', 'bonk']), 8.5),
@@ -338,19 +456,29 @@ const ACTS = {
     A.forEach((a, i) => { hop(a, side(i ? .62 : -.4), it.y, 0); pose(a, 'yawn', i ? '' : 'morning'); }); await hold(3);
   }),
 };
-const ALONE = ['crazy', 'robot', 'guitar', 'hula', 'boba'];
+// A wiggle, then off she goes, from one end to the other, and then nothing happened.
+async function zoom(g, seen = () => {}) {
+  down(C); pose(C, 'catwiggle', ''); await hold(1.5, g); let side = C.x > .5;
+  for (let i = 0; i < 7; i++) { side = !side; const to = { x: side ? .82 + Math.random() * .1 : .08 + Math.random() * .1, y: .24 + Math.random() * .58 }, high = i === 3 && inside() && find('couch'); if (high) { await walk(C, { x: high.x, y: within(high.y + .06, 0, 1, .5) }, 'catzoom', 290); hop(C, high.x, high.y, nodes.get(high).offsetHeight * .3, 4); seen(i); await hold(.35, g); } else { const run = walk(C, to, 'catzoom', 290); seen(i); await run; } }
+  pose(C, 'catfreeze', '...'); await hold(2.6, g); pose(C, ...pickOne([['catmeh', 'what?'], ['catblep', 'blep'], ['catsit', '']])); await hold(2.4, g);
+}
+const KITCH = kitchenActs(); Object.assign(ACTS, { cook: KITCH.cook, dine: KITCH.dine });
+const ALONE = ['crazy', 'robot', 'guitar', 'hula', 'boba', 'phones', 'phones', 'groove', 'wiggle'], MOVES = ['groove', 'groove', 'wiggle', 'chicken', 'disco'];
+// which dances go with which tune
+const SUITS = { rain: ['slowdance', 'listen'], box: ['slowdance', 'spotdance'], waltz: ['slowdance'], hop: ['goofy', 'match', 'spotdance'], beach: ['match', 'goofy', 'spotdance'], disco: ['goofy', 'match'] };
 const ASK = {
-  us: { hug: 'a long hug', tickle: 'tickle', silly: 'crazy face', spin: 'spin around', starve: 'cry for food', roam: 'just wander' },
-  spot: { rub: "rub Spot's belly", snub: 'pet Spot', ice: 'Spot wants ice' },
-  here: { sofa: 'sit on the couch', tv: 'watch TV', sleep: 'go to sleep', tag: 'play tag', gaze: 'look at the sky', peek: 'look at the floor' },
+  us: { hug: 'a long hug', sneak: 'sneak up, BOO!', bored: 'so bored', lap: 'rest on a lap', tickle: 'tickle', silly: 'crazy face', spin: 'spin around', starve: 'cry for food', roam: 'just wander' },
+  dance: { slowdance: 'slow dance', goofy: 'silly dances', match: 'the same steps', spotdance: 'dance with Spot', listen: 'headphones' },
+  spot: { zoom: 'zoomies!', carry: 'carry Spot', rub: "rub Spot's belly", snub: 'pet Spot', ice: 'Spot wants ice' },
+  here: { cook: 'cook together', dine: 'eat together', sofa: 'sit on the couch', tv: 'watch TV', sleep: 'go to sleep', tag: 'play tag', gaze: 'look at the sky', peek: 'look at the floor' },
 };
 // What there is to do here: the house needs the couch, the TV and the bed for theirs, and running and lying on the grass are for outside.
-const can = a => ({ sofa: () => inside() && find('couch'), tv: () => inside() && find('couch') && find('tv'), sleep: () => inside() && find('bed'), tag: () => !inside(), gaze: () => !inside(), peek: () => !inside() })[a]?.() ?? !['sofa', 'tv', 'sleep'].includes(a);
+const can = a => ({ cook: () => cooking() && find('cook'), dine: () => cooking() && KITCH.waiting(), lap: () => !cooking() && (!inside() || find('couch')), sofa: () => inside() && find('couch'), tv: () => inside() && find('couch') && find('tv'), sleep: () => inside() && find('bed'), tag: () => !inside(), gaze: () => !inside(), peek: () => !inside() })[a]?.() ?? !['sofa', 'tv', 'sleep', 'cook', 'lap'].includes(a);
 function next() {
   if (waiting()) return 'letter';
   if (sizes().includes(-2)) return 'starve';
   if (before !== 'roam') return 'roam';
-  const dry = garden().weather !== 'rain', late = night > .6, list = ['silly', 'spin', 'play', 'play', 'rub', 'snub', 'ice', 'tickle', 'hug', ...(inside() ? ['sofa', 'sofa', 'tv', 'tv', 'tv', ...(late ? ['sleep', 'sleep', 'sleep', 'sleep'] : [])] : ['peek', ...(isCalm() ? [] : ['tag']), ...(dry ? late ? ['gaze', 'gaze', 'gaze'] : ['gaze'] : [])])];
+  const dry = garden().weather !== 'rain', late = night > .6, list = ['silly', 'spin', 'play', 'play', 'rub', 'snub', 'ice', 'tickle', 'hug', 'sneak', 'sneak', 'bored', 'lap', 'lap', 'carry', 'carry', 'listen', 'listen', ...Array(tuneOn() ? 5 : 1).fill(['slowdance', 'goofy', 'match', 'spotdance']).flat(), ...(cooking() ? KITCH.waiting() ? Array(30).fill('dine') : ['cook', 'cook', 'cook', 'cook', 'cook', 'cook'] : inside() ? ['sofa', 'sofa', 'tv', 'tv', 'tv', ...(late ? ['sleep', 'sleep', 'sleep', 'sleep'] : [])] : ['peek', ...(isCalm() ? [] : ['tag']), ...(dry ? late ? ['gaze', 'gaze', 'gaze'] : ['gaze'] : [])])];
   return pickOne(list.filter(a => a !== lastAct && can(a)));
 }
 let lastAct = '';
@@ -368,25 +496,25 @@ const CAT = {
     it ??= inside() && maybe(.6) ? find('nest') : null; if (!it) { await walk(C, clearing()); return rest(pickOne(NAPS), 16 + Math.random() * 14); }
     await walk(C, { x: it.x, y: within(it.y + .02, 0, 1, .5) }); const d = nodes.get(it); if (!d) return; const high = it.n === 'tower'; hop(C, it.x, it.y, d.offsetHeight * (high ? .76 : .28), high ? 3 : 1); await rest(high ? 'catloaf' : pickOne(NAPS), 20 + Math.random() * 14); down(C);
   },
-  flop: () => rest('catflop', 8, 'hm.'), roll: () => rest('catroll', 5, ''), stroll: () => walk(C, inside() ? clearing(.12, .88) : spot()), mew: () => { down(C); return rest('catmew', 2.4, 'mrrp?'); }, snob: () => rest('catmeh', 5, ''),
+  flop: () => rest('catflop', 8, 'hm.'), roll: () => rest('catroll', 5, ''), stroll: () => walk(C, inside() ? clearing(.12, .88) : spot()), mew: () => { down(C); return rest('catmew', 2.4, 'mrrp?'); }, snob: () => rest('catmeh', 5, ''), zoom: () => isCalm() ? rest('catsit', 5, '') : zoom('cat'), blep: () => rest('catblep', 5, ''), bop: () => { down(C); return rest(maybe(.7) ? 'catbop' : 'catjive', 7, ''); },
 };
-const mostly = ['nap', 'nap', 'nap', 'nap', 'sit', 'flop', 'roll', 'roll', 'stroll', 'stroll', 'mew', 'snob'];
+const mostly = ['nap', 'nap', 'nap', 'nap', 'sit', 'flop', 'roll', 'roll', 'stroll', 'stroll', 'mew', 'snob', 'blep', 'zoom', 'zoom'];
 async function cat(first, it) {
   if (C.busy) return; stop('cat');
-  try { for (let a = first; playing && !C.busy; a = pickOne(mostly), it = undefined) await CAT[a](it); } catch (e) { if (e !== OVER) console.error(e); }
+  try { for (let a = first; playing && !C.busy; a = tuneOn() && maybe(.4) ? 'bop' : pickOne(mostly), it = undefined) await CAT[a](it); } catch (e) { if (e !== OVER) console.error(e); }
 }
 // A tap on Spot: ice if she is asking for it, otherwise she lets you know she noticed.
 function pester() { if (begging) { begging = false; hearts(C.el, 3); waits.filter(w => w.g === 'us' && !w.a).forEach(w => { w.t = 0; }); return; } hearts(C.el, maybe(.5) ? 1 : 4); if (!C.busy) cat(pickOne(['mew', 'snob', 'roll'])); }
 
 function step(dt) {
   for (const a of [...A, C]) {
-    if (!a.to) continue; const t = a.to, dx = X(t.x) - X(a.x), dy = Y(t.y) - Y(a.y), l = Math.hypot(dx, dy), by = a.v * dt;
+    a.el.classList.toggle('going', !!a.to); if (!a.to) continue; const t = a.to, dx = X(t.x) - X(a.x), dy = Y(t.y) - Y(a.y), l = Math.hypot(dx, dy), by = a.v * dt;
     if (l <= (t.el ? 46 * far(a.y) : by) || isCalm()) { if (!t.el) { a.x = t.x; a.y = t.y; } a.to = null; } else {
       let x = X(a.x) + dx / l * by, y = Y(a.y) + dy / l * by; const d = Math.abs(dx) < 6 ? 0 : dx > 0 ? 1 : -1; a.el.style.setProperty('--d', d); a.el.classList.toggle('left', d < 0);
       for (const p of ponds()) { const w = wet(x, y, p); if (w < 1) { x = p.x + (x - p.x) / (w || 1) - (y - p.y) * .02; y = p.y + (y - p.y) / (w || 1) + (x - p.x) * .02; } } // round the pond, not through it
       a.x = x / W(); a.y = (y - top0) / deep();
     }
-    stand(a);
+    stand(a); placeMeal();
   }
   const done = waits.filter(w => (w.t -= dt) <= 0 || (w.a && !w.a.to)); if (done.length) { waits = waits.filter(w => !done.includes(w)); for (const w of done) { if (w.a) w.a.to = null; w.ok(); } }
 }
@@ -400,22 +528,23 @@ function sky() {
   const haze = mix([206, 217, 230], [66, 72, 116], night), light = mix(mix(rgb(a[4]), rgb(b[4]), t), mix([228, 234, 244], [98, 106, 164], night), grey * .8), col = k => mix(mix(rgb(a[k]), rgb(b[k]), t), haze, grey).map((v, j) => v / (light[j] / 255)); // the light is laid over the sky too, so take it out first
   q('.sky').style.background = `linear-gradient(${css(col(1))},${css(col(2))} 26%,${css(col(3))} 48%)`; 
   // In the house the room's own light falls on everything, the window too, so the garden outside gets the rest. The more lamps are on, the warmer it is.
-  const lit = inside() ? S.home.items.filter(i => i.on && ALL[i.n][3]).length : 0, warm = lit ? Math.min(.85, .55 + .1 * lit) : 0, indoor = mix(mix(light, [255, 255, 255], .24), [255, 230, 212], night * warm);
+  const lit = inside() ? here().items.filter(i => i.on && ALL[i.n][3]).length : 0, warm = lit ? Math.min(.85, .55 + .1 * lit) : 0, indoor = mix(mix(light, [255, 255, 255], .24), [255, 230, 212], night * warm);
   q('.tint').style.background = css(inside() ? light.map((v, i) => v / indoor[i] * 255) : light); q('.rtint').style.background = css(indoor); q('.rglow').style.opacity = .3 + .7 * night; G.style.setProperty('--b', (inside() ? night * (1 - warm) * .6 : night).toFixed(2)); G.style.setProperty('--n', night.toFixed(2)); G.classList.toggle('dark', night > .3);
   const p = (h - 5.6) / 13.8, m = ((h + 24 - 18.8) % 24) / 11.6;
   q('.sun').style.cssText = `left:${(.3 + p * .66) * W()}px;top:${top0 * (.95 - arc(p) * .62)}px;opacity:${p > 0 && p < 1 ? 1 - grey : 0}`; q('.moon').style.cssText = `left:${(.45 + m * .45) * W()}px;top:${top0 * (.72 - arc(m) * .4)}px;opacity:${(1 - grey) * Math.max(0, Math.min(1, (arc(m) - .3) * 4))}`;
   G.querySelectorAll('.twink').forEach(s => { s.style.visibility = grey ? 'hidden' : ''; }); G.querySelectorAll('.cl').forEach((c, i) => { c.style.opacity = i < 2 ? .85 : grey ? .9 : 0; });
   const wet_ = scene === 'snow' ? 'soft snow' : 'gentle rain', NAME = { clear: 'clear skies', cloudy: 'cloudy', rain: wet_ };
-  if (tvOn) show(); else q('.gname span').textContent = `${PART(h)}, ${NAME[weather]}`; q('.gair b').textContent = PART(h); q('.gair input').value = h; q('.glive').setAttribute('aria-pressed', hour === null);
+  if (tvOn) show(); else q('.gname span').textContent = tuneOn() ? '♪ ' + tuneName() : `${PART(h)}, ${NAME[weather]}`; q('.gair b').textContent = PART(h); q('.gair input').value = h; q('.glive').setAttribute('aria-pressed', hour === null);
   q('.gweather').replaceChildren(...Object.keys(NAME).map(k => pill(NAME[k], () => { garden().weather = k; saveSettings(); sky(); }, weather === k)));
 }
 
-/* the air: fireflies, butterflies, petals, rain, snow and hearts. Slow and few. */
+/* the air: music notes, fireflies, butterflies, petals, rain, snow and hearts. Slow and few. */
 let bits = [], last = 0, frame = 0, minute = 0;
 const R = (a, b) => a + Math.random() * (b - a);
 function hearts(d, n = 5) { if (isCalm()) return; const r = d.getBoundingClientRect(), o = G.getBoundingClientRect(); for (let i = 0; i < n; i++) bits.push({ k: 'heart', x: r.left - o.left + r.width * R(.25, .75), y: r.top - o.top + r.height * .25, vx: R(-10, 10), vy: R(-46, -26), s: R(4, 7), t: -i * .12, life: 1.8, c: ['#ee7d98', '#f4a3b6', '#fbd3dc'][i % 3] }); }
-function crumbs(x, y) { if (!isCalm()) for (let i = 0; i < 4; i++) bits.push({ k: 'crumb', x, y, vx: R(-40, 40), vy: R(-60, -20), s: R(1.4, 2.8), t: 0, life: .6, c: '#c98f5a' }); }
-const PETALS = ['#f9c3d0', '#f4a3b6', '#fff0f3', '#fbd3dc'], NEAR = ['heart', 'crumb'];
+function crumbs(x, y, c = '#c98f5a') { if (!isCalm()) for (let i = 0; i < 4; i++) bits.push({ k: 'crumb', x, y, vx: R(-40, 40), vy: R(-60, -20), s: R(1.4, 2.8), t: 0, life: .6, c }); }
+const puffs = d => { const r = d.getBoundingClientRect(), o = G.getBoundingClientRect(); for (let i = 0; i < 4; i++) crumbs(r.left - o.left + r.width * (.3 + i * .13), r.top - o.top + r.height * .55, '#fffaf2'); };
+const PETALS = ['#f9c3d0', '#f4a3b6', '#fff0f3', '#fbd3dc'], NEAR = ['heart', 'crumb', 'note'];
 const DRAW = {
   fly(g, b, dt) { b.x += Math.sin(b.t * .7 + b.p) * 14 * dt; b.y += Math.cos(b.t * .5 + b.p) * 12 * dt; const a = Math.max(0, Math.sin(b.t * 1.3 + b.p)) * Math.max(0, Math.min(1, b.t, b.life - b.t)), q = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, 11 * b.s); q.addColorStop(0, `rgba(255,246,190,${a})`); q.addColorStop(.25, `rgba(255,228,130,${a * .55})`); q.addColorStop(1, 'rgba(255,228,130,0)'); g.fillStyle = q; g.fillRect(b.x - 16, b.y - 16, 32, 32); },
   wing(g, b, dt) { b.x += Math.sin(b.t * .5 + b.p) * 26 * dt; b.y += Math.cos(b.t * .8 + b.p) * 18 * dt; g.translate(b.x, b.y); g.rotate(Math.sin(b.t + b.p) * .4); g.scale(b.s, b.s); g.fillStyle = b.c; const f = .35 + .65 * Math.abs(Math.sin(b.t * 5)); for (const m of [-1, 1]) { g.save(); g.scale(m * f, 1); g.beginPath(); g.ellipse(5, -3, 5.5, 4.5, -.5, 0, 7); g.ellipse(4, 4, 3.8, 3.2, .5, 0, 7); g.fill(); g.restore(); } g.fillStyle = '#7b5a4c'; g.fillRect(-.7, -5, 1.4, 11); },
@@ -424,6 +553,7 @@ const DRAW = {
   petal(g, b, dt) { b.y += 24 * b.s * dt; b.x += Math.sin(b.t + b.p) * 20 * dt; g.translate(b.x, b.y); g.rotate(b.t + b.p); g.globalAlpha = .85; g.fillStyle = PETALS[Math.floor(b.p) % 4]; g.beginPath(); g.ellipse(0, 0, 5.5 * b.s, 3.3 * b.s, 0, 0, 7); g.fill(); },
   flake(g, b, dt) { b.y += 22 * b.s * dt; b.x += Math.sin(b.t * .8 + b.p) * 12 * dt; g.globalAlpha = .85; g.fillStyle = '#fff'; g.beginPath(); g.arc(b.x, b.y, 2.4 * b.s, 0, 7); g.fill(); },
   drop(g, b, dt) { if (b.y < b.end) { b.y += 300 * b.s * dt; b.x -= 24 * dt; g.strokeStyle = night > .5 ? '#c9d6ff66' : '#7fa3cc77'; g.lineWidth = view ? 4 : 1.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x + 1.2, b.y - 13 * b.s); g.stroke(); return; } b.w = (b.w ?? 0) + dt; g.strokeStyle = `rgba(255,255,255,${Math.max(0, .6 - b.w)})`; g.lineWidth = 1.2; g.beginPath(); g.ellipse(b.x, b.y, 3 + b.w * 16, 1.2 + b.w * 6, 0, 0, 7); g.stroke(); if (b.w > .55) b.gone = true; },
+  note(g, b, dt) { b.y -= 26 * dt; b.x += Math.sin(b.t * 2 + b.p) * 16 * dt; g.translate(b.x, b.y); g.rotate(Math.sin(b.t * 2 + b.p) * .25); g.scale(b.s, b.s); g.globalAlpha = Math.max(0, Math.min(1, b.t * 4, (b.life - b.t) * 1.5)); g.fillStyle = g.strokeStyle = b.c; g.lineWidth = 2.2; g.beginPath(); g.ellipse(-4, 7, 4, 3, -.3, 0, 7); g.fill(); g.beginPath(); g.moveTo(-.6, 7); g.lineTo(-.6, -8); g.lineTo(7, -10); g.lineTo(7, 4); g.stroke(); g.beginPath(); g.ellipse(3.600, 4.500, 4, 3, -.3, 0, 7); g.fill(); },
   shoot(g, b) { const k = b.t / b.life, x = b.x - k * 170, y = b.y + k * 60, q = g.createLinearGradient(x, y, x + 62, y - 22); g.globalAlpha = Math.sin(k * Math.PI); q.addColorStop(0, '#fff'); q.addColorStop(1, '#fff0'); g.strokeStyle = q; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 62, y - 22); g.stroke(); },
   crumb(g, b, dt) { b.vy += 260 * dt; b.x += b.vx * dt; b.y += b.vy * dt; g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, b.s, 0, 7); g.fill(); },
   heart(g, b, dt) { b.x += b.vx * dt; b.y += b.vy * dt; const s = b.s; g.translate(b.x, b.y); g.globalAlpha = Math.max(0, Math.min(1, b.t * 6, (b.life - b.t) * 2)); g.fillStyle = b.c; g.beginPath(); g.moveTo(0, s); g.bezierCurveTo(-s * 1.5, 0, -s * 1.3, -s, -s * .65, -s * 1.1); g.bezierCurveTo(-s * .3, -s * 1.1, -s * .1, -s, 0, -s * .6); g.bezierCurveTo(s * .1, -s, s * .3, -s * 1.1, s * .65, -s * 1.1); g.bezierCurveTo(s * 1.3, -s, s * 1.5, 0, 0, s); g.fill(); },
@@ -432,6 +562,7 @@ function tick(now) {
   frame = requestAnimationFrame(tick); if (now - last < 30) return; const dt = Math.min(.06, (now - last) / 1000); last = now; step(dt);
   if ((minute += dt) > 60) { minute = 0; if (hour === null) sky(); }
   if (isCalm()) return;
+  if (tuneOn() && Math.random() < dt * 1.3) { const d = pickOne([...G.querySelectorAll('.room .it.music.on')]); if (d) bits.push({ k: 'note', x: d.offsetLeft + R(-.3, .3) * d.offsetWidth, y: d.offsetTop - d.offsetHeight * .95, s: R(.7, 1.1), t: 0, p: R(0, 6), life: 2.6, c: pickOne(['#d9698a', '#a986cf', '#e0a63c', '#6fa7c9']) }); }
   const w = W(), h = G.clientHeight, k = Math.min(2, devicePixelRatio || 1), cw = Math.round(w * k), ch = Math.round(h * k), clean = cv => { const g = cv.getContext('2d'); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); return g; }, near = clean(q('.air')), away = view ? clean(q('.breeze')) : near; // in the house, the weather stays behind the window and the furniture
   const rain = garden().weather === 'rain', snow = garden().scene === 'snow', want = { fly: night > .6 && !rain && !snow ? 14 : 0, wing: night < .4 && !rain && !snow ? 6 : 0, bee: night < .4 && !rain && !snow ? 4 : 0, petal: snow ? 0 : garden().scene === 'blossom' ? 20 : 11, drop: rain && !snow ? 46 : 0, flake: snow ? rain ? 60 : 14 : 0 };
   for (const n in want) { const have = bits.filter(b => b.k === n); if (have.length < want[n] && Math.random() < .35) bits.push({ k: n, x: R(0, w), y: ['fly', 'wing', 'bee'].includes(n) ? R(top0, h - 80) : -10, end: R(top0, h), s: R(.7, 1.3), t: 0, p: R(0, 6), life: n === 'fly' ? R(7, 14) : 60, c: pickOne(['#f7b8c8', '#d3c3ec', '#fbdf8c']) }); if (have.length > want[n]) have[0].gone = true; }

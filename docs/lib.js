@@ -119,7 +119,7 @@ export const cleanItems = l => (Array.isArray(l) ? l : []).filter(i => i && (i.k
 const cleanLetter = l => ({ from: l.from === 0 ? 0 : 1, at: num(l.at, 0), state: l.state === 'out' ? 'draft' : ['draft', 'sent', 'new'].includes(l.state) ? l.state : 'kept' });
 export const cleanPage = p => ({ id: p.id, created: num(p.created, Date.now()), edited: num(p.edited, 0), title: String(p.title ?? ''), stars: num(p.stars, 0), paper: String(p.paper), pic: mid(p.pic), items: cleanItems(p.items), ...(p.letter && { letter: cleanLetter(p.letter) }) });
 const copy = async b => b && new Blob([await b.arrayBuffer()], { type: b.type });
-export const cleanMedia = async ({ m, blob, poster }) => ({ id: m.id, kind: ['pic', 'video', 'doodle'].includes(m.kind) ? m.kind : 'pic', added: num(m.added, 0), ...feel(m.feel), blob: await copy(blob), poster: await copy(poster) });
+export const cleanMedia = async ({ m, blob, poster }) => ({ id: m.id, kind: ['pic', 'video', 'doodle', 'song'].includes(m.kind) ? m.kind : 'pic', added: num(m.added, 0), ...feel(m.feel), blob: await copy(blob), poster: await copy(poster) });
 // A letter and its pictures arrive together or not at all.
 export async function keepLetter(page, media) {
   const tx = (await open()).transaction(['pages', 'media'], 'readwrite'), had = tx.objectStore('media');

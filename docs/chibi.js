@@ -1,4 +1,4 @@
-import { CATS, spot } from './spot.js';
+import { CATS, spot, held } from './spot.js';
 import { INK, SKINS, HAIRCOLOURS, TOPCOLOURS, CHOICES, HAIR, ENDS, TOPS, DETAIL, PRINT, BOTTOM, SHOE, EXTRA, NECK, EARS, tie, dark, light, P, line, dots } from './wardrobe.js';
 export { SKINS, HAIRCOLOURS, TOPCOLOURS, CHOICES };
 // The two little characters. Spot the cat has a file of her own, and hair and clothes are in wardrobe.js.
@@ -57,6 +57,18 @@ export const POSES = {
   hug: { say: 'hug!', two: true, eyes: 'happy', mouth: 'smile' },
   kiss: { say: 'mwah', two: true, eyes: 'open', mouth: 'smile', first: { eyes: 'shut', mouth: 'kiss' } },
   dance: { say: 'la la la', two: true, eyes: 'happy', mouth: 'open' },
+  // dancing. groove, wiggle, chicken, disco and steps are for one of them, so they can do them side by side
+  slow: { say: '', two: true, eyes: 'shut', mouth: 'smile' },
+  twirl: { say: 'wheee', two: true, eyes: 'happy', mouth: 'smile', first: { eyes: 'happy', mouth: 'open' } },
+  groove: { say: '', eyes: 'happy', mouth: 'smile' },
+  wiggle: { say: 'wiggle!', eyes: 'happy', mouth: 'open' },
+  chicken: { say: 'bawk bawk', eyes: 'open', mouth: 'small' },
+  disco: { say: 'ow!', eyes: 'happy', mouth: 'open' },
+  steps: { say: '', eyes: 'happy', mouth: 'open' },
+  waltz: { say: 'dance with me', eyes: 'happy', mouth: 'open' },
+  // sitting down with music on: alone, or two heads in one very big pair of headphones
+  phones: { say: '', eyes: 'shut', mouth: 'smile' },
+  share: { say: '', two: true, eyes: 'happy', mouth: 'smile', first: { eyes: 'shut', mouth: 'smile' } },
   lean: { say: 'us', two: true, eyes: 'happy', mouth: 'smile' },
   // Only used in the garden and the house, so `out` keeps them out of the sticker drawer.
   stand: { say: '', out: true, eyes: 'open', mouth: 'tiny' },
@@ -76,6 +88,35 @@ export const POSES = {
   pet: { say: '', out: true, eyes: 'happy', mouth: 'smile' },
   give: { say: 'ice?', out: true, eyes: 'open', mouth: 'smile' },
   note: { say: 'for you!', out: true, eyes: 'open', mouth: 'smile' },
+  // creeping up on each other, being bored, and resting on each other
+  sneak: { say: '', out: true, eyes: 'open', mouth: 'smile' },
+  shh: { say: 'shhh', eyes: 'happy', mouth: 'tiny' },
+  boo: { say: 'BOO!', eyes: 'happy', mouth: 'big' },
+  whistle: { say: 'la la la', out: true, eyes: 'happy', mouth: 'kiss' },
+  bored: { say: 'so bored', eyes: 'flat', mouth: 'grim' },
+  lap: { say: 'comfy', two: true, eyes: 'open', mouth: 'smile', first: { eyes: 'shut', mouth: 'smile' } },
+  lapb: { say: 'comfy', out: true, two: true, swap: true, eyes: 'shut', mouth: 'smile', first: { eyes: 'open', mouth: 'smile' } },
+  backhug: { say: 'mine', two: true, eyes: 'happy', mouth: 'smile', first: { eyes: 'happy', mouth: 'open' } },
+  // holding Spot
+  carry: { say: 'look at her', eyes: 'happy', mouth: 'open' },
+  cradle: { say: 'our baby', eyes: 'happy', mouth: 'smile' },
+  // in the kitchen. What stands on the counter is drawn by kitchen.js
+  chop: { say: '', out: true, eyes: 'open', mouth: 'tiny' },
+  stir: { say: '', out: true, eyes: 'open', mouth: 'smile' },
+  whisk: { say: '', out: true, eyes: 'strain', mouth: 'grit' },
+  toss: { say: '', out: true, eyes: 'open', mouth: 'open' },
+  salt: { say: '', out: true, eyes: 'happy', mouth: 'smile' },
+  knead: { say: '', out: true, eyes: 'open', mouth: 'tiny' },
+  taste: { say: 'mmm!', out: true, eyes: 'happy', mouth: 'small' },
+  serve: { say: '', out: true, eyes: 'happy', mouth: 'smile' },
+  sayah: { say: 'say aaah', two: true, eyes: 'open', mouth: 'smile', first: { eyes: 'happy', mouth: 'open' } },
+  feedme: { say: 'say aaah', out: true, two: true, eyes: 'happy', mouth: 'open', first: { eyes: 'open', mouth: 'smile' } },
+  // at the table
+  dine: { say: 'yum', out: true, eyes: 'happy', mouth: 'small' },
+  sticks: { say: 'yum', out: true, eyes: 'happy', mouth: 'small' },
+  slurp: { say: 'sluuurp', eyes: 'shut', mouth: 'kiss' },
+  cheers: { say: 'cheers!', two: true, eyes: 'happy', mouth: 'open' },
+  stuffed: { say: 'so full', eyes: 'shut', mouth: 'smile' },
   ...CATS,
 };
 
@@ -121,25 +162,60 @@ const blush = (size, thin) => `<g class="c-cheeks" fill="#ee7f9a" opacity="${thi
 // How well fed: -2 is skin and bones, 0 is the usual, 2 is a ball. Half the shoulders, half the belly, where the arms start, and how thick they are.
 const BUILD = { '-2': [12, 10, 13, 8.5, 5], '-1': [17, 20, 18, 12, 8.5], 0: [21, 26, 22, 15.5, 12], 1: [28, 42, 31, 19, 15], 2: [36, 64, 45, 23, 19] };
 // An arm hangs from the shoulder. The sleeve covers all of it, the top of it, or none.
-const arm = (side, c, skin, sleeve = 'full', size = 0) => {
+const arm = (side, c, skin, sleeve = 'full', size = 0, tool = '') => {
   const [, , out, thick, thin] = BUILD[size], s = side === 'L' ? -1 : 1, x = 100 + s * out, y = 149, X = x + s * 11, Y = y + 26, to = k => `M${x} ${y}L${x + (X - x) * k} ${y + (Y - y) * k}`, half = sleeve === 'short' ? to(.42) : to(1);
-  return `<g class="c-arm${side}"><path d="${to(1)}" stroke="${INK}" stroke-width="${thick}"/><circle cx="${X + s}" cy="${Y + 4}" r="${thick * .53}" fill="${INK}"/><path d="${to(1)}" stroke="${skin}" stroke-width="${thin}"/><circle cx="${X + s}" cy="${Y + 4}" r="${thick * .53 - 1.6}" fill="${skin}"/>`
+  return `<g class="c-arm${side}">${tool && `<g transform="translate(${X + s} ${Y + 4})"><g class="c-tool">${tool}</g></g>`}<path d="${to(1)}" stroke="${INK}" stroke-width="${thick}"/><circle cx="${X + s}" cy="${Y + 4}" r="${thick * .53}" fill="${INK}"/><path d="${to(1)}" stroke="${skin}" stroke-width="${thin}"/><circle cx="${X + s}" cy="${Y + 4}" r="${thick * .53 - 1.6}" fill="${skin}"/>`
     + (sleeve === 'none' ? '' : sleeve === 'puff' ? `<ellipse cx="${x + s * 2.5}" cy="${y + 3}" rx="${thick * .72}" ry="${thick * .66}" fill="${c}" stroke="${INK}" stroke-width="1.5"/>${line(`M${x - thick * .3} ${y + 9}q${thick * .3} 3 ${thick * .7} 0`, dark(c, .84), 1.4)}` : `<path d="${half}" stroke="${sleeve === 'short' ? INK : c}" stroke-width="${sleeve === 'short' ? thick + .6 : thin}"/>${sleeve === 'short' ? `<path d="${half}" stroke="${c}" stroke-width="${thin + .6}"/>` : ''}`) + '</g>';
 };
 
-const HELD = ['love', 'boba', 'plush', 'guitar', 'snack', 'give', 'note']; // things in their hands are drawn between the body and the arms
+const HELD = ['love', 'boba', 'plush', 'guitar', 'snack', 'give', 'note', 'carry', 'cradle', 'waltz']; // things in their hands are drawn between the body and the arms
 const puff = (x, y, s, c = '#c9d27a') => `<path transform="translate(${x} ${y}) scale(${s})" d="M-15 8C-26 8-25-7-14-7C-13-19 5-20 8-10C20-13 26 4 14 8C10 15-8 15-15 8Z" fill="${c}" stroke="#7f8a3a" stroke-width="${2.6 / s}"/>`;
 const drop = (x, y, c = '#9ccbe6') => P(`M${x} ${y}Q${x - 6} ${y + 10} ${x} ${y + 13}Q${x + 6} ${y + 10} ${x} ${y}Z`, c);
 const TEAR = '#9ccbe6', ha = (x, y, i) => `<text class="c-up d${i}" x="${x}" y="${y}" font-size="26" fill="#b9607a">ha</text>`;
 const RIVER = `<g class="c-river"><path d="M50 112C42 128 42 156 40 214H60C62 164 68 132 74 112Z" fill="${TEAR}"/><path d="M150 112C158 128 158 156 160 214H140C138 164 132 132 126 112Z" fill="${TEAR}"/>${line('M60 124Q52 164 51 206M140 124Q148 164 149 206', '#e3f3fb', 3.4)}</g>`;
+// What a hand holds, drawn from the hand (0, 0). chibi.css turns it back upright. An arm in `PROPS` with `R` or `L` gets one: for two people, a list.
+const edge = `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"`, WOOD = '#c98f5a', stroke2 = (d, c, w) => line(d, INK, w + 4.5) + line(d, c, w);
+const spoon = f => stroke2('M2 9L0-11', WOOD, 3.5) + `<ellipse cx="0" cy="-15" rx="9" ry="6.5" fill="${WOOD}" ${edge}/><ellipse cx="0" cy="-17" rx="6.500" ry="4.500" fill="${f}"/>`;
+const TOOL = {
+  knife: `<path d="M-2-7H-40Q-48-1-40 5H-2Z" fill="#e8eef1" ${edge}/>` + stroke2('M0-1H11', WOOD, 6), ladle: stroke2('M5-16L-5 36', WOOD, 4), whisk: stroke2('M4-14L-2 10', '#8fb0dd', 5) + line('M-3 12Q-14 26-6 38M-3 12Q8 26-4 38M-3 12V38', '#8d99a3', 2.4), handle: '',
+  shaker: `<path d="M-9-10H9L7 12H-7Z" fill="#fffdf9" ${edge}/><path d="M-8 9H8V18H-8Z" fill="#b9c4cc" ${edge}/>`, spoon: spoon('#e2a058'), fork: line('M2 10L0-8', '#8d99a3', 3) + '<circle cx="0" cy="-14" r="7" fill="#e6b070" stroke="#b9713f" stroke-width="2"/>', sticks: line('M-2 16L-4-12M4 16L4-12', WOOD, 3.4) + '<path d="M-8-19q8-6 15 0q3 8-4 10q-9 2-12-3z" fill="#f7dc96" stroke="#d9a94f" stroke-width="2"/>',
+  cup: `<path d="M-12-22H12L9 6H-9Z" fill="#fbd3dc" ${edge}/><path d="M-11-14H11L9 4H-9Z" fill="#f4a3b6"/><path d="M-12-22H12" ${edge}/>` + line('M4-22L10-38', '#fffdf9', 4),
+};
 const HEAD = 'M34 90C34 52 62 34 100 34S166 52 166 90C166 123 146 140 119 141H81C54 140 34 123 34 90Z';
+const tunes = l => l.map(([x, y, i]) => `<g class="c-up d${i}">${line(`M${x} ${y}V${y - 20}L${x + 12} ${y - 24}V${y - 5}`, '#b9607a', 3)}<ellipse cx="${x - 4}" cy="${y}" rx="5" ry="4" fill="#b9607a"/><ellipse cx="${x + 8}" cy="${y - 4}" rx="5" ry="4" fill="#b9607a"/></g>`).join('');
+// Big headphones: the band goes over the hair from one ear to the other, l and r are where the ears are.
+const cans = (l, r, y, top) => { const m = (l + r) / 2, band = `M${l} ${y - 8}C${l - 4} ${top + 16} ${l + (r - l) * .22} ${top} ${m} ${top}S${r + 4} ${top + 16} ${r} ${y - 8}`; return line(band, INK, 15) + line(band, '#f4a3b6', 10) + line(band, '#fbd3dc', 3.5) + [[l, 1], [r, -1]].map(([x, s]) => `<g transform="translate(${x} ${y}) scale(${s} 1)"><rect x="2" y="-23" width="15" height="46" rx="7.5" fill="#fff6f2" stroke="${INK}" stroke-width="2.4"/><rect x="-16" y="-27" width="23" height="54" rx="11" fill="#ee7d98" stroke="${INK}" stroke-width="2.6"/>${heart(-5, 0, .85, '#fff6f2')}</g>`).join(''); };
 const PROPS = {
+  slow: { front: [[150, 6, 1.5], [96, 20, 1], [214, 18, 1.1]].map(([x, y, s], i) => `<g class="c-up d${i}">${heart(x, y, s)}</g>`).join('') },
+  twirl: { front: `<g class="c-spark">${[[10, 60], [150, 20], [20, 150], [178, 170]].map(([x, y]) => `<path transform="translate(${x} ${y})" d="M0-10Q1-1 10 0Q1 1 0 10Q-1 1-10 0Q-1-1 0-10Z" fill="#f3c767"/>`).join('')}</g>` },
+  groove: { front: tunes([[20, 40, 0], [174, 34, 1]]) }, wiggle: { front: tunes([[14, 50, 0], [182, 40, 1]]) }, steps: { front: tunes([[8, 40, 0], [186, 48, 2]]) },
+  chicken: { front: `<g class="c-feather">${[[18, 150, 20], [182, 160, -30], [30, 186, 60]].map(([x, y, a]) => `<path transform="translate(${x} ${y}) rotate(${a})" d="M-12 0Q0-9 13 0Q0 8-12 0Z" fill="#fffaf2" stroke="#e3c9a8" stroke-width="2"/>`).join('')}</g>` },
+  disco: { back: `<g class="c-beams">${[['#f4a3b6', -34], ['#f7dd97', -12], ['#a9c6ea', 12], ['#cfc0ea', 34]].map(([f, a]) => `<path d="M100 -40L84 220H116Z" transform="rotate(${a} 100 -40)" fill="${f}" opacity=".32"/>`).join('')}</g>`, front: `<g class="c-ball">${line('M100 -84V-62', '#a9b4bc', 3)}<circle cx="100" cy="-44" r="19" fill="#c9d2d8" stroke="${INK}" stroke-width="2.6"/>${line('M82-50H118M81-40H119M90-61V-27M100-63V-25M110-61V-27', '#8f98a3', 1.8)}<rect x="91" y="-49" width="8" height="8" fill="#fffdf9"/><rect x="101" y="-39" width="8" height="8" fill="#f7c4cf"/></g>` },
+  waltz: { front: held('hang'), over: held('face') + tunes([[14, 30, 0], [182, 26, 1]]) },
+  phones: { over: `<g class="c-head">${cans(22, 178, 104, 2)}</g>${tunes([[8, 34, 0], [190, 28, 1], [172, 2, 2]])}` },
+  share: { front: `<g class="c-cans">${cans(16, 304, 106, -22)}</g>${tunes([[34, 0, 0], [262, -6, 1], [160, -14, 2]])}` },
   starve: { head: RIVER, back: `<g class="c-pool"><ellipse cx="100" cy="213" rx="82" ry="15" fill="${TEAR}"/><ellipse cx="88" cy="211" rx="50" ry="6" fill="#c9e6f4"/></g>`, front: `<g class="c-plip">${dots([[40, 200], [160, 202], [30, 190], [172, 192]], 4, TEAR)}</g>` },
   starving: { each: RIVER, back: `<g class="c-pool"><ellipse cx="160" cy="213" rx="150" ry="17" fill="${TEAR}"/><ellipse cx="146" cy="211" rx="104" ry="7" fill="#c9e6f4"/></g>`, front: `<g class="c-plip">${dots([[22, 200], [300, 202], [8, 190], [312, 190], [160, 196]], 4, TEAR)}</g>` },
   peek: { front: `<g class="c-bug" style="scale:1.3"><ellipse cx="160" cy="207" rx="10" ry="7.5" fill="#e2585f" stroke="${INK}" stroke-width="2.5"/><circle cx="151" cy="206" r="4" fill="${INK}"/>${line('M161 200V214M149 202L145 197M152 201L151 196', INK, 2)}${dots([[157, 205], [165, 204], [157, 210], [165, 210]], 1.5, INK)}</g>` },
   gaze: { back: `<g><path d="M-44 158Q-52 150-40 146L20 72Q28 66 38 67L284 67Q294 66 302 74L362 146Q372 154 362 160L330 204Q324 210 312 210L8 210Q-4 210-10 204Z" fill="#fbe3e4" stroke="#d98a9a" stroke-width="3.5"/>${line('M-6 176H328M14 96H306M2 126H320M92 70L66 208M160 69V208M228 70L254 208', '#f0b3bf', 7)}</g>`, front: `<g class="c-twinkle">${[[44, 40, 1], [160, 22, 1.3], [276, 42, .9]].map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-11Q1-1 11 0Q1 1 0 11Q-1 1-11 0Q-1-1 0-11Z" fill="#f8d98a"/>`).join('')}</g>` },
   tickle: { front: ha(30, 40, 0) + ha(4, 84, 1) + ha(60, 14, 2) },
   tickled: { front: ha(292, 40, 0) + ha(318, 84, 1) + ha(262, 14, 2) },
+  sneak: { }, shh: { front: line('M150 96q8 4 8 12M160 88q12 7 11 22', '#d98a9a', 3.5) },
+  boo: { front: `<g class="c-toot2">${line('M30 40L16 26M22 66L4 62M170 40L184 26M178 66L196 62M100 8V-12', '#f3a03c', 5.5)}</g>` },
+  whistle: { front: `<g class="c-up">${line('M150 78V58L164 53V72', '#b9607a', 3)}<ellipse cx="146" cy="78" rx="5" ry="4" fill="#b9607a"/><ellipse cx="160" cy="72" rx="5" ry="4" fill="#b9607a"/></g>` },
+  bored: { front: `<g class="c-sigh">${puff(38, 132, .8, '#fffdf9')}${puff(20, 126, .5, '#fffdf9')}</g><g class="c-dots">${dots([[84, 8], [100, 8], [116, 8]], 4.5, '#b9a3a9')}</g>` },
+  lap: { front: [[92, 60, 1.2], [64, 84, .8], [118, 38, .9]].map(([x, y, s], i) => `<g class="c-up d${i}">${heart(x, y, s, '#f4a3b6')}</g>`).join('') },
+  lapb: { front: [[228, 60, 1.2], [256, 84, .8], [202, 38, .9]].map(([x, y, s], i) => `<g class="c-up d${i}">${heart(x, y, s, '#f4a3b6')}</g>`).join('') },
+  backhug: { front: [[62, 40, 1.2], [258, 56, 1.3], [234, 24, .8]].map(([x, y, s], i) => `<g class="c-up d${i}">${heart(x, y, s)}</g>`).join('') },
+  carry: { front: held('hang'), over: held('face') }, cradle: { front: held('baby') },
+  chop: { R: TOOL.knife }, stir: { R: TOOL.ladle }, whisk: { R: TOOL.whisk, front: dots([[30, 150], [170, 146], [22, 132], [182, 128]], 3, '#fbe7b4').replaceAll('<circle', '<circle class="c-fleck"') }, toss: { }, knead: { },
+  salt: { R: TOOL.shaker, front: `<g class="c-salt">${dots([[84, 184], [92, 192], [98, 182], [88, 200], [96, 203]], 2, '#fff')}</g>` },
+  taste: { R: TOOL.spoon, front: `<g class="c-spark">${[[34, 62], [168, 54], [26, 120]].map(([x, y]) => `<path transform="translate(${x} ${y})" d="M0-10Q1-1 10 0Q1 1 0 10Q-1 1-10 0Q-1-1 0-10Z" fill="#f3c767"/>`).join('')}</g>` },
+  sayah: { L: ['', TOOL.spoon], front: [[60, 34, 1], [92, 14, .8], [34, 60, .7]].map(([x, y, s], i) => `<g class="c-up d${i}">${heart(x, y, s)}</g>`).join('') }, feedme: { R: [TOOL.spoon, ''], front: [[262, 34, 1], [230, 14, .8], [288, 60, .7]].map(([x, y, s], i) => `<g class="c-up d${i}">${heart(x, y, s)}</g>`).join('') },
+  dine: { R: TOOL.fork }, sticks: { R: TOOL.sticks },
+  slurp: { R: TOOL.sticks.replace(/<path d="M-8-19.*$/, ''), head: `<g class="c-noodle">${line('M96 122Q90 148 97 176M100 122Q104 150 99 178M104 122Q112 148 104 176', '#d9a94f', 6)}${line('M96 122Q90 148 97 176M100 122Q104 150 99 178M104 122Q112 148 104 176', '#f7dc96', 3.4)}</g>` },
+  cheers: { R: [TOOL.cup, ''], L: ['', TOOL.cup], front: `<g class="c-clink">${line('M160 92V74M142 98L130 84M178 98L190 84', '#f3c767', 5)}</g>` },
+  stuffed: { front: [[150, 50, 1]].map(([x, y, s]) => `<g class="c-up">${heart(x, y, s, '#f4a3b6')}</g>`).join('') },
   vomit: { head: `<ellipse class="c-sick" cx="100" cy="114" rx="62" ry="24" fill="#a8c25a" opacity=".45"/><g class="c-spew"><path d="M90 118C92 150 84 178 74 208H128C118 178 109 150 110 118Q100 112 90 118Z" fill="#b9cf52" stroke="#76862e" stroke-width="3"/>${line('M97 126Q98 165 92 200M106 130Q106 168 112 200', '#dbe78f', 3)}${dots([[95, 150], [104, 172], [92, 188]], 3.6, '#e58a4e')}${dots([[103, 142], [98, 180], [112, 194]], 3, '#8fa53a')}</g>`, front: `<g class="c-puddle"><path d="M44 210C46 198 74 202 84 199C104 194 122 202 138 200C158 200 160 214 146 217C120 224 70 224 54 219C46 217 43 214 44 210Z" fill="#b9cf52" stroke="#76862e" stroke-width="3"/>${dots([[70, 210], [126, 211]], 4, '#e58a4e')}${dots([[96, 214], [142, 208]], 3, '#8fa53a')}</g>` },
   fart: { front: `<g class="c-gas">${puff(150, 196, 1.3)}${puff(176, 184, .9, '#dbe29a')}${puff(172, 206, .8)}</g>${line('M138 184L150 178M140 196H152', '#7f8a3a', 3).replace('<path', '<path class="c-toot"')}` },
   burp: { front: `<g class="c-belch">${puff(150, 104, 1.2)}${puff(178, 86, .8, '#dbe29a')}${puff(182, 116, .6)}</g><g class="c-ring">${line('M128 100Q138 116 128 132M140 94Q154 116 140 138', '#b9607a', 4)}</g>` },
@@ -188,7 +264,7 @@ function person(p, pose, i, two, size = 0) {
     : size > 0 ? `M${L} 138C${100 - w * 1.1} 146 ${100 - w * 1.2} 178 ${100 - w * .99} 183Q100 170 ${100 + w * .99} 183C${100 + w * 1.2} 178 ${100 + w * 1.1} 146 ${R} 138${neck}` : `M${L} 138C${99 - w} 150 ${99 - w} 172 ${100 - w} 190Q100 196 ${100 + w} 190C${101 + w} 172 ${101 + w} 150 ${R} 138${neck}`;
   const tummy = size > 0 && !frock ? P(`M${L} 138C${100 - w * 1.1} 146 ${100 - w * 1.2} 200 ${100 - w * .55} 206Q100 211 ${100 + w * .55} 206C${100 + w * 1.2} 200 ${100 + w * 1.1} 146 ${R} 138Z`, skin) : '';
   const leg_ = side => `<g class="c-leg${side}"><g${side === 'R' ? ' transform="translate(200 0) scale(-1 1)"' : ''}><path d="${thin ? 'M86 184H93V207H86Z' : 'M82 182H97.5V206H82Z'}" fill="${leg}"/>${SHOE[p.shoes]}</g></g>`;
-  const wide = x => k === 1 ? x : `<g transform="translate(${100 - 100 * k} 0) scale(${k} 1)">${x}</g>`, L_ = arm('L', T.arms ?? c, skin, T.sleeve, size), chub = size > 1 ? 84 : 76;
+  const wide = x => k === 1 ? x : `<g transform="translate(${100 - 100 * k} 0) scale(${k} 1)">${x}</g>`, holds = h => Array.isArray(h) ? h[i] : h, L_ = arm('L', T.arms ?? c, skin, T.sleeve, size, holds(pr.L)), chub = size > 1 ? 84 : 76;
   const gaunt = !thin ? '' : `<path d="M37 108Q56 112 61 138Q44 129 37 108ZM163 108Q144 112 139 138Q156 129 163 108Z" fill="${shade}"/>`;
   const glass = p.glasses === 'none' ? '' : `<g fill="#ffffff14" stroke="${INK}" stroke-width="2.6">${p.glasses === 'round' ? '<circle cx="61" cy="98" r="26"/><circle cx="139" cy="98" r="26"/>' : '<rect x="35" y="76" width="52" height="43" rx="10"/><rect x="113" y="76" width="52" height="43" rx="10"/>'}<path d="M87 97Q100 90 113 97" fill="none"/></g>`;
   const hairy = { none: dots(FRECKLES, .75, dark(skin, .62)), freckles: dots([...FRECKLES, [58, 126], [67, 120], [60, 130], [133, 120], [142, 126], [140, 130], [90, 109], [110, 109]], 1.15, dark(skin, .6)), beard: `<path d="M35 104C38 134 70 143 100 143S162 134 165 104C158 124 134 124 118 116Q100 110 82 116C66 124 42 124 35 104Z" fill="${H}" opacity=".85"/>`, moustache: P('M100 114C94 110 85 111 82 117C89 120 96 118 100 116C104 118 111 120 118 117C115 111 106 110 100 114Z', H) }[p.face];
@@ -197,7 +273,7 @@ function person(p, pose, i, two, size = 0) {
 ${tummy ? line(`M97 ${size > 1 ? 193 : 190}Q100 197 103 ${size > 1 ? 193 : 190}`, shade, 3) : ''}${wide(PRINT[p.print](frock ? 'dress' : 'top', c) + (DETAIL[p.top]?.(c, d) ?? ''))}${bottom}${thin ? line('M91 161Q100 165 109 161M91 169Q100 173 109 169M92 177Q100 181 108 177', d, 2) : ''}${NECK[p.neck]}
 ${L_}<g class="c-head">${hijab ? '' : `<g fill="${skin}" ${o}><ellipse cx="29" cy="105" rx="9.5" ry="11.5"/><ellipse cx="171" cy="105" rx="9.5" ry="11.5"/></g>${line('M25 107Q28 101 33 103M175 107Q172 101 167 103', INK, 1.2)}${EARS[p.ears]}`}${size > 0 ? `<ellipse cx="100" cy="121" rx="${chub}" ry="${size > 1 ? 27 : 23}" fill="${skin}" ${o}/>` : ''}${P(HEAD, skin, o)}${size > 0 ? `<ellipse cx="100" cy="121" rx="${chub - 1.2}" ry="${size > 1 ? 25.8 : 21.8}" fill="${skin}"/>${line('M84 141Q100 147 116 141', shade, 2.4)}` : ''}
 <g class="c-face">${gaunt}${blush(size, thin)}${hairy}${line('M96.5 112.5Q100 107.5 103.5 112.5', dark(skin, .55), 1.4)}${eyes(e, p.eyes, skin)}<g class="c-mouth">${MOUTH[m](lip)}</g>${glass}</g>${pr.each ?? (two ? '' : pr.head ?? '')}${P(hair.front, H, `fill-rule="evenodd" stroke="${H}" stroke-width="1.6" stroke-linejoin="round"`)}${line(hair.pencil, shine, 3)}${hair.over ? P(hair.over, H, `stroke="${light(H, .18)}" stroke-width="1.4"`) + hair.ties.map(([x, y]) => tie(x, y, .6, '#f6b3c4')).join('') : ''}${hijab ? P('M58 144Q100 164 142 144Q146 164 124 169Q100 175 76 169Q54 164 58 144Z', H, o) : ''}${EXTRA[p.extra](H)}</g>
-${!two && HELD.includes(pose) ? pr.front : ''}${L_.replace('c-armL', 'c-armL c-over')}${arm('R', T.arms ?? c, skin, T.sleeve, size)}</g></g>`;
+${!two && HELD.includes(pose) ? pr.front : ''}${L_.replace('c-armL', 'c-armL c-over')}${arm('R', T.arms ?? c, skin, T.sleeve, size, holds(pr.R))}${two ? '' : pr.over ?? ''}</g></g>`;
 }
 // who: 0, 1, or 2 for both of them together. Spot's poses are always her. sizes: how well fed each of them is.
 export function chibi(pose, who, us, caption, sizes = [0, 0]) {
@@ -205,7 +281,7 @@ export function chibi(pose, who, us, caption, sizes = [0, 0]) {
   if (POSES[pose].cat) return spot(pose, esc(caption ?? POSES[pose].say));
   const two = !!POSES[pose].two, said = !!POSES[pose].bubble, W = two ? 322 : said ? 300 : 200, words = caption ?? POSES[pose].say, held = HELD.includes(pose);
   const one = i => `<g transform="translate(${i ? 132 : -12} 0)">${person(us[i], pose, i, true, sizes[i])}</g>`;
-  const body = two ? `<g class="c-both">${POSES[pose].swap ? one(0) + one(1) : one(1) + one(0)}${pose === 'spin' ? `<g class="c-near">${one(1)}</g>` : pose === 'five' ? `<g class="c-hand">${one(1)}</g>` : ''}</g>` : // spinning, he goes behind her and then in front, so he is drawn twice. For a high five it is only his hand
+  const body = two ? `<g class="c-both">${POSES[pose].swap ? one(0) + one(1) : one(1) + one(0)}${pose === 'spin' ? `<g class="c-near">${one(1)}</g>` : ['five', 'lap', 'backhug', 'sayah', 'cheers'].includes(pose) ? `<g class="c-hand">${one(1)}</g>` : pose === 'lapb' ? `<g class="c-hand">${one(0)}</g>` : ''}</g>` : // spinning, he goes behind her and then in front, so he is drawn twice. For a high five it is only his hand, and for a cuddle only the arms that go over the other one
     person(us[who === 1 ? 1 : 0], pose, who === 1 ? 1 : 0, false, sizes[who === 1 ? 1 : 0]);
   const T = TOPS[us[0].top], sleeve = T.sleeve === 'full' ? T.arms ?? TOPCOLOURS[us[0].topColour] : SKINS[us[0].skin]; // Lara's arm, when a prop has to draw it
   // Two of them are drawn a touch smaller, so their hair stays inside the picture when they move.

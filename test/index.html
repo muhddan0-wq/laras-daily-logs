@@ -3,7 +3,7 @@
 // Run with a local server and open /test/. Uses its own records and removes them after.
 import { get, put, del, addMedia, dropMedia, makeBackup, readBackup, shrinkVideo, shrinkPhoto, cleanItems } from '../docs/lib.js';
 import { chibi, cleanUs, POSES, CHOICES } from '../docs/chibi.js';
-import { cleanGarden, cleanHome, INDOORS, OUTDOORS, cleanMenu, cleanFed, tummy, sizeOf, slimmer } from '../docs/kept.js';
+import { cleanGarden, cleanHome, cleanKitchen, KITCHEN, ROOM, INDOORS, OUTDOORS, cleanMenu, cleanFed, tummy, sizeOf, slimmer } from '../docs/kept.js';
 const log = (n, ok, x = '') => { o.textContent += `${ok ? 'PASS' : 'FAIL'} ${n} ${x}\n`; };
 const text = async b => new TextDecoder().decode(await b.arrayBuffer());
 try {
@@ -34,8 +34,20 @@ try {
   log('skin and bones 36 hours after a meal, and slims down first', [-2.9, -2, 0, 1, 3].every(n => sizeOf(after(n, 1.49)) > -2 && sizeOf(after(n, 1.501)) === -2) && sizeOf(after(1, .8)) === 0 && sizeOf(after(1, 1)) === -1 && after(0, 99) === -4 && after(9, 1) === 6 && sizeOf(after(9, 3.4)) === -1 && sizeOf(after(9, 3.6)) === -2 && tummy({ at: D * 100, n: 2 }, D) === 2 && tummy({ at: 0, n: 0 }) === 0);
   const gd = cleanGarden({ scene: 'constructor', weather: 'hail', items: [{ n: 'cherry', x: 9, y: 'a', k: 99 }, { n: '<img>' }, null, { n: 'toString' }] });
   log('a garden only holds what the app knows', gd.scene === 'meadow' && gd.weather === 'clear' && gd.items.length === 1 && gd.items[0].x === 1 && gd.items[0].y === .5 && gd.items[0].k === 1.8 && cleanGarden().items.length > 9 && cleanGarden({ items: [] }).items.length === 0);
-  const hm = cleanHome({ wall: 'constructor', floor: 'check', items: [{ n: 'lamp', x: 9, on: false }, { n: 'cherry' }, null, { n: 'toString' }, { n: 'tv' }] });
-  log('a house only holds what the app knows, and remembers which lamps are off', hm.wall === 'rose' && hm.floor === 'check' && hm.items.map(i => i.n).join() === 'lamp,tv' && hm.items[0].x === 1 && hm.items[0].on === false && hm.items[1].on === true && cleanHome().items.length > 9 && cleanHome('x').been === false && cleanHome({ items: [] }).items.length === 0);
+  const hm = cleanHome({ tuned: true, wall: 'constructor', floor: 'check', items: [{ n: 'lamp', x: 9, on: false }, { n: 'cherry' }, null, { n: 'toString' }, { n: 'tv' }] });
+  log('a house only holds what the app knows, and remembers which lamps are off', hm.wall === 'rose' && hm.floor === 'check' && hm.items.map(i => i.n).join() === 'lamp,tv' && hm.items[0].x === 1 && hm.items[0].on === false && hm.items[1].on === true && cleanHome().items.length > 9 && cleanHome('x').been === false && cleanHome({ tuned: true, items: [] }).items.length === 0);
+  const kt = cleanKitchen({ wall: 'constructor', floor: 'tile', items: [{ n: 'island-pink', x: 9, k: 99 }, { n: 'cherry' }, null, { n: 'toString' }, { n: 'tvcart', on: false }] }), fresh = cleanKitchen();
+  log('a kitchen only holds what the app knows, and a new one can be cooked and eaten in', kt.wall === 'tiles' && kt.floor === 'tile' && kt.items.map(i => i.n).join() === 'island-pink,tvcart' && kt.items[0].x === 1 && kt.items[0].k === 1.8 && kt.items[1].on === false && cleanKitchen({ items: [] }).items.length === 0 && ['cook', 'dine', 'tv'].every(h => fresh.items.some(i => INDOORS[i.n][2] === h)) && cleanHome().items.every(i => Object.values(ROOM).some(s => Object.hasOwn(s, i.n))));
+  // music in the house
+  const { TUNES, score, record } = await import('../docs/tunes.js'), { cleanSongs } = await import('../docs/kept.js'), sid = crypto.randomUUID(), short = Object.entries(TUNES).filter(([, t]) => ['a', 'b'].some(p => t[p].split('|').length !== t.chords.split('|').length || t[p].split('|').some(b => Math.abs(b.trim().split(/\s+/).reduce((s, n) => s + +n.split('/')[1], 0) - t.beats) > .001)));
+  log('every bar of every tune is full, and a tune can be made', !short.length && score('A4/1 ./1 | A4/2', 2).map(n => n.map(Math.round).join()).join(' ') === '0,440,1 2,440,2' && (await record('box')).size > 1e6, short.map(s => s[0]).join());
+  log('the song shelf only holds songs', JSON.stringify(cleanSongs([{ id: sid, name: 'our_song', x: 1 }, { id: sid, name: 'twice' }, { id: '../x' }, null])) === JSON.stringify([{ id: sid, name: 'our song' }]) && cleanSongs().length === 0);
+  { const old = cleanHome({ been: true, items: [{ n: 'lamp', x: .88, y: .9 }] }), gone = cleanHome({ ...old, items: old.items.filter(i => i.n !== 'player') }), own = cleanHome({ items: [{ n: 'jukebox', x: .5, y: .5 }] });
+    log('an older house gets a record player once, and it can be put away', old.items.length === 2 && old.items[0].n === 'lamp' && old.items[1].n === 'player' && Math.abs(old.items[1].x - .85) > .1 && gone.items.length === 1 && own.items.length === 1); }
+  const there = async p => (await fetch('../docs/art/' + p + '.webp', { method: 'HEAD' })).ok, food = [...(await (await fetch('../docs/kitchen.js')).text()).matchAll(/^  ([a-z]+): \{ name: .*$|(?<=  )([a-z]+): \{ name:/gm)].flatMap(m => [...m[0].matchAll(/([a-z]+): \{ name: '[^']+', way: '([a-z]+)', cut: '([a-z]+)', into: '([a-z]+)'/g)]);
+  const pics = [...new Set(food.flatMap(m => [m[1], m[3], m[4]]))].filter(n => n !== 'pancake').map(n => 'food/' + n), shop = Object.values(KITCHEN).flatMap(s => Object.keys(s)).flatMap(n => ['house/' + n, ...(n.startsWith('dining') ? ['house/' + n.replace('dining', 'chairs')] : [])]), gone = []; for (const p of [...pics, ...shop]) if (!await there(p)) gone.push(p);
+  log('every dish and every kitchen thing has its picture', new Set(food.map(m => m[1])).size === 12 && !gone.length, gone.join());
+  const sw = await (await fetch('../docs/sw.js')).text(); log('the kitchen works without internet', [...pics, ...shop].every(p => new RegExp('[ \']' + p.split('/')[1] + '[ \']').test(sw)) && sw.includes("'kitchen.js'"));
   log('a garden and a house do not share names', !Object.keys(INDOORS).some(n => Object.hasOwn(OUTDOORS, n)));
   const sizes = [-2, -1, 0, 1, 2], dressed = [], wear = o => { const u = cleanUs([o, o]); dressed.push(...sizes.map(s => chibi('wave', 0, u, '', [s, s])), chibi('five', 2, u), chibi('bonk', 2, u)); };
   for (const k in CHOICES) for (const v in CHOICES[k]) { wear({ [k]: v }); if (k === 'hair') for (const len in CHOICES.len) wear({ hair: v, len }); if (k === 'top') for (const print in CHOICES.print) wear({ top: v, print }); }

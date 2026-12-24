@@ -25,7 +25,7 @@ const EAR = 'M-49 -8C-53 -24 -53 -42 -48 -50Q-44 -56 -37 -52C-28 -47 -18 -41 -11
 const flip = s => `<g transform="scale(-1 1)">${s}</g>`, pair = s => s + flip(s);
 
 // Where a leg, an arm or the tail joins her body: x, y, size. The paint melts away there, so no join shows.
-const JOIN = { leg: [[0, 122, 17]], hindb: [[157, 94, 17]], curled: [[97, 104, 12], [119, 92, 12]], slumpfront: [[64, 98, 14], [156, 98, 14]], reach: [[58, 145, 7], [93, 149, 7]], tailwrap: [[205, 128, 14]] };
+const JOIN = { leg: [[0, 122, 17]], hindb: [[157, 94, 17]], curled: [[97, 104, 12], [119, 92, 12]], slumpfront: [[64, 98, 14], [156, 98, 14]], hangleg: [[2, 0, 14]], hangarm: [[2, 2, 8]], tailhang: [[0, 2, 8]], reach: [[58, 145, 7], [93, 149, 7]], tailwrap: [[205, 128, 14]] };
 // Laid on once the paint is dry, so they stay clear.
 const DRY = {
   head: line('M-25 14L-60 7M-25 18L-62 19M-24 22L-57 31M25 14L60 7M25 18L62 19M24 22L57 31', '#f6f1f4', 1.8, .9),
@@ -55,6 +55,9 @@ const PAINT = {
   hinda: limb('M190 92Q210 76 203 50', 22) + shape(oval(202, 46, 13.5, 12), '', .16, 'paw') + pads(203, 46, .95),
   hindb: limb('M160 88Q184 66 172 40', 23) + shape(oval(170, 35, 14, 12.5), '', .16, 'paw') + pads(171, 35),
   curled: limb('M96 100Q88 74 73 81', 19) + shape(oval(70, 83, 12, 10), '', .24, 'paw') + limb('M118 86Q112 58 95 63', 19) + shape(oval(92, 65, 12, 10), '', .24, 'paw'),
+  hang: shape('M-24 -8C-40 6 -44 26 -57 50C-78 86 -62 109 -30 112Q0 116 30 112C62 109 78 86 57 50C44 26 40 6 24 -8Q0 -14 -24 -8Z', soft(0, 74, 34, 34, .22)),
+  hangarm: limb('M4 2Q22 -6 38 2', 17) + shape(oval(43, 5, 11, 10.500), '', .24, 'paw') + pads(43, 5, .85),
+  hangleg: limb('M2 -2V26', 19) + shape(oval(2, 32, 14, 9.500), '', .24, 'paw') + line('M-2.500 33V39M6.500 33V39', '#120f13', 2), tailhang: limb('M0 6Q14 34 4 62', 17),
   tailsit: limb('M176 148Q228 160 231 122Q231 104 216 99', 19), tailup: limb('M42 108Q16 84 24 46Q27 32 39 36', 19), tailback: limb('M194 148Q236 160 245 136Q250 120 238 113', 18), tailflop: limb('M198 146Q240 142 241 108', 18), tailwrap: limb('M204 134Q198 160 140 158H82', 19),
 };
 const load = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('bad drawing')); i.src = u; });

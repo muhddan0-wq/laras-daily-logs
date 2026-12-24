@@ -13,14 +13,25 @@ export const ROOM = {
   beds: { 'bed-pink': ['pink bed', 190, 'bed'], 'bed-lilac': ['lilac bed', 190, 'bed'], 'bed-sage': ['green bed', 190, 'bed'] },
   lights: { lamp: ['tall lamp', 92, '', [[.5, .2, 150]]], moonlamp: ['moon lamp', 78, '', [[.5, .37, 120]]], fairy: ['fairy lights', 380, 'wall', Array.from({ length: 9 }, (_, i) => [(18 + i * 44) / 380, (14 + Math.abs(Math.sin((14 + i * 44) / 124 * Math.PI)) * 21) / 56, 26])] },
   rugs: { 'rug-red': ['red patterned rug', 330, 'flat'], 'rug-round': ['round heart rug', 270, 'flat'], 'rug-daisy': ['daisy rug', 270, 'flat'] },
-  'cosy things': { tv: ['TV', 172, 'tv'], table: ['coffee table', 118, ''], shelf: ['book shelf', 150, ''], plant: ['happy plant', 92, ''], vase: ['daisies in a vase', 58, ''] },
+  'cosy things': { tv: ['TV', 172, 'tv'], table: ['coffee table', 118, ''], shelf: ['book shelf', 150, ''], plant: ['happy plant', 92, ''], vase: ['daisies in a vase', 58, ''], player: ['record player', 104, 'music'], jukebox: ['jukebox', 100, 'music'] },
   "Spot's things": { catbed: ["Spot's bed", 126, 'nest'], tower: ["Spot's tower", 104, 'nest'], bowl: ["Spot's ice bowl", 50, 'bowl'] },
   'on the wall': { frames: ['picture frames', 96, 'wall'], garland: ['heart garland', 190, 'wall'], ledge: ['little shelf', 130, 'wall'] },
 };
-export const WALLS = { rose: 'rose', sage: 'leaves', butter: 'daisies', lilac: 'lilac hearts', sky: 'clouds' }, FLOORS = { parquet: 'parquet', pale: 'pale wood', check: 'pink squares', carpet: 'soft carpet' };
-export const OUTDOORS = Object.assign({}, ...Object.values(THINGS)), INDOORS = Object.assign({}, ...Object.values(ROOM)), ALL = { ...OUTDOORS, ...INDOORS }, SCENES = { meadow: 'meadow', blossom: 'cherry blossom', lavender: 'lavender', snow: 'snow' };
+// The kitchen, which borrows some things from the living room. `cook` is a counter to cook at, `dine` a table to eat at.
+export const KITCHEN = {
+  'cooking counters': { 'island-pink': ['pink counter', 360, 'cook'], 'island-cream': ['cream counter', 360, 'cook'], 'island-sage': ['green counter', 360, 'cook'] },
+  'dining tables': { 'dining-pink': ['pink dining table', 330, 'dine'], 'dining-sage': ['green dining table', 330, 'dine'], 'dining-blue': ['blue dining table', 330, 'dine'] },
+  cupboards: { 'fridge-pink': ['pink fridge', 140, ''], 'fridge-mint': ['mint fridge', 140, ''], 'fridge-cream': ['cream fridge', 140, ''], sink: ['sink', 330, ''], oven: ['oven', 140, ''] },
+  'cosy things': { tvcart: ['TV on a trolley', 172, 'tv'], crate: ['fruit crate', 96, ''], herbs: ['pots of herbs', 96, ''], plant: ROOM['cosy things'].plant, vase: ROOM['cosy things'].vase, shelf: ROOM['cosy things'].shelf, player: ROOM['cosy things'].player, jukebox: ROOM['cosy things'].jukebox },
+  rugs: { 'rug-check': ['checked rug', 330, 'flat'], 'rug-straw': ['strawberry rug', 270, 'flat'], 'rug-round': ROOM.rugs['rug-round'], 'rug-daisy': ROOM.rugs['rug-daisy'] },
+  lights: ROOM.lights, "Spot's things": ROOM["Spot's things"],
+  'on the wall': { bunting: ['strawberry bunting', 250, 'wall'], plates: ['shelf of plates', 104, 'wall'], pans: ['hanging pans', 116, 'wall'], catclock: ['cat clock', 56, 'wall'], ...ROOM['on the wall'] },
+};
+export const WALLS = { rose: 'rose', sage: 'leaves', butter: 'daisies', lilac: 'lilac hearts', sky: 'clouds', tiles: 'pink tiles', mint: 'mint tiles', straw: 'strawberries' }, FLOORS = { parquet: 'parquet', pale: 'pale wood', check: 'pink squares', carpet: 'soft carpet', mint: 'mint squares', tile: 'warm tiles' };
+export const OUTDOORS = Object.assign({}, ...Object.values(THINGS)), INDOORS = Object.assign({}, ...Object.values(ROOM), ...Object.values(KITCHEN)), ALL = { ...OUTDOORS, ...INDOORS }, SCENES = { meadow: 'meadow', blossom: 'cherry blossom', lavender: 'lavender', snow: 'snow' };
 const START = [['cherry', .85, .06], ['treehouse', .24, .1], ['pine', .5, 0], ['fence', .62, .1], ['pond', .7, .36], ['duck', .64, .3], ['hydrangea-blue', .09, .36], ['hydrangea-pink', .27, .33], ['lantern', .43, .28], ['daisies', .89, .54], ['tulips', .1, .66], ['frog', .88, .36], ['lavender', .9, .76], ['hydrangea-lilac', .73, .8], ['bunny', .28, .8], ['snail', .5, .86]].map(([n, x, y]) => ({ n, x, y, k: 1, f: false }));
-const HOME = [['shelf', .87, .03], ['couch-cream', .38, .17], ['tv', .84, .24], ['lamp', .05, .2], ['rug-red', .5, .46], ['table', .42, .4], ['plant', .07, .42], ['catbed', .83, .53], ['bowl', .63, .56], ['bed-pink', .27, .9], ['fairy', .5, .38], ['frames', .85, .56]].map(([n, x, y]) => ({ n, x, y, k: 1, f: false, on: true }));
+const HOME = [['shelf', .87, .03], ['couch-cream', .38, .17], ['tv', .84, .24], ['lamp', .05, .2], ['rug-red', .5, .46], ['table', .42, .4], ['plant', .07, .42], ['catbed', .83, .53], ['bowl', .63, .56], ['bed-pink', .27, .9], ['player', .85, .9], ['fairy', .5, .38], ['frames', .85, .56]].map(([n, x, y]) => ({ n, x, y, k: 1, f: false, on: true }));
+const COOK = [['fridge-pink', .12, .06], ['sink', .5, .03], ['oven', .87, .07], ['island-pink', .5, .37], ['rug-check', .42, .96], ['dining-pink', .43, .88, .92], ['tvcart', .86, .62, .75], ['bowl', .1, .5], ['jukebox', .87, .93, .85], ['plates', .86, .62], ['catclock', .08, .56]].map(([n, x, y, k = 1]) => ({ n, x, y, k, f: false, on: true }));
 export const TREATS = ['ice', 'fish', 'biscuits'], FOOD = ['strawberry', 'dumpling', 'toast', 'macaron', 'peach', 'ozempic'].map(n => 's:' + n), MOST = 150;
 
 /* what is kept. Anything saved or restored goes through these. */
@@ -30,10 +41,15 @@ export const cleanGarden = g => ({
   scene: Object.hasOwn(SCENES, g?.scene) ? g.scene : 'meadow', weather: ['clear', 'cloudy', 'rain'].includes(g?.weather) ? g.weather : 'clear',
   items: things(g?.items, OUTDOORS, START),
 });
+export const SONGS = 30, songName = n => String(n ?? '').replace(/[_\s]+/g, ' ').trim().slice(0, 40) || 'our song';
+export const cleanSongs = l => (Array.isArray(l) ? l : []).filter((s, i, a) => /^[\w-]{36}$/.test(s?.id) && a.findIndex(x => x?.id === s.id) === i).slice(0, SONGS).map(s => ({ id: s.id, name: songName(s.name) }));
+// A house from before there was music gets a record player once, where there is the most room. Put away is put away: `tuned` remembers it.
+const withPlayer = l => { if (l.length >= MOST || l.some(i => INDOORS[i.n][2] === 'music')) return l; const room = ([x, y]) => Math.min(...l.filter(i => !['wall', 'flat'].includes(INDOORS[i.n][2])).map(i => Math.hypot(i.x - x, (i.y - y) * 1.4)), 9), [x, y] = [[.85, .9], [.62, .92], [.88, .7], [.1, .66], [.62, .1], [.1, .08]].reduce((a, b) => room(b) > room(a) + .05 ? b : a); return [...l, { n: 'player', x, y, k: 1, f: false, on: true }]; };
 export const cleanHome = h => ({
-  wall: Object.hasOwn(WALLS, h?.wall) ? h.wall : 'rose', floor: Object.hasOwn(FLOORS, h?.floor) ? h.floor : 'parquet', been: !!h?.been, // been: she has found the door
-  items: things(h?.items, INDOORS, HOME),
+  tuned: true, wall: Object.hasOwn(WALLS, h?.wall) ? h.wall : 'rose', floor: Object.hasOwn(FLOORS, h?.floor) ? h.floor : 'parquet', been: !!h?.been, // been: she has found the door
+  items: h?.tuned ? things(h.items, INDOORS, HOME) : withPlayer(things(h?.items, INDOORS, HOME)),
 });
+export const cleanKitchen = h => ({ wall: Object.hasOwn(WALLS, h?.wall) ? h.wall : 'tiles', floor: Object.hasOwn(FLOORS, h?.floor) ? h.floor : 'mint', items: things(h?.items, INDOORS, COOK) });
 export const cleanMenu = m => [...new Set(Array.isArray(m) ? m : [])].filter(s => /^(s:[a-z-]+|f:[a-z]+|m:[\w-]{36})$/.test(s)).slice(0, 60);
 export const cleanFed = f => [0, 1].map(i => ({ at: within(f?.[i]?.at, 0, 8e15, 0), n: within(f?.[i]?.n, -4, 10, 0) })); // one for each of them
 
