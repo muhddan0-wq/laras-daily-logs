@@ -117,6 +117,23 @@ export const POSES = {
   slurp: { say: 'sluuurp', eyes: 'shut', mouth: 'kiss' },
   cheers: { say: 'cheers!', two: true, eyes: 'happy', mouth: 'open' },
   stuffed: { say: 'so full', eyes: 'shut', mouth: 'smile' },
+  // on a date (dates.js) and in the rain
+  map: { say: '', out: true, eyes: 'open', mouth: 'small' },
+  chat: { say: '', out: true, eyes: 'open', mouth: 'smile' },
+  shy: { say: '', out: true, eyes: 'happy', mouth: 'tiny' },
+  cross: { say: '', out: true, eyes: 'cross', mouth: 'pout' },
+  vape: { say: '', out: true, eyes: 'shut', mouth: 'small' },
+  blowing: { say: '', out: true, eyes: 'happy', mouth: 'small' },
+  cough: { say: '', out: true, eyes: 'strain', mouth: 'big' },
+  doze: { say: '', out: true, eyes: 'shut', mouth: 'smile' },
+  satay: { say: 'yum', out: true, eyes: 'happy', mouth: 'small' },
+  apam: { say: 'yum', out: true, eyes: 'happy', mouth: 'small' },
+  sandwich: { say: 'yum', out: true, eyes: 'happy', mouth: 'small' },
+  hot: { say: 'HOT HOT', out: true, eyes: 'strain', mouth: 'big' },
+  kite: { say: '', out: true, eyes: 'open', mouth: 'open' },
+  bags: { say: '', out: true, eyes: 'open', mouth: 'wobble' },
+  brolly: { say: '', out: true, two: true, eyes: 'happy', mouth: 'smile', first: { eyes: 'open', mouth: 'smile' } },
+  cocoa: { say: '', out: true, two: true, eyes: 'happy', mouth: 'smile', first: { eyes: 'shut', mouth: 'smile' } },
   ...CATS,
 };
 
@@ -168,7 +185,7 @@ const arm = (side, c, skin, sleeve = 'full', size = 0, tool = '') => {
     + (sleeve === 'none' ? '' : sleeve === 'puff' ? `<ellipse cx="${x + s * 2.5}" cy="${y + 3}" rx="${thick * .72}" ry="${thick * .66}" fill="${c}" stroke="${INK}" stroke-width="1.5"/>${line(`M${x - thick * .3} ${y + 9}q${thick * .3} 3 ${thick * .7} 0`, dark(c, .84), 1.4)}` : `<path d="${half}" stroke="${sleeve === 'short' ? INK : c}" stroke-width="${sleeve === 'short' ? thick + .6 : thin}"/>${sleeve === 'short' ? `<path d="${half}" stroke="${c}" stroke-width="${thin + .6}"/>` : ''}`) + '</g>';
 };
 
-const HELD = ['love', 'boba', 'plush', 'guitar', 'snack', 'give', 'note', 'carry', 'cradle', 'waltz']; // things in their hands are drawn between the body and the arms
+const HELD = ['love', 'boba', 'plush', 'guitar', 'snack', 'give', 'note', 'map', 'carry', 'cradle', 'waltz']; // things in their hands are drawn between the body and the arms
 const puff = (x, y, s, c = '#c9d27a') => `<path transform="translate(${x} ${y}) scale(${s})" d="M-15 8C-26 8-25-7-14-7C-13-19 5-20 8-10C20-13 26 4 14 8C10 15-8 15-15 8Z" fill="${c}" stroke="#7f8a3a" stroke-width="${2.6 / s}"/>`;
 const drop = (x, y, c = '#9ccbe6') => P(`M${x} ${y}Q${x - 6} ${y + 10} ${x} ${y + 13}Q${x + 6} ${y + 10} ${x} ${y}Z`, c);
 const TEAR = '#9ccbe6', ha = (x, y, i) => `<text class="c-up d${i}" x="${x}" y="${y}" font-size="26" fill="#b9607a">ha</text>`;
@@ -181,6 +198,10 @@ const TOOL = {
   shaker: `<path d="M-9-10H9L7 12H-7Z" fill="#fffdf9" ${edge}/><path d="M-8 9H8V18H-8Z" fill="#b9c4cc" ${edge}/>`, spoon: spoon('#e2a058'), fork: line('M2 10L0-8', '#8d99a3', 3) + '<circle cx="0" cy="-14" r="7" fill="#e6b070" stroke="#b9713f" stroke-width="2"/>', sticks: line('M-2 16L-4-12M4 16L4-12', WOOD, 3.4) + '<path d="M-8-19q8-6 15 0q3 8-4 10q-9 2-12-3z" fill="#f7dc96" stroke="#d9a94f" stroke-width="2"/>',
   cup: `<path d="M-12-22H12L9 6H-9Z" fill="#fbd3dc" ${edge}/><path d="M-11-14H11L9 4H-9Z" fill="#f4a3b6"/><path d="M-12-22H12" ${edge}/>` + line('M4-22L10-38', '#fffdf9', 4),
 };
+// a picture in a hand, drawn upright around the hand
+const held_ = (n, w, h, y = 0) => `<image href="${new URL('art/dates/' + n + '.webp', import.meta.url).href}" x="${-w / 2}" y="${y - h}" width="${w}" height="${h}"/>`;
+Object.assign(TOOL, { vape: `<rect x="-6" y="-14" width="12" height="32" rx="5" fill="#c9b6e8" ${edge}/><rect x="-3.500" y="-22" width="7" height="9" rx="3" fill="#5f474d"/><circle cx="0" cy="4" r="2.500" fill="#fff6d8"/>`, satay: held_('stick', 26, 52, 20), apam: held_('apam', 46, 33, 8), sandwich: held_('sandwich', 44, 32, 8) });
+const bag = (x, f) => `<g transform="translate(${x} 176)">${line('M-9 0Q-7-15 0-15T9 0', '#a87c5d', 2.500)}<rect x="-14" y="0" width="28" height="30" rx="3" fill="${f}" ${edge}/>${heart(0, 16, .7, '#fff8ee')}</g>`;
 const HEAD = 'M34 90C34 52 62 34 100 34S166 52 166 90C166 123 146 140 119 141H81C54 140 34 123 34 90Z';
 const tunes = l => l.map(([x, y, i]) => `<g class="c-up d${i}">${line(`M${x} ${y}V${y - 20}L${x + 12} ${y - 24}V${y - 5}`, '#b9607a', 3)}<ellipse cx="${x - 4}" cy="${y}" rx="5" ry="4" fill="#b9607a"/><ellipse cx="${x + 8}" cy="${y - 4}" rx="5" ry="4" fill="#b9607a"/></g>`).join('');
 // Big headphones: the band goes over the hair from one ear to the other, l and r are where the ears are.
@@ -217,6 +238,13 @@ const PROPS = {
   cheers: { R: [TOOL.cup, ''], L: ['', TOOL.cup], front: `<g class="c-clink">${line('M160 92V74M142 98L130 84M178 98L190 84', '#f3c767', 5)}</g>` },
   stuffed: { front: [[150, 50, 1]].map(([x, y, s]) => `<g class="c-up">${heart(x, y, s, '#f4a3b6')}</g>`).join('') },
   vomit: { head: `<ellipse class="c-sick" cx="100" cy="114" rx="62" ry="24" fill="#a8c25a" opacity=".45"/><g class="c-spew"><path d="M90 118C92 150 84 178 74 208H128C118 178 109 150 110 118Q100 112 90 118Z" fill="#b9cf52" stroke="#76862e" stroke-width="3"/>${line('M97 126Q98 165 92 200M106 130Q106 168 112 200', '#dbe78f', 3)}${dots([[95, 150], [104, 172], [92, 188]], 3.6, '#e58a4e')}${dots([[103, 142], [98, 180], [112, 194]], 3, '#8fa53a')}</g>`, front: `<g class="c-puddle"><path d="M44 210C46 198 74 202 84 199C104 194 122 202 138 200C158 200 160 214 146 217C120 224 70 224 54 219C46 217 43 214 44 210Z" fill="#b9cf52" stroke="#76862e" stroke-width="3"/>${dots([[70, 210], [126, 211]], 4, '#e58a4e')}${dots([[96, 214], [142, 208]], 3, '#8fa53a')}</g>` },
+  map: { front: `<g class="c-toy"><rect x="80" y="142" width="40" height="58" rx="7" fill="#4b4550" ${edge}/><rect x="84" y="148" width="32" height="46" rx="3" fill="#dff0dc"/>${line('M88 190L98 172L108 176L112 152', '#7fb2cf', 5)}${heart(111, 156, .55)}</g>` },
+  shy: { front: `<g class="c-up">${heart(152, 44, 1)}</g>` }, cross: { front: `<g class="c-puff">${line('M156 44Q166 34 162 26M168 52Q180 46 180 36', '#d98a9a', 4)}</g>` },
+  vape: { R: TOOL.vape }, satay: { R: TOOL.satay }, apam: { R: TOOL.apam }, sandwich: { R: TOOL.sandwich }, kite: { }, bags: { front: bag(38, '#ee8fa6') + bag(162, '#a9c6ea') + bag(24, '#f7dd97') },
+  cough: { front: `<g class="c-spray">${puff(40, 128, 1, '#fffdf9')}${puff(20, 118, .7, '#fffdf9')}${puff(160, 126, .9, '#fffdf9')}</g>` },
+  hot: { head: `<g class="c-hot"><ellipse cx="54" cy="118" rx="20" ry="15" fill="#f0503c" opacity=".5"/><ellipse cx="146" cy="118" rx="20" ry="15" fill="#f0503c" opacity=".5"/><ellipse cx="100" cy="106" rx="9" ry="7" fill="#f0503c" opacity=".5"/></g>`, front: `<g class="c-spray">${P('M96 136Q84 150 96 162Q92 150 104 148Q112 158 106 166Q124 154 112 136Z', '#f59a3c')}</g><g class="c-plip">${dots([[30, 60], [170, 60], [22, 84], [178, 84]], 4.500, TEAR)}</g>` },
+  brolly: { front: `<g class="c-brolly">${line('M160 168V-6', INK, 8) + line('M160 168V-6', '#c98f5a', 4)}<path d="M4 62Q10-14 160-18T316 62Q290 44 264 62Q238 44 212 62Q186 44 160 62Q134 44 108 62Q82 44 56 62Q30 44 4 62Z" fill="#f4a3b6" stroke="${INK}" stroke-width="3.500" stroke-linejoin="round"/><path d="M108 62Q112 4 160-18Q208 4 212 62Q186 44 160 62Q134 44 108 62Z" fill="#fde0e7"/><path d="M4 62Q10-14 160-18T316 62" fill="none" stroke="${INK}" stroke-width="3.500"/></g><circle cx="156" cy="152" r="9" fill="#skin" stroke="${INK}" stroke-width="2"/><circle cx="165" cy="162" r="9" fill="#skin1" stroke="${INK}" stroke-width="2"/>` },
+  cocoa: { front: `<path d="M6 216Q-2 160 60 152Q160 138 262 152Q324 160 314 216Q160 234 6 216Z" fill="#f7cdd6" stroke="${INK}" stroke-width="3"/>${[[50, 176], [104, 196], [160, 172], [214, 196], [270, 176]].map(([x, y]) => heart(x, y, 1, '#fff6f2')).join('')}${[88, 232].map((x, i) => `<g transform="translate(${x} 150)"><rect x="-15" y="-16" width="30" height="30" rx="7" fill="${i ? '#a9c6ea' : '#fbe3a8'}" ${edge}/><path d="M15-9q12 0 12 8t-12 8" fill="none" stroke="${INK}" stroke-width="3"/><ellipse cx="0" cy="-15" rx="13" ry="4" fill="#8a5a3a"/>${dots([[-5, -16], [3, -15]], 3, '#fffdf9')}<g class="c-up d${i}">${line('M-4-24q-5-7 0-12t0-12M6-24q-5-7 0-12', '#ffffffcc', 3)}</g></g>`).join('')}` },
   fart: { front: `<g class="c-gas">${puff(150, 196, 1.3)}${puff(176, 184, .9, '#dbe29a')}${puff(172, 206, .8)}</g>${line('M138 184L150 178M140 196H152', '#7f8a3a', 3).replace('<path', '<path class="c-toot"')}` },
   burp: { front: `<g class="c-belch">${puff(150, 104, 1.2)}${puff(178, 86, .8, '#dbe29a')}${puff(182, 116, .6)}</g><g class="c-ring">${line('M128 100Q138 116 128 132M140 94Q154 116 140 138', '#b9607a', 4)}</g>` },
   toilet: { front: `<g stroke="${INK}" stroke-width="3"><path d="M50 172H150C152 196 134 204 128 206V218H72V206C66 204 48 196 50 172Z" fill="#fffdf9"/><path d="M44 166H156Q160 172 156 178H44Q40 172 44 166Z" fill="#f3e6e2"/><g><path d="M168 172H190V210Q179 214 168 210Z" fill="#fffdf9"/><ellipse cx="179" cy="172" rx="11" ry="6" fill="#fffdf9"/><ellipse cx="179" cy="172" rx="4" ry="2.2" fill="#d9c3bb"/></g></g><g class="c-stink">${line('M30 160Q22 150 30 140T30 120', '#a9b45a', 4)}${line('M16 166Q8 156 16 146T16 128', '#a9b45a', 4)}</g>`, head: `<g class="c-sweat">${drop(50, 62)}${drop(150, 58)}</g><path d="M36 100Q100 150 164 100Q160 136 100 141T36 100Z" fill="#e2453c" opacity=".16"/>` },
@@ -286,5 +314,5 @@ export function chibi(pose, who, us, caption, sizes = [0, 0]) {
   const T = TOPS[us[0].top], sleeve = T.sleeve === 'full' ? T.arms ?? TOPCOLOURS[us[0].topColour] : SKINS[us[0].skin]; // Lara's arm, when a prop has to draw it
   // Two of them are drawn a touch smaller, so their hair stays inside the picture when they move.
   const type = Math.min(34, (W - 16) / Math.max(1, words.length) * 1.9);
-  return `<svg class="chibi p-${pose}" viewBox="0 -22 ${W} 276" role="img" aria-label="${esc(words || pose)}" stroke-linecap="round">${two ? '<g transform="translate(9.6 12.7) scale(.94)">' : ''}${PROPS[pose]?.back ?? ''}${body}${held ? '' : (PROPS[pose]?.front ?? '').replaceAll('#sleeve', sleeve)}${two ? '</g>' : ''}${said && words ? `<g class="c-bubble"><path d="M180 92L166 116L200 104Q226 116 254 104Q292 92 288 56T236 10T176 44Q168 74 180 92Z" fill="#fffdf9" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><text x="231" y="${(61 + Math.min(58, 170 / words.length) * .28).toFixed(1)}" style="font-size:${Math.min(58, 170 / words.length).toFixed(1)}px;fill:#5f474d">${esc(words)}</text></g>` : ''}${words && !said ? `<text class="c-say" x="${W / 2}" y="246" font-size="${type.toFixed(1)}">${esc(words)}</text>` : ''}</svg>`;
+  return `<svg class="chibi p-${pose}" viewBox="0 -22 ${W} 276" role="img" aria-label="${esc(words || pose)}" stroke-linecap="round">${two ? '<g transform="translate(9.6 12.7) scale(.94)">' : ''}${PROPS[pose]?.back ?? ''}${body}${held ? '' : (PROPS[pose]?.front ?? '').replaceAll('#sleeve', sleeve).replaceAll('#skin1', SKINS[us[1].skin]).replaceAll('#skin', SKINS[us[0].skin])}${two ? '</g>' : ''}${said && words ? `<g class="c-bubble"><path d="M180 92L166 116L200 104Q226 116 254 104Q292 92 288 56T236 10T176 44Q168 74 180 92Z" fill="#fffdf9" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><text x="231" y="${(61 + Math.min(58, 170 / words.length) * .28).toFixed(1)}" style="font-size:${Math.min(58, 170 / words.length).toFixed(1)}px;fill:#5f474d">${esc(words)}</text></g>` : ''}${words && !said ? `<text class="c-say" x="${W / 2}" y="246" font-size="${type.toFixed(1)}">${esc(words)}</text>` : ''}</svg>`;
 }

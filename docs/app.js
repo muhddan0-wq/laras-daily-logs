@@ -8,7 +8,7 @@ import { tune, refresh, hush, music, openedFromSpotify, FORMS } from './music.js
 import { cutSticker, squishyMaker } from './maker.js';
 import { SURPRISES, unwrap } from './gift.js';
 import { leaveGarden, sizes, news } from './garden.js';
-import { cleanGarden, cleanHome, cleanKitchen, cleanMenu, cleanFed, cleanSongs } from './kept.js';
+import { cleanGarden, cleanHome, cleanKitchen, cleanMenu, cleanFed, cleanSongs, cleanOutings } from './kept.js';
 import { openPost, check, recount, letterNews, letterTop, leaveLetter, showScrap, writeLetter } from './letters.js';
 export { S, sewn, soon, picSrc, saveSettings, pickPicture, pickUs, showPage, showList, pagesNow, lettersNow, newPage, card, when, blank, flush, shut, go };
 
@@ -49,7 +49,7 @@ const cleanSettings = s => ({
   name: String(s?.name || FRESH.name).slice(0, 40), cover: COVERS[s?.cover] ? s.cover : 'rose', paper: PAPERS.includes(s?.paper) ? s.paper : 'dots', v: 2,
   btn: { shape: SHAPES.includes(s?.btn?.shape) ? s.btn.shape : 'flower', colour: Object.hasOwn(COLOURS, s?.btn?.colour) ? s.btn.colour : 'rose', feel: Object.hasOwn(FEELS, s?.btn?.feel) ? s.btn.feel : 'gel' },
   open: Object.hasOwn(OPENINGS, s?.open) ? s.open : 'petals', pops: s?.pops !== false, remind: s?.remind !== false, asked: String(s?.asked ?? '').slice(0, 10), saved: Number(s?.saved) || 0, us: cleanUs(s?.us), hi: String(s?.hi ?? '').slice(0, 10),
-  got: [...new Set(Array.isArray(s?.got) ? s.got : [])].filter(n => Object.hasOwn(SURPRISES, n)), gift: Object.hasOwn(SURPRISES, s?.gift) ? s.gift : '', gave: String(s?.gave ?? '').slice(0, 10), garden: cleanGarden(s?.garden), home: cleanHome(s?.home), kitchen: cleanKitchen(s?.kitchen), menu: cleanMenu(s?.menu), songs: cleanSongs(s?.songs), fed: cleanFed(s?.fed), // parcels: opened, waiting, and the day of the last one
+  got: [...new Set(Array.isArray(s?.got) ? s.got : [])].filter(n => Object.hasOwn(SURPRISES, n)), gift: Object.hasOwn(SURPRISES, s?.gift) ? s.gift : '', gave: String(s?.gave ?? '').slice(0, 10), garden: cleanGarden(s?.garden), home: cleanHome(s?.home), kitchen: cleanKitchen(s?.kitchen), menu: cleanMenu(s?.menu), songs: cleanSongs(s?.songs), fed: cleanFed(s?.fed), outings: cleanOutings(s?.outings), // parcels: opened, waiting, and the day of the last one
   covers: Object.fromEntries(Object.keys(COVERS).filter(k => s?.covers?.[k]).map(k => [k, { pic: /^[\w-]{36}$/.test(s.covers[k].pic) ? s.covers[k].pic : null, items: cleanItems(s.covers[k].items).map(it => s.v === 2 ? it : taller(it)) }])),
 });
 
@@ -629,7 +629,7 @@ async function restore([file]) {
   try {
     toast('bringing your pages back…', true);
     await flush(); const r = await readBackup(file); live.clear();
-    if (r.settings && (!await get('kv', 'settings') || confirm('Use the name and covers from the backup too?'))) { const { got, menu, songs } = S; S = cleanSettings(r.settings); S.got = [...new Set([...got, ...S.got])]; S.menu = cleanMenu([...menu, ...S.menu]); S.songs = cleanSongs([...songs, ...S.songs]); await put('kv', S, 'settings'); }
+    if (r.settings && (!await get('kv', 'settings') || confirm('Use the name and covers from the backup too?'))) { const { got, menu, songs, outings: o } = S; S = cleanSettings(r.settings); S.got = [...new Set([...got, ...S.got])]; S.menu = cleanMenu([...menu, ...S.menu]); S.songs = cleanSongs([...songs, ...S.songs]); S.outings = cleanOutings({ ...S.outings, gifts: [...o.gifts, ...S.outings.gifts], fish: [...o.fish, ...S.outings.fish] }); await put('kv', S, 'settings'); }
     await recount(); toast(`${r.added} page${r.added === 1 ? '' : 's'} brought back`); pop.close();
   } catch (e) { console.error(e); toast(e?.name === 'QuotaExceededError' ? 'Your phone is too full to bring everything back' : 'That file is not a diary backup, or part of it is missing'); }
 }

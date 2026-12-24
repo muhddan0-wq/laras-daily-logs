@@ -44,3 +44,4 @@
 .grid.forms{grid-template-columns:repeat(2,1fr);padding:10px 0;gap:14px}.grid.forms button{aspect-ratio:auto;padding:22px 16px 12px;overflow:hidden;font-weight:700;align-content:space-between;gap:10px;justify-items:center}.forms .tune{width:118px}.forms button:nth-child(2) .tune,.forms button:nth-child(5) .tune{width:88px}
 .nowplaying{display:grid;justify-items:center;text-align:center;gap:4px;padding:6px 0 16px}.nowplaying img{width:220px;height:220px;object-fit:contain;border-radius:8px;margin-bottom:8px}.nowplaying b{font-size:24px}.nowplaying a{color:var(--rose)}
 .middle{justify-content:center}
+#garden.tripping:not([hidden])~#mini{bottom:max(10px,env(safe-area-inset-bottom))}#garden:not([hidden]):has(.pondside:not([hidden]))~#mini{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 108px)}
