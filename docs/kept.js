@@ -16,11 +16,14 @@ export const FISH = { koi: ['a koi', 'pretty, and knows it'], gold: ['a goldfish
 export const ROOM = {
   couches: { 'couch-cream': ['cream couch', 350, 'couch'], 'couch-pink': ['pink couch', 350, 'couch'], 'couch-sage': ['green couch', 350, 'couch'] },
   beds: { 'bed-pink': ['pink bed', 190, 'bed'], 'bed-lilac': ['lilac bed', 190, 'bed'], 'bed-sage': ['green bed', 190, 'bed'] },
-  lights: { lamp: ['tall lamp', 92, '', [[.5, .2, 150]]], moonlamp: ['moon lamp', 78, '', [[.5, .37, 120]]], fairy: ['fairy lights', 380, 'wall', Array.from({ length: 9 }, (_, i) => [(18 + i * 44) / 380, (14 + Math.abs(Math.sin((14 + i * 44) / 124 * Math.PI)) * 21) / 56, 26])] },
+  'tables and shelves': { table: ['coffee table', 118, ''], sidetable: ['round pink table', 104, ''], bedside: ['bedside table', 92, ''], dresser: ['chest of drawers', 176, ''], desk: ['writing desk', 190, ''], shelf: ['book shelf', 150, ''], wallshelf: ['empty wall shelf', 150, 'wall'] },
+  'flowers and plants': { vase: ['daisies in a vase', 58, ''], tulipjug: ['tulips in a jug', 56, ''], rosevase: ['roses in a vase', 62, ''], sunvase: ['sunflowers in a jar', 60, ''], lavpot: ['pot of lavender', 52, ''], orchid: ['orchid', 50, ''], cactus: ['smiling cactus', 46, ''], succulents: ['three little succulents', 84, ''], plant: ['happy plant', 92, ''], monstera: ['big leafy plant', 140, ''], ivy: ['hanging ivy', 84, 'wall'] },
+  lights: { lamp: ['tall lamp', 92, '', [[.5, .2, 150]]], tablelamp: ['table lamp', 64, '', [[.5, .32, 125]]], mushlamp: ['mushroom lamp', 58, '', [[.5, .34, 105]]], bunnylight: ['bunny night light', 50, '', [[.5, .64, 95]]], candles: ['candles', 66, '', [[.25, .4, 46], [.5, .2, 58], [.75, .46, 46]]], moonlamp: ['moon lamp', 78, '', [[.5, .37, 120]]], starlights: ['hanging stars', 250, 'wall', [58, 82, 40, 94, 62, 88, 44, 78, 54].map((y, i) => [(18 + i * 33) / 300, (y + 4) / 110, 24])], fairy: ['fairy lights', 380, 'wall', Array.from({ length: 9 }, (_, i) => [(18 + i * 44) / 380, (14 + Math.abs(Math.sin((14 + i * 44) / 124 * Math.PI)) * 21) / 56, 26])] },
   rugs: { 'rug-red': ['red patterned rug', 330, 'flat'], 'rug-round': ['round heart rug', 270, 'flat'], 'rug-daisy': ['daisy rug', 270, 'flat'] },
-  'cosy things': { tv: ['TV', 172, 'tv'], table: ['coffee table', 118, ''], shelf: ['book shelf', 150, ''], plant: ['happy plant', 92, ''], vase: ['daisies in a vase', 58, ''], player: ['record player', 104, 'music'], jukebox: ['jukebox', 100, 'music'] },
-  "Spot's things": { catbed: ["Spot's bed", 126, 'nest'], tower: ["Spot's tower", 104, 'nest'], bowl: ["Spot's ice bowl", 50, 'bowl'] },
-  'on the wall': { frames: ['picture frames', 96, 'wall'], bigframe: ['photo frame', 74, 'wall'], garland: ['heart garland', 190, 'wall'], ledge: ['little shelf', 130, 'wall'] },
+  'little things': { books: ['books and a coffee', 62, ''], teaset: ['tea for two', 80, ''], alarm: ['alarm clock', 38, ''], fishbowl: ['goldfish bowl', 58, ''], teddy: ['teddy bear', 58, ''], sweetjar: ['jar of sweets', 42, ''], musicbox: ['music box', 48, ''], yarn: ['basket of yarn', 70, ''] },
+  'cosy things': { tv: ['TV', 172, 'tv'], fireplace: ['fireplace', 210, '', [[.5, .72, 170]]], mirror: ['standing mirror', 100, ''], easel: ['painting easel', 116, ''], suitcase: ['holiday suitcase', 100, ''], player: ['record player', 104, 'music'], jukebox: ['jukebox', 100, 'music'] },
+  "Spot's things": { cushion: ['pink floor cushion', 140, 'nest'], catbed: ["Spot's bed", 126, 'nest'], tower: ["Spot's tower", 104, 'nest'], bowl: ["Spot's ice bowl", 50, 'bowl'] },
+  'on the wall': { frames: ['picture frames', 96, 'wall'], bigframe: ['photo frame', 74, 'wall'], garland: ['heart garland', 190, 'wall'], ledge: ['little shelf', 130, 'wall'], seaview: ['painting of the sea', 118, 'wall'], heartclock: ['heart clock', 70, 'wall'], roundmirror: ['sun mirror', 84, 'wall'], dreamcatcher: ['dreamcatcher', 62, 'wall'] },
   souvenirs: SOUVENIRS,
 };
 // The kitchen, which borrows some things from the living room. `cook` is a counter to cook at, `dine` a table to eat at.
@@ -28,11 +31,20 @@ export const KITCHEN = {
   'cooking counters': { 'island-pink': ['pink counter', 360, 'cook'], 'island-cream': ['cream counter', 360, 'cook'], 'island-sage': ['green counter', 360, 'cook'] },
   'dining tables': { 'dining-pink': ['pink dining table', 330, 'dine'], 'dining-sage': ['green dining table', 330, 'dine'], 'dining-blue': ['blue dining table', 330, 'dine'] },
   cupboards: { 'fridge-pink': ['pink fridge', 140, ''], 'fridge-mint': ['mint fridge', 140, ''], 'fridge-cream': ['cream fridge', 140, ''], sink: ['sink', 330, ''], oven: ['oven', 140, ''] },
-  'cosy things': { tvcart: ['TV on a trolley', 172, 'tv'], crate: ['fruit crate', 96, ''], herbs: ['pots of herbs', 96, ''], plant: ROOM['cosy things'].plant, vase: ROOM['cosy things'].vase, shelf: ROOM['cosy things'].shelf, player: ROOM['cosy things'].player, jukebox: ROOM['cosy things'].jukebox },
+  'tables and shelves': ROOM['tables and shelves'],
+  'for the counter': { toaster: ['toaster', 66, ''], kettle: ['yellow kettle', 60, ''], mixer: ['cake mixer', 76, ''], cakestand: ['strawberry cake', 66, ''], fruitbowl: ['bowl of fruit', 70, ''], cookiejar: ['cookie jar', 48, ''], utensils: ['spoons in a pot', 46, ''], teaset: ROOM['little things'].teaset, crate: ['fruit crate', 96, ''], herbs: ['pots of herbs', 96, ''] },
+  'flowers and plants': ROOM['flowers and plants'],
+  'cosy things': { tvcart: ['TV on a trolley', 172, 'tv'], player: ROOM['cosy things'].player, jukebox: ROOM['cosy things'].jukebox },
   rugs: { 'rug-check': ['checked rug', 330, 'flat'], 'rug-straw': ['strawberry rug', 270, 'flat'], 'rug-round': ROOM.rugs['rug-round'], 'rug-daisy': ROOM.rugs['rug-daisy'] },
   lights: ROOM.lights, "Spot's things": ROOM["Spot's things"],
-  'on the wall': { bunting: ['strawberry bunting', 250, 'wall'], plates: ['shelf of plates', 104, 'wall'], pans: ['hanging pans', 116, 'wall'], catclock: ['cat clock', 56, 'wall'], ...ROOM['on the wall'] },
+  'on the wall': { bunting: ['strawberry bunting', 250, 'wall'], plates: ['shelf of plates', 104, 'wall'], pans: ['hanging pans', 116, 'wall'], spices: ['rack of spices', 124, 'wall'], menuboard: ['menu board', 88, 'wall'], catclock: ['cat clock', 56, 'wall'], ...ROOM['on the wall'] },
 };
+// Where something small can stand: how much of the picture the top takes, from left to right and from top to bottom.
+const COUNTER = [.05, .95, .12, .34], CLOTH = [.07, .93, .12, .38], FRIDGE = [.12, .88, .03, .045];
+export const TOPS = { table: [.18, .82, .29, .53], sidetable: [.14, .86, .16, .31], bedside: [.12, .88, .08, .15], dresser: [.08, .92, .07, .16], desk: [.08, .92, .08, .23], fireplace: [.07, .93, .09, .16], shelf: [.08, .92, .03, .04], wallshelf: [.06, .94, .19, .24], sink: [.04, .96, .28, .31], oven: [.08, .92, .32, .35], 'island-pink': COUNTER, 'island-cream': COUNTER, 'island-sage': COUNTER, 'dining-pink': CLOTH, 'dining-sage': CLOTH, 'dining-blue': CLOTH, 'fridge-pink': FRIDGE, 'fridge-mint': FRIDGE, 'fridge-cream': FRIDGE };
+// What is small enough to stand there: lamps, flowers, little things, what goes on the counter, and souvenirs.
+const { monstera, ...POTS } = ROOM['flowers and plants'];
+export const SMALL = new Set([...Object.entries({ ...ROOM.lights, ...POTS, ...ROOM['little things'], ...KITCHEN['for the counter'], ...SOUVENIRS })].filter(([, t]) => t[2] !== 'wall').map(([n]) => n));
 export const WALLS = { rose: 'rose', sage: 'leaves', butter: 'daisies', lilac: 'lilac hearts', sky: 'clouds', tiles: 'pink tiles', mint: 'mint tiles', straw: 'strawberries' }, FLOORS = { parquet: 'parquet', pale: 'pale wood', check: 'pink squares', carpet: 'soft carpet', mint: 'mint squares', tile: 'warm tiles' };
 export const OUTDOORS = Object.assign({}, ...Object.values(THINGS)), INDOORS = Object.assign({}, ...Object.values(ROOM), ...Object.values(KITCHEN)), ALL = { ...OUTDOORS, ...INDOORS }, SCENES = { meadow: 'meadow', blossom: 'cherry blossom', lavender: 'lavender', snow: 'snow' };
 const START = [['cherry', .85, .06], ['treehouse', .24, .1], ['pine', .5, 0], ['fence', .62, .1], ['pond', .7, .36], ['duck', .64, .3], ['hydrangea-blue', .09, .36], ['hydrangea-pink', .27, .33], ['lantern', .43, .28], ['daisies', .89, .54], ['tulips', .1, .66], ['frog', .88, .36], ['lavender', .9, .76], ['hydrangea-lilac', .73, .8], ['bunny', .28, .8], ['snail', .5, .86], ['bezza', .29, .56]].map(([n, x, y]) => ({ n, x, y, k: 1, f: false }));
@@ -42,7 +54,11 @@ export const TREATS = ['ice', 'fish', 'biscuits'], FOOD = ['strawberry', 'dumpli
 
 /* what is kept. Anything saved or restored goes through these. */
 export const within = (v, a, b, d) => Number.isFinite(+v) && v !== null ? Math.max(a, Math.min(b, +v)) : d;
-const things = (l, known, start) => (Array.isArray(l) ? l.filter(i => i && Object.hasOwn(known, i.n)) : start).slice(0, MOST).map(i => ({ n: i.n, x: within(i.x, 0, 1, .5), y: within(i.y, 0, 1, .5), k: within(i.k, .5, 1.8, 1), f: !!i.f, ...(known === INDOORS && { on: i.on !== false }) }));
+// How far a room goes, in screens. Each was one screen once (0 to 1): the living room grew to the right and the kitchen to the left, so everything stays where it was.
+export const SPAN = { house: [0, 2], kitchen: [-1, 1] };
+// `id`: something stands on this one. `top`: what it stands on (that id), and where on the picture of it, across and down.
+const ontop = i => ({ ...(Object.hasOwn(TOPS, i.n) && Number.isInteger(i.id) && { id: i.id }), ...(SMALL.has(i.n) && Array.isArray(i.top) && Number.isInteger(i.top[0]) && { top: [i.top[0], within(i.top[1], 0, 1, .5), within(i.top[2], 0, 1, .2)] }) });
+const things = (l, known, start, [lo, hi] = [0, 1]) => (Array.isArray(l) ? l.filter(i => i && Object.hasOwn(known, i.n)) : start).slice(0, MOST).map(i => ({ n: i.n, x: within(i.x, lo, hi, .5), y: within(i.y, 0, 1, .5), k: within(i.k, .5, 1.8, 1), f: !!i.f, ...(known === INDOORS && { on: i.on !== false, ...ontop(i) }) })).map((i, _, all) => { if (i.top && !all.some(t => t.id === i.top[0])) delete i.top; return i; });
 // Something new in a garden or a house from before it: put once where there is the most room. Put away is put away: `tuned` and `car` remember it.
 function withOne(l, n, spots, known) { if (l.length >= MOST || l.some(i => i.n === n)) return l; const room = ([x, y]) => Math.min(...l.filter(i => !['wall', 'flat'].includes(known[i.n][2])).map(i => Math.hypot(i.x - x, (i.y - y) * 1.4)), 9), [x, y] = spots.reduce((a, b) => room(b) > room(a) + .05 ? b : a); return [...l, { n, x, y, k: 1, f: false, ...(known === INDOORS && { on: true }) }]; }
 export const cleanGarden = g => ({
@@ -56,9 +72,9 @@ export const cleanSongs = l => (Array.isArray(l) ? l : []).filter((s, i, a) => (
 const withPlayer = l => l.some(i => INDOORS[i.n][2] === 'music') ? l : withOne(l, 'player', [[.85, .9], [.62, .92], [.88, .7], [.1, .66], [.62, .1], [.1, .08]], INDOORS);
 export const cleanHome = h => ({
   tuned: true, wall: Object.hasOwn(WALLS, h?.wall) ? h.wall : 'rose', floor: Object.hasOwn(FLOORS, h?.floor) ? h.floor : 'parquet', been: !!h?.been, // been: she has found the door
-  items: h?.tuned ? things(h.items, INDOORS, HOME) : withPlayer(things(h?.items, INDOORS, HOME)),
+  items: h?.tuned ? things(h.items, INDOORS, HOME, SPAN.house) : withPlayer(things(h?.items, INDOORS, HOME, SPAN.house)),
 });
-export const cleanKitchen = h => ({ wall: Object.hasOwn(WALLS, h?.wall) ? h.wall : 'tiles', floor: Object.hasOwn(FLOORS, h?.floor) ? h.floor : 'mint', items: things(h?.items, INDOORS, COOK) });
+export const cleanKitchen = h => ({ wall: Object.hasOwn(WALLS, h?.wall) ? h.wall : 'tiles', floor: Object.hasOwn(FLOORS, h?.floor) ? h.floor : 'mint', items: things(h?.items, INDOORS, COOK, SPAN.kitchen) });
 // Dates and fishing: what we brought home, what we met in the pond, whether Spot comes along, and the last day a memory was told.
 export const cleanOutings = o => ({ gifts: Object.keys(SOUVENIRS).filter(n => o?.gifts?.includes?.(n)), fish: Object.keys(FISH).filter(n => o?.fish?.includes?.(n)), spot: o?.spot !== false, day: String(o?.day ?? '').slice(0, 20), roach: within(o?.roach, 0, 8e15, 0) }); // roach: when the next cockroach comes
 // The question of the day. log: what we answered on which day, Lara first. own: questions we wrote. out: what still has to go to the other phone.

@@ -4,7 +4,7 @@ import { S, el, picSrc } from './app.js';
 import { POSES } from './chibi.js';
 import { SHOWS } from './shows.js';
 import { INDOORS, within } from './kept.js';
-import { A, C, PAIR, hold, walk, hop, pose, face, together, apart, hearts, puffs, withSpot, find, node, far, X, Y, W, pickOne, maybe, clearing, down, tag, onTV, fill, live, idle, HALF } from './garden.js';
+import { rel, aim, A, C, PAIR, hold, walk, hop, pose, face, together, apart, hearts, puffs, withSpot, find, node, far, X, Y, W, pickOne, maybe, clearing, down, tag, onTV, fill, live, idle, HALF } from './garden.js';
 
 // `way`: how it is cooked (pot, pan or dough). `cut` goes on the board, `into` goes in the pot or the pan. `eat`: with chopsticks or a fork.
 export const DISHES = {
@@ -40,7 +40,7 @@ export function clearMeal() { Object.assign(meal, { id: null, by: null, on: null
 // Called for every step somebody takes and whenever furniture moves, so the plate goes along.
 export function placeMeal() {
   if (!meal.id) return; if (!meal.by && !node(meal.on)) { meal.el.hidden = true; return; } /* the table was taken away */ let x, y, k, z;
-  if (meal.by) { const a = meal.by; k = far(a.y); x = X(a.x); y = Y(a.y) - a.up - 13 * k; z = Math.round(Y(a.y)) + a.z + 2; } else { const it = meal.on, d = INDOORS[it.n][2] === 'dine'; k = unit(it); x = X(it.x) + (d ? -46 * (it.f ? -1 : 1) : 0) * k; y = Y(it.y) - (d ? 74 : 80) * k; z = Math.round(Y(it.y)) + 7; }
+  if (meal.by) { const a = meal.by; k = far(a.y); x = X(a.x); y = Y(a.y) - a.up - 13 * k; z = Math.round(Y(a.y)) + a.z + 2; } else { const it = meal.on, d = INDOORS[it.n][2] === 'dine'; k = unit(it); x = X(rel(it)) + (d ? -46 * (it.f ? -1 : 1) : 0) * k; y = Y(it.y) - (d ? 74 : 80) * k; z = Math.round(Y(it.y)) + 7; }
   meal.el.hidden = false; meal.el.style.cssText += `;left:${x}px;top:${y}px;width:${(meal.by ? 74 : 92) * k}px;z-index:${z}`;
 }
 const eaten = left => { meal.left = left; meal.el.style.setProperty('--left', left); };
@@ -48,10 +48,10 @@ const eaten = left => { meal.left = left; meal.el.style.setProperty('--left', le
 const say = (a, l) => pose(a, ...pickOne(l)), LOOK = () => A.forEach(a => face(a, A[1 - a.who].x));
 export const kitchenActs = () => {
   // Behind the counter, one at each place. Behind means drawn before it, a step up so it does not hide them.
-  const post = (it, a) => { const u = unit(it); hop(a, it.x + (a.who ? 80 : -80) * u / W(), it.y, 98 * u, -9); };
+  const post = (it, a) => { const u = unit(it); hop(a, rel(it) + (a.who ? 80 : -80) * u / W(), it.y, 98 * u, -9); };
   const posts = it => A.forEach(a => post(it, a));
   // Both of them in the middle for a moment, then back to work.
-  const pair = async (it, name, secs, words) => { A.forEach((a, i) => { a.x = it.x + (i ? 1 : -1) * HALF(it.y); }); together(name, words); await hold(secs); apart(); posts(it); };
+  const pair = async (it, name, secs, words) => { A.forEach((a, i) => { a.x = rel(it) + (i ? 1 : -1) * HALF(it.y); }); together(name, words); await hold(secs); apart(); posts(it); };
 
   /* little things that happen while they cook. a works at the board, b at the stove */
   const MOMENTS = {
@@ -62,24 +62,24 @@ export const kitchenActs = () => {
     sing: async (it, a, b) => { pose(a, 'whistle', 'la la la'); pose(b, 'whistle', 'la la la'); await hold(3.4); }, peek: async (it, a, b) => { face(a, b.x); pose(a, 'love', 'is it ready?'); pose(b, 'stir', 'not yet'); await hold(3); },
   };
   /* Spot, helping */
-  const spotUp = async it => { await walk(C, { x: within(it.x - .2, .1, .9, .5), y: within(it.y + .04, 0, 1, .5) }, 'catwalk', 80); hop(C, it.x, it.y, 80 * unit(it), 9); };
+  const spotUp = async it => { await walk(C, { x: within(rel(it) - .2, .1, .9, .5), y: within(it.y + .04, 0, 1, .5) }, 'catwalk', 80); hop(C, rel(it), it.y, 80 * unit(it), 9); };
   const HELP = [
     // sits in the middle of everything until she is carried away
     async it => { await spotUp(it); pose(C, 'catmew', 'mrrp?'); A.forEach(a => pose(a, 'gasp', a.who ? 'Spot!' : 'no no no')); await hold(2.4); pose(C, 'catloaf', 'my place now'); LOOK(); A.forEach(a => pose(a, 'laugh', '')); await hold(2.6);
-      const a = pickOne(A), b = A[1 - a.who]; pose(b, 'love', ''); C.el.hidden = true; pose(a, 'carry', pickOne(['off you go', 'silly cat', 'excuse me'])); hearts(a.el, 3); await hold(3.4); Object.assign(C, { up: 0, z: 0, x: within(it.x - .24, .1, .9, .5), y: within(it.y + .1, 0, 1, .5) }); pose(C, 'catmeh', 'rude'); await hold(1.4); },
+      const a = pickOne(A), b = A[1 - a.who]; pose(b, 'love', ''); C.el.hidden = true; pose(a, 'carry', pickOne(['off you go', 'silly cat', 'excuse me'])); hearts(a.el, 3); await hold(3.4); Object.assign(C, { up: 0, z: 0, x: within(rel(it) - .24, .1, .9, .5), y: within(it.y + .1, 0, 1, .5) }); pose(C, 'catmeh', 'rude'); await hold(1.4); },
     // takes a fish and is gone
     async it => { await spotUp(it); pose(C, 'catwiggle', ''); await hold(1.6); const f = clearing(.1, .9); hop(C, C.x, within(it.y + .08, 0, 1, .5), 0); A.forEach(a => pose(a, 'gasp', a.who ? 'hey!' : 'bil! the fish!')); for (const x of [.9, .1]) await walk(C, { x, y: within(it.y + .1 + Math.random() * .2, 0, 1, .5) }, 'catthief', 280); await walk(C, f, 'catthief', 280); pose(C, 'cateat', 'nom nom'); A.forEach(a => pose(a, 'laugh', a.who ? 'that cat' : 'hahaha')); await hold(3); },
     // begs, gets a taste, and tells them what she thinks of it
-    async it => { await walk(C, { x: it.x, y: within(it.y + .09, 0, 1, .5) }, 'catwalk', 80); pose(C, 'catmew', 'mrrp?'); await hold(2); const a = pickOne(A); pose(a, 'love', 'a bit for you'); pose(C, 'cateat', 'nom nom'); hearts(C.el, 3); await hold(2.8); say(C, [['catmeh', 'needs fish'], ['catblep', 'blep'], ['catmew', 'more!']]); pose(a, 'laugh', 'haha'); await hold(2.2); },
+    async it => { await walk(C, { x: rel(it), y: within(it.y + .09, 0, 1, .5) }, 'catwalk', 80); pose(C, 'catmew', 'mrrp?'); await hold(2); const a = pickOne(A); pose(a, 'love', 'a bit for you'); pose(C, 'cateat', 'nom nom'); hearts(C.el, 3); await hold(2.8); say(C, [['catmeh', 'needs fish'], ['catblep', 'blep'], ['catmew', 'more!']]); pose(a, 'laugh', 'haha'); await hold(2.2); },
   ];
 
-  const seat = t => { const u = unit(t) / W(); A.forEach(a => hop(a, t.x + (a.who ? -10 : -84) * u, t.y, 96 * unit(t), -9)); hop(C, t.x + 90 * u, t.y, 92 * unit(t), -9); };
+  const seat = t => { const u = unit(t) / W(); A.forEach(a => hop(a, rel(t) + (a.who ? -10 : -84) * u, t.y, 96 * unit(t), -9)); hop(C, rel(t) + 90 * u, t.y, 92 * unit(t), -9); };
   let order = null;
   const cook = withSpot(async it => {
-    it = it ?? find('cook'); if (!it) return hold(1); if (!order && waiting()) return dine(); if (order === null) { const own = S.menu.filter(s => s.startsWith('m:')); order = { id: own.length && maybe(.25) ? pickOne(own) : pickOne(Object.keys(DISHES)) }; }
+    it = it ?? find('cook'); if (!it) return hold(1); aim(it); if (!order && waiting()) return dine(); if (order === null) { const own = S.menu.filter(s => s.startsWith('m:')); order = { id: own.length && maybe(.25) ? pickOne(own) : pickOne(Object.keys(DISHES)) }; }
     const { id, us } = order, r = recipe(id), [a, b] = maybe(.5) ? A : [A[1], A[0]], sa = a.who ? 1 : -1, sb = -sa, stove = r.way === 'dough' ? 'dough' : r.way, busy = r.way === 'dough' ? 'knead' : r.way === 'pot' ? 'stir' : 'toss'; let note; clearMeal();
     try {
-      await Promise.all([...A.map(x => walk(x, { x: within(it.x + (x.who ? .34 : -.34), .08, .92, .5), y: within(it.y - .03, 0, 1, .4) }, 'walk', 70)), walk(C, { x: within(it.x - .24, .1, .9, .3), y: within(it.y + .1, 0, 1, .5) }, 'catwalk', 60)]); pose(C, 'catsit', ''); posts(it);
+      await Promise.all([...A.map(x => walk(x, { x: within(rel(it) + (x.who ? .34 : -.34), .08, .92, .5), y: within(it.y - .03, 0, 1, .4) }, 'walk', 70)), walk(C, { x: within(rel(it) - .24, .1, .9, .3), y: within(it.y + .1, 0, 1, .5) }, 'catwalk', 60)]); pose(C, 'catsit', ''); posts(it);
       pose(a, 'jump', r.own ? "it's a secret!" : `${r.name}?`); pose(b, 'love', 'yes chef'); await hold(2.4);
       // getting everything ready
       let on = { [sa]: ['board', r.cut], [sb]: [r.way === 'dough' ? 'dough' : r.way === 'pan' ? 'bowl' : 'pot'] }; counter(it, on); pose(a, 'chop', 'chop chop'); pose(b, r.way === 'dough' ? 'knead' : r.way === 'pan' ? 'whisk' : 'stir', ''); await hold(5);
@@ -96,7 +96,7 @@ export const kitchenActs = () => {
       await dishUp(id); counter(it, { 0: ['secret'] }); LOOK(); pose(a, 'stand', 'ready?'); pose(b, 'shh', '3... 2... 1...'); await hold(2.6); meal.on = it; placeMeal(); counter(it, { 0: ['reveal'] }); pose(a, 'jump', 'TA-DA!'); pose(b, 'jump', r.own ? 'WOW!' : `${r.name}!`); A.forEach(x => hearts(x.el, 5)); await hold(3.6); counter(it, null);
       // to the table, or straight from the counter when there is none
       const t = find('dine'); if (!t) { for (const n of [.7, .4, 0]) { A.forEach(x => pose(x, r.eat ?? 'dine', 'yum')); eaten(n); await hold(2.4); } clearMeal(); order = null; return; }
-      const by = pickOne(A), pal = A[1 - by.who]; A.forEach(a => hop(a, a.x, within(it.y + .06, 0, 1, .5), 0)); pose(by, 'serve'); await hold(.45); meal.on = null; meal.by = by; const to = o => ({ x: within(t.x + o * node(t).offsetWidth / W(), .08, .92, .5), y: within(t.y - .04, 0, 1, .5) });
+      const by = pickOne(A), pal = A[1 - by.who]; A.forEach(a => hop(a, a.x, within(it.y + .06, 0, 1, .5), 0)); pose(by, 'serve'); await hold(.45); meal.on = null; meal.by = by; aim(t); const to = o => ({ x: within(rel(t) + o * node(t).offsetWidth / W(), .08, .92, .5), y: within(t.y - .04, 0, 1, .5) });
       await Promise.all([walk(by, to(-.28), 'serve', 42), walk(pal, to(.12), 'walk', 48), walk(C, to(.42), 'catwalk', 60)]); meal.by = null; meal.on = t; placeMeal(); by.to = null; seat(t); pose(by, 'love', 'dinner!'); pose(pal, 'jump', ''); pose(C, 'catmew', 'mrrp!'); order = null; await hold(1.6);
       if (!us) return dine(); if (idle()) { const r = node(t).getBoundingClientRect(); note = true; tag({ getBoundingClientRect: () => ({ left: r.left, width: r.width, top: r.bottom - 6 }) }, 'dinner is ready', 'tap the table to eat', () => live('dine', t), true); } /* on the cloth, so it hides nobody */ for (let i = 0; i < 8; i++) { const one = A[i % 2]; say(one, [['love', 'come and eat'], ['wave', 'over here'], ['stand', 'so hungry'], ['love', 'smells good']]); pose(A[1 - one.who], 'stand', ''); say(C, [['catmew', 'mrrp?'], ['catyip'], ['catsit', '']]); await hold(5); }
     } finally { if (note) document.querySelector('.gtag').hidden = true; counter(it, null); if (meal.on !== null && INDOORS[meal.on.n][2] === 'cook' || meal.by) clearMeal(); C.el.hidden = false; }
@@ -105,7 +105,7 @@ export const kitchenActs = () => {
   /* dinner: all three at the table. `it` is the table when she tapped it, and only then does it fill their tummies */
   const CHAT = [['how was today?', 'better now'], ['guess what', 'what?'], ['you have sauce', 'where?'], ['our first date...', 'my favourite day'], ['I made this bit', 'I can tell'], ['more rice?', 'always'], ['you are so pretty', 'stop it'], ['what about dessert?', 'YES'], ['Spot is staring', "don't look"], ['best chef ever', 'no, you']];
   const dine = withSpot(async it => {
-    const counts = !!it, t = it ?? meal.on ?? find('dine'); if (!meal.id || !t || !node(t)) return hold(1); const r = DISHES[meal.id] ?? { name: 'this' }, u = unit(t), at = o => within(t.x + o * u / W(), .04, .96, .5), y = within(t.y - .03, 0, 1, .5), fork = r.eat ?? 'dine'; meal.on = t; placeMeal(); if (counts && !meal.counted) { meal.counted = true; [0, 1].forEach(w => fill(w)); }
+    const counts = !!it, t = it ?? meal.on ?? find('dine'); if (!meal.id || !t || !node(t)) return hold(1); aim(t); const r = DISHES[meal.id] ?? { name: 'this' }, u = unit(t), at = o => within(rel(t) + o * u / W(), .04, .96, .5), y = within(t.y - .03, 0, 1, .5), fork = r.eat ?? 'dine'; meal.on = t; placeMeal(); if (counts && !meal.counted) { meal.counted = true; [0, 1].forEach(w => fill(w)); }
     if (A.some(a => !a.up || Math.abs(a.y - t.y) > .01)) await Promise.all([...A.map(a => walk(a, { x: at(a.who ? -4 : -96), y }, 'walk', 80)), walk(C, { x: at(100), y }, 'catwalk', 80)]);
     seat(t);
     const two = async (n, secs, words) => { together(n, words); await hold(secs); apart(); seat(t); }, tv = () => onTV();

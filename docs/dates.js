@@ -3,7 +3,7 @@
 import { S, el, pill, saveSettings } from './app.js';
 import { chibi, SKINS } from './chibi.js';
 import { isCalm } from './fx.js';
-import { A, C, PAIR, hold as pause, nudge, walk, hop, pose, face, together, apart, hearts, crumbs, down, tag, fill, sizes, looks, dress, node, X, Y, W, far, HALF, pickOne, maybe, horizon, door, startMusic, clearing } from './garden.js';
+import { rel, A, C, PAIR, hold as pause, nudge, walk, hop, pose, face, together, apart, hearts, crumbs, down, tag, fill, sizes, looks, dress, node, X, Y, W, far, HALF, pickOne, maybe, horizon, door, startMusic, clearing } from './garden.js';
 import { everyone, folk, goHome, mill } from './crowd.js';
 import { FILMS } from './films.js';
 import { mall, sings, cameron, upTheHill } from './outings.js';
@@ -270,7 +270,7 @@ function bringHome(n) {
 }
 export async function gift() {
   const it = fresh, d = it && node(it); fresh = null; if (!d) { const s = clearing(); await near(s.x, s.y, 'hug', 4, 'home sweet home'); apart('love'); return hold(1.2); }
-  const s = clearing(.3, .7); await both(s.x - .13, s.x + .13, s.y); say(A[0], 'jump', 'look what we got'); say(A[1], 'love', ''); d.classList.add('hop'); hearts(d, 6); tag(d, SOUVENIRS[it.n][0], 'from ' + Object.values(PLACES).find(p => p.gift === it.n).name + ', a souvenir'); A.forEach(a => face(a, it.x)); await hold(4); await near(s.x, s.y, 'hug', 4, 'best date'); hearts(PAIR.el, 5); await hold(1.5); apart('love'); await hold(1.2);
+  const s = clearing(.3, .7); await both(s.x - .13, s.x + .13, s.y); say(A[0], 'jump', 'look what we got'); say(A[1], 'love', ''); d.classList.add('hop'); hearts(d, 6); tag(d, SOUVENIRS[it.n][0], 'from ' + Object.values(PLACES).find(p => p.gift === it.n).name + ', a souvenir'); A.forEach(a => face(a, rel(it))); await hold(4); await near(s.x, s.y, 'hug', 4, 'best date'); hearts(PAIR.el, 5); await hold(1.5); apart('love'); await hold(1.2);
 }
 
 /* where shall we go? */

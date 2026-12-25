@@ -15,6 +15,8 @@
 .it img{display:block;width:100%;height:auto;pointer-events:none}.it.flip>*{scale:-1 1}
 .sway{transform-origin:50% 100%;animation:sway 6s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-1.3deg)}to{transform:rotate(1.3deg)}}
 .hop{animation:hop .5s ease-out}@keyframes hop{35%{transform:translateY(-16%) scale(.97,1.04)}75%{transform:scale(1.06,.94)}}
+#garden{-webkit-user-select:none;user-select:none}#garden :is(input,textarea){-webkit-user-select:text;user-select:text} /* a drag or a long press must not select the room like text */
+.it.picked.front{z-index:1500!important} /* in front of everything while she moves it, so it can always be grabbed */
 .it.picked{outline:2.5px dashed var(--rose);outline-offset:4px;border-radius:6px}
 /* the two of them. The feet are 84.8% of the way down the drawing */
 .actor{position:absolute;left:0;top:0;width:104px;margin:-121.7px 0 0 -52px;transform-origin:50% 84.8%}
@@ -53,7 +55,9 @@
 .dish{position:absolute;translate:-50% -100%;pointer-events:none}.dish img{display:block;width:100%}.dish .food{position:absolute;left:4%;width:92%;bottom:46%;transform-origin:50% 88%;transform:scale(var(--left));transition:transform .5s ease-out}.dish.deep .food{left:10%;width:80%;bottom:57%}.dish.own .food{left:14%;width:72%;height:auto;max-height:190%;object-fit:contain;border-radius:12%}
 .onhead{position:absolute;left:24%;top:-6%;width:52%}.behind .c-say{transform:translateY(-254px)}.actor.behind .spot .c-say{transform:translateY(-196px)}
 .it.cart .telly{left:14.5%;top:19.6%;width:55.6%;height:34.600%}.it.cart.flip .telly{left:30%}
-#garden .groom{right:12px;top:calc(env(safe-area-inset-top) + 18px);z-index:2100;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:64px;min-height:52px;padding:6px 10px 7px;font-size:15px;line-height:1;background:var(--card);border-radius:18px 14px 20px 12px;box-shadow:0 4px 14px #7a5a5a33;rotate:1.500deg;color:var(--rose);font-weight:700}#garden .groom[hidden]{display:none}.groom svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* the rooms are two screens wide: the far half is the same paper the other way round. .way is the door between them */
+.room{touch-action:none}.walls{inset:0;pointer-events:none}.walls>*{position:absolute}#garden .two{left:auto;scale:-1 1}.room .items{z-index:3}
+.way{position:absolute;translate:-50% -100%;z-index:4;perspective:700px}.way img{display:block;width:100%;pointer-events:none}.way .doorleaf{position:absolute;left:14.100%;top:18.800%;width:71.800%;height:79.500%;transform-origin:0 50%;transition:transform .5s ease-in-out}.way.open .doorleaf{transform:rotateY(-74deg)}.way b{position:absolute;left:0;right:0;top:1.500%;font:700 1em/1.25 Gwendolyn,cursive;color:#fffaf3;text-shadow:0 1px 2px #6b4630;white-space:nowrap}
 #garden .door{background:#fff6ec;opacity:0;pointer-events:none;z-index:2300}
 .gname{left:72px;top:calc(env(safe-area-inset-top) + 14px);z-index:2100;background:var(--card);padding:6px 18px 8px 16px;rotate:-1.5deg;border-radius:14px 18px 12px 20px;box-shadow:0 4px 14px #7a5a5a33;line-height:1.15}
 .gname b{display:block;font:700 34px/1 Gwendolyn,cursive;color:var(--rose)}.gname span{font-size:16px}
@@ -87,7 +91,7 @@
 @media(prefers-reduced-motion:reduce){.gacts{animation:none!important}.cl,.lamp,.twink,.sway,.hop,.quilt,.telly,.telly g,.work *,.disc i:before,.bulbs i,.gthings .song i,.it.music>img{animation:none!important}.dish .food{transition:none}.hopping{transition:none}.cl{left:20%}}
 
 /* a date: over the garden and the house, with a scene of its own. --u is one part of the drawing, --t where the wall ends and the floor starts */
-#garden .trip{inset:0;z-index:1500;overflow:hidden;background:#f3e4da}#garden .trip[hidden]{display:none}.tripping>:is(.outside,.room,.rtint,.rglow,.corner,.gname,.groom){display:none!important}.trip .items{position:absolute;inset:0}.trip .actor{filter:none!important}
+#garden .trip{inset:0;z-index:1500;overflow:hidden;background:#f3e4da}#garden .trip[hidden]{display:none}.tripping>:is(.outside,.room,.rtint,.rglow,.corner,.gname){display:none!important}.trip .items{position:absolute;inset:0}.trip .actor{filter:none!important}
 .trip .items{pointer-events:none;z-index:1}.tback{position:absolute;left:0;will-change:transform}.tback>img{position:absolute}.tback>img:first-child{left:0;top:0;width:100%;height:100%;object-fit:cover}.tground{position:absolute;left:0;bottom:0;width:100%;display:flex;will-change:transform;pointer-events:none}.tfloor{flex:none;width:calc(100% + 1px);margin-right:-1px;height:100%;object-fit:cover;object-position:50% 0;-webkit-mask:linear-gradient(#0000,#000 22px);mask:linear-gradient(#0000,#000 22px)}.tp{position:absolute;translate:-50% -100%;pointer-events:none}.textra{position:absolute;inset:0;pointer-events:none;z-index:1900}
 .tp.rise{transform-origin:50% 100%;animation:t-rise 4.6s ease-out}@keyframes t-rise{0%{scale:.2 0}30%{scale:.7 .3}60%{scale:.95 .65}100%{scale:1}}.tp.sag{transform-origin:50% 100%;scale:1.08 .78;transition:scale .5s}.tp.scuttle{animation:t-scuttle .3s linear infinite}@keyframes t-scuttle{0%,100%{rotate:-4deg}50%{rotate:4deg}}
 .hoop{position:absolute;left:-17px;top:-9px;width:34px;height:18px;border:5px solid #ee7d98;border-radius:50%}

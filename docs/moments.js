@@ -3,7 +3,7 @@ import { el, picSrc, pagesNow, showPage, S, saveSettings } from './app.js';
 import { THINGS, thisDay, ago } from './kept.js';
 import { isCalm } from './fx.js';
 import { roach } from './spot.js';
-import { A, BUG, C, PAIR, reach, hold, walk, hop, pose, face, together, apart, hearts, crumbs, withSpot, down, tag, find, node, within, clearing, HALF, X, Y, W, far, pickOne, maybe, settle, isEditing, here } from './garden.js';
+import { rel, aim, A, BUG, C, PAIR, reach, hold, walk, hop, pose, face, together, apart, hearts, crumbs, withSpot, down, tag, find, node, within, clearing, HALF, X, Y, W, far, pickOne, maybe, settle, isEditing, here } from './garden.js';
 
 /* her photos in the frames. Where the holes are, in parts of the drawing: across, down, wide, high */
 const HOLES = { frames: [[13, 17, 46, 60], [84, 10, 50, 38], [90, 67, 36, 24]].map(([x, y, w, h]) => [x / 150, y / 100, w / 150, h / 100]), bigframe: [[22 / 120, 22 / 140, 76 / 120, 82 / 140]] };
@@ -72,8 +72,8 @@ export const moments = () => ({
     await hold(1.2);
   },
   look: async () => {
-    const it = pickOne(here().items.filter(i => node(i)?.shots?.length)); if (!it) return; const one = pickOne(node(it).shots); let card;
-    try { await close('lean', 1.8, 'look, us!', { x: within(it.x, .2, .8, .5), y: .3 }); card = await holdUp(one, when(one.page)); together('lean', pickOne(['remember this?', 'my favourite one', 'we are so cute'])); await hold(5); hearts(PAIR.el, 5); together('hug', ''); await hold(5); apart('love'); } finally { card?.remove(); }
+    const it = pickOne(here().items.filter(i => node(i)?.shots?.length)); if (!it) return; aim(it); const one = pickOne(node(it).shots); let card;
+    try { await close('lean', 1.8, 'look, us!', { x: within(rel(it), .2, .8, .5), y: .3 }); card = await holdUp(one, when(one.page)); together('lean', pickOne(['remember this?', 'my favourite one', 'we are so cute'])); await hold(5); hearts(PAIR.el, 5); together('hug', ''); await hold(5); apart('love'); } finally { card?.remove(); }
     await hold(1.2);
   },
   /* rain. One umbrella is enough for two */

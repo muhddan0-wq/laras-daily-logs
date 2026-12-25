@@ -3,7 +3,7 @@
 // Run with a local server and open /test/. Uses its own records and removes them after.
 import { get, put, del, addMedia, dropMedia, makeBackup, readBackup, shrinkVideo, shrinkPhoto, cleanItems } from '../docs/lib.js';
 import { chibi, cleanUs, POSES, CHOICES } from '../docs/chibi.js';
-import { cleanGarden, cleanHome, cleanKitchen, KITCHEN, ROOM, INDOORS, OUTDOORS, cleanMenu, cleanFed, tummy, sizeOf, slimmer } from '../docs/kept.js';
+import { cleanGarden, cleanHome, cleanKitchen, TOPS, SMALL, KITCHEN, ROOM, INDOORS, OUTDOORS, cleanMenu, cleanFed, tummy, sizeOf, slimmer } from '../docs/kept.js';
 const log = (n, ok, x = '') => { o.textContent += `${ok ? 'PASS' : 'FAIL'} ${n} ${x}\n`; };
 const text = async b => new TextDecoder().decode(await b.arrayBuffer());
 try {
@@ -35,7 +35,7 @@ try {
   const gd = cleanGarden({ car: true, scene: 'constructor', weather: 'hail', items: [{ n: 'cherry', x: 9, y: 'a', k: 99 }, { n: '<img>' }, null, { n: 'toString' }] });
   log('a garden only holds what the app knows', gd.scene === 'meadow' && gd.weather === 'clear' && gd.items.length === 1 && gd.items[0].x === 1 && gd.items[0].y === .5 && gd.items[0].k === 1.8 && cleanGarden().items.length > 9 && cleanGarden({ car: true, items: [] }).items.length === 0);
   const hm = cleanHome({ tuned: true, wall: 'constructor', floor: 'check', items: [{ n: 'lamp', x: 9, on: false }, { n: 'cherry' }, null, { n: 'toString' }, { n: 'tv' }] });
-  log('a house only holds what the app knows, and remembers which lamps are off', hm.wall === 'rose' && hm.floor === 'check' && hm.items.map(i => i.n).join() === 'lamp,tv' && hm.items[0].x === 1 && hm.items[0].on === false && hm.items[1].on === true && cleanHome().items.length > 9 && cleanHome('x').been === false && cleanHome({ tuned: true, items: [] }).items.length === 0);
+  log('a house only holds what the app knows, and remembers which lamps are off', hm.wall === 'rose' && hm.floor === 'check' && hm.items.map(i => i.n).join() === 'lamp,tv' && hm.items[0].x === 2 && hm.items[0].on === false && hm.items[1].on === true && cleanHome().items.length > 9 && cleanHome('x').been === false && cleanHome({ tuned: true, items: [] }).items.length === 0);
   const kt = cleanKitchen({ wall: 'constructor', floor: 'tile', items: [{ n: 'island-pink', x: 9, k: 99 }, { n: 'cherry' }, null, { n: 'toString' }, { n: 'tvcart', on: false }] }), fresh = cleanKitchen();
   log('a kitchen only holds what the app knows, and a new one can be cooked and eaten in', kt.wall === 'tiles' && kt.floor === 'tile' && kt.items.map(i => i.n).join() === 'island-pink,tvcart' && kt.items[0].x === 1 && kt.items[0].k === 1.8 && kt.items[1].on === false && cleanKitchen({ items: [] }).items.length === 0 && ['cook', 'dine', 'tv'].every(h => fresh.items.some(i => INDOORS[i.n][2] === h)) && cleanHome().items.every(i => Object.values(ROOM).some(s => Object.hasOwn(s, i.n))));
   // music in the house
@@ -57,6 +57,12 @@ try {
   log('looks saved before hair had lengths are kept', old[0].hair === 'long' && old[0].len === 'l' && old[0].top === 'dress' && old[0].extra === 'cat' && old[1].hair === 'fluffy' && old[1].len === 'm' && old[1].eyes === 'sleepy' && cleanUs([{ hair: 'pony', len: 'x' }])[0].len === 'x');
   log('every animation draws, and has a name an old version can skip', Object.keys(POSES).every(p => /^[a-z]+$/.test(p) && (POSES[p].two ? [2] : [0, 1]).every(w => !/undefined|NaN/.test(chibi(p, w, cleanUs())))));
   log('the menu and their tummies survive nonsense', cleanMenu(['m:javascript:alert(1)', 's:cake', 's:cake', 5]).join() === 's:cake' && cleanMenu('x').length === 0 && cleanFed('x')[1].n === 0 && cleanFed([{ at: 'x', n: NaN }])[0].n === 0 && cleanFed([0, { at: 5, n: 99 }])[1].n === 10);
+  // the wider rooms
+  { const at = (n, x) => ({ n, x, y: .5, k: 1 }), h = cleanHome({ tuned: true, items: [at('plant', .07), at('plant', 1.9), at('plant', 7), at('plant', -3)] }).items.map(i => i.x), k = cleanKitchen({ items: [at('plant', .07), at('plant', -.9), at('plant', 7), at('plant', -3)] }).items.map(i => i.x), g = cleanGarden({ car: true, items: [{ n: 'tulips', x: 1.9, y: .5 }] }).items[0].x;
+    log('old furniture stays put, and there is room for more on the right and in the kitchen on the left', h.join() === '.07,1.9,2,0'.replace('.07', '0.07') && k.join() === '0.07,-0.9,1,-1' && g === 1, [h, k, g].join(' | ')); }
+  // small things on tables
+  { const t = { n: 'table', x: .4, y: .4, k: 1, id: 3 }, v = { n: 'vase', x: .4, y: .4, k: 1, top: [3, .5, .4] }, on = l => cleanHome({ tuned: true, items: l }).items, a = on([t, v]), plain = on([{ n: 'table', x: .4, y: .4, k: 1 }])[0];
+    log('small things stay on their table, and stand on the floor when it is gone', a[0].id === 3 && a[1].top.join() === '3,0.5,0.4' && !on([v])[0].top && !on([t, { ...v, n: 'couch-pink' }])[1].top && !on([t, { ...v, top: ['x', 1, 1] }])[1].top && !('id' in plain) && !('top' in plain) && [...SMALL].every(n => Object.hasOwn(INDOORS, n) && !Object.hasOwn(TOPS, n)) && ['lamp', 'tablelamp', 'vase', 'bear'].every(n => SMALL.has(n)) && Object.keys(TOPS).every(n => Object.hasOwn(INDOORS, n)), JSON.stringify(a)); }
   // the question of the day
   { const K = await import('../docs/kept.js'), { QUESTIONS } = await import('../docs/questions.js'), id = () => crypto.randomUUID(), one = (by, day, q) => ({ id: id(), by, day, q }), a = one(0, '2026-12-28', 'hers'), b = one(1, '2026-12-28', 'his'), c = one(1, '2026-12-29', 'late');
     const s = K.scheduled([c, b, a]), s2 = K.scheduled([a, c, b]); log('both phones ask our own questions on the same days', s['2026-12-28'].q === 'hers' && s['2026-12-29'].q === 'his' && s['2026-12-30'].q === 'late' && Object.keys(s).every(d => s[d].id === s2[d].id) && K.scheduled([one(0, '2026-12-31', 'x'), one(1, '2026-12-31', 'y')])['2027-01-01'].q === 'y');
