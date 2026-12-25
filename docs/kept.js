@@ -9,7 +9,7 @@ export const THINGS = {
   friends: { bunny: ['bunny', 50, 'pal'], frog: ['frog', 46, 'pal'], snail: ['snail', 46, 'pal'], mochi: ['mochi cat', 56, 'pal'], mushroom: ['shy mushroom', 42, 'pal'], duck: ['duck', 38, 'pal'], bee: ['round bee', 38, 'pal'] },
 };
 // What we bring home from a date (dates.js). They are in the drawer once we have been there.
-export const SOUVENIRS = { bear: ['the bear I won', 66, ''], tub: ['popcorn tub', 52, ''], shells: ['jar of shells', 46, ''], mortar: ['a tiny mortar', 62, ''], kite: ['our kite', 74, 'wall'], strip: ['photo booth strip', 44, 'wall'] };
+export const SOUVENIRS = { bear: ['the bear I won', 66, ''], tub: ['popcorn tub', 52, ''], shells: ['jar of shells', 46, ''], mortar: ['a tiny mortar', 62, ''], kite: ['our kite', 74, 'wall'], strip: ['photo booth strip', 44, 'wall'], goldmic: ['the golden microphone', 46, ''], globe: ['Cameron in a globe', 70, '', [[.5, .42, 70]]] };
 // What lives in the pond, and what it says about itself.
 export const FISH = { koi: ['a koi', 'pretty, and knows it'], gold: ['a goldfish', 'already forgot you'], moon: ['a moon fish', 'only awake at night'], keli: ['ikan keli', 'handsome moustache'], puffer: ['a puffer fish', 'not angry, just round'], squid: ['a sotong', 'very lost'], turtle: ['a turtle', 'in no hurry'], duck: ['a rubber duck', 'whose is this?'], boot: ['an old boot', 'size 42, one careful owner'], sock: ['the missing sock', 'so THIS is where it went'], bottle: ['a letter in a bottle', 'it says: hi'], heart: ['a pink stone heart', 'keep this one'] };
 // The house. `wall` hangs on the wall. Anything with lights can be switched on and off.
@@ -61,6 +61,20 @@ export const cleanHome = h => ({
 export const cleanKitchen = h => ({ wall: Object.hasOwn(WALLS, h?.wall) ? h.wall : 'tiles', floor: Object.hasOwn(FLOORS, h?.floor) ? h.floor : 'mint', items: things(h?.items, INDOORS, COOK) });
 // Dates and fishing: what we brought home, what we met in the pond, whether Spot comes along, and the last day a memory was told.
 export const cleanOutings = o => ({ gifts: Object.keys(SOUVENIRS).filter(n => o?.gifts?.includes?.(n)), fish: Object.keys(FISH).filter(n => o?.fish?.includes?.(n)), spot: o?.spot !== false, day: String(o?.day ?? '').slice(0, 20), roach: within(o?.roach, 0, 8e15, 0) }); // roach: when the next cockroach comes
+// The question of the day. log: what we answered on which day, Lara first. own: questions we wrote. out: what still has to go to the other phone.
+export const LONG = 400, ASKED = 160, dayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const isDay = d => /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d), words = (t, n) => typeof t === 'string' ? t.trim().slice(0, n) : '';
+export function cleanDaily(d) {
+  const log = Object.fromEntries(Object.entries(d?.log ?? {}).filter(([day, e]) => isDay(day) && words(e?.q, 1)).sort(([a], [b]) => a < b ? 1 : -1).slice(0, 2000).map(([day, e]) => [day, { q: words(e.q, 200), a: [0, 1].map(i => words(e.a?.[i], LONG) || null) }]));
+  const own = (Array.isArray(d?.own) ? d.own : []).filter((o, i, l) => /^[\w-]{36}$/.test(o?.id) && isDay(o.day) && words(o.q, 1) && l.findIndex(x => x?.id === o.id) === i).slice(-500).map(o => ({ id: o.id, q: words(o.q, ASKED), by: o.by === 0 ? 0 : 1, day: o.day }));
+  return { log, own, out: (Array.isArray(d?.out) ? d.out : []).filter(p => /^[\w-]{36}$/.test(p?.id) && p.daily).slice(-200) };
+}
+// Which of our own questions is asked on which day. Both phones work it out the same way, also when we picked the same day.
+export function scheduled(own) {
+  const days = {}; for (const o of [...own].sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.by - b.by || (a.id < b.id ? -1 : 1))) { let d = o.day; while (days[d]) d = dayOf(new Date(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8) + 1)); days[d] = o; } return days;
+}
+// A backup and what is on the phone now, together.
+export const bothDaily = (a, b) => cleanDaily({ log: Object.fromEntries([...new Set([...Object.keys(a.log), ...Object.keys(b.log)])].map(d => { const x = a.log[d] ?? b.log[d], y = b.log[d] ?? x; return [d, { q: x.q, a: [0, 1].map(i => x.a[i] ?? y.a[i]) }]; })), own: [...a.own, ...b.own], out: a.out });
 export const cleanMenu = m => [...new Set(Array.isArray(m) ? m : [])].filter(s => /^(s:[a-z-]+|f:[a-z]+|m:[\w-]{36})$/.test(s)).slice(0, 60);
 export const cleanFed = f => [0, 1].map(i => ({ at: within(f?.[i]?.at, 0, 8e15, 0), n: within(f?.[i]?.n, -4, 10, 0) })); // one for each of them
 

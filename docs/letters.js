@@ -1,8 +1,9 @@
 // Our scrapbook: the letters our two phones send each other. A letter is a diary page with a `letter` mark, so it is written, drawn on and backed up like any page.
 import { get, put, keepLetter, cleanPage, cleanMedia } from './lib.js';
 import { newCode, readCode, showCode, lock, list, drop, send, fetchLetter } from './post.js';
-import { S, el, pill, pop, sheet, toast, oops, card, when, blank, flush, lettersNow, newPage, showPage, shut, go } from './app.js';
+import { S, saveSettings, el, pill, pop, sheet, toast, oops, card, when, blank, flush, lettersNow, newPage, showPage, shut, go } from './app.js';
 import { openGarden, backHere, delivery } from './garden.js';
+import { arrived, sendAgain, showDaily } from './daily.js';
 import { chibi } from './chibi.js';
 import { burst } from './fx.js';
 
@@ -10,6 +11,7 @@ const $ = s => document.querySelector(s);
 export const NAMES = ['Lara', 'Danial']; // in the same order as the two characters
 let mine = null; // who holds this phone, and our secret code. Kept apart from the settings, so it is never in a backup
 let ready = [], refused = false;
+export const whose = () => mine ? mine.me : null;
 const later = new Set(); // read, but not kept yet: brought again on the next visit
 export const waiting = () => ready.find(p => !later.has(p.id));
 const count = async () => { ready = (await lettersNow()).filter(p => p.letter.state === 'new').reverse(); $('#toScrap small').textContent = ready.length ? `${NAMES[ready[0].letter.from]} has a letter for you` : 'letters from us to us'; };
@@ -23,17 +25,18 @@ async function deliver(p) {
   await send(mine.code, 1 - mine.me, p, media); p.letter.state = 'sent'; await put('pages', p);
 }
 async function round() {
-  const { me, code } = mine; let fresh = 0;
+  const { me, code } = mine; let fresh = 0, news = '';
   for (const p of await lettersNow()) if (p.letter.state === 'out') await deliver(p);
   for (const id of await list(code, me)) {
     if (!await get('pages', id)) try {
-      const got = await fetchLetter(code, me, id); if (!got) continue;
+      const got = await fetchLetter(code, me, id); if (!got) continue; if (got.page.daily) { news = await arrived(got.page.daily, me) || news; await drop(code, me, id); continue; }
       const p = cleanPage(got.page); // 'doodle' pictures leave the phone together with the letter they are on
       await keepLetter({ ...p, stars: 0, edited: Date.now(), letter: { from: 1 - me, at: p.letter?.at ?? Date.now(), state: 'new' } }, (await Promise.all(got.media.map(cleanMedia))).map(m => ({ ...m, kind: 'doodle' }))); fresh++;
     } catch (e) { e?.name === 'QuotaExceededError' ? oops(e) : console.warn('a letter stays in the mailbox', e); continue; }
     await drop(code, me, id);
   }
-  refused = false; if (!fresh) return;
+  for (const p of [...S.daily.out]) { await send(code, 1 - me, p, []); S.daily.out = S.daily.out.filter(x => x.id !== p.id); saveSettings(); }
+  refused = false; if (news) toast(news); if (!fresh) return;
   await count(); $('#toGarden small').textContent = letterNews(); toast(delivery() ? `${NAMES[1 - me]} has a letter for you` : `${NAMES[1 - me]} sent you a letter. It is waiting in the garden`);
 }
 let busy = null, looked = 0;
@@ -41,6 +44,8 @@ export function check(now) { // at most once a minute, whenever she opens the ap
   if (!mine || !navigator.onLine || (!now && Date.now() - looked < 6e4)) return busy;
   looked = Date.now(); return busy ??= round().catch(e => { console.warn(e); refused = !!e.refused && Date.now() - mine.since > 12e4; }).finally(() => { busy = null; }); // a new lock takes Cloudflare up to a minute to spread
 }
+// Something new has to go out. If the post is busy just now, right after that.
+export const sendSoon = () => { if (mine) (busy ?? Promise.resolve()).then(() => check(true)); };
 export async function openPost() {
   mine = await get('kv', 'post') ?? null; await count(); check(true);
   document.addEventListener('visibilitychange', () => document.hidden || check()); addEventListener('online', () => check(true));
@@ -88,7 +93,7 @@ async function sendLetter(p) {
 function setUp() {
   sheet('who holds this phone?', el('div', { className: 'grid us two' }, ...NAMES.map((n, i) => { const b = el('button', { onclick: () => connect(i) }); b.innerHTML = chibi('wave', i, S.us, "I'm " + n); return b; })));
 }
-const save = async (me, code) => { mine = { me, code, since: Date.now() }; refused = false; await put('kv', mine, 'post'); };
+const save = async (me, code) => { mine = { me, code, since: Date.now() }; refused = false; await put('kv', mine, 'post'); sendAgain(me); showDaily(); };
 const sorry = (e, no) => { console.warn(e); toast(e.refused ? no : 'The mailbox did not answer. Check the internet and try again'); };
 function connect(me) {
   const other = NAMES[1 - me], box = el('input', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, maxLength: 40, className: 'code' }); box.setAttribute('aria-label', 'Our secret code');

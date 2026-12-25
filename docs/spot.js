@@ -39,6 +39,10 @@ const notes = [[30, 60], [214, 40]].map(([x, y], i) => `<g class="s-up d${i}">${
 const ice = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-14-10L0-16L14-10V8L0 15L-14 8Z" fill="#c4e6f5" stroke="#7fb2cf" stroke-width="2.5" stroke-linejoin="round"/><path d="M-14-10L0-4L14-10M0-4V15" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></g>`;
 // A cockroach, looking to the right. The ground is at y 0.
 export const roach = `<g stroke="${INK}" stroke-width="2" stroke-linejoin="round"><g fill="none" stroke-width="2.6">${[-15, -9, -3, 3, 9, 15].map((x, i) => `<path class="r-leg" d="M${x} -8l${x < 0 ? -4 : 4} ${i % 2 ? 9 : 7}"/>`).join('')}</g><g fill="none"><path class="r-feel" d="M21 -17Q30 -34 44 -32"/><path class="r-feel" d="M23 -15Q36 -26 47 -20"/></g><path d="M20 -14C20 -23 6 -27 -8 -25C-22 -23 -30 -14 -30 -9C-22 -4 8 -4 20 -14Z" fill="#8a4b2a"/><path d="M-28 -10Q-8 -12 14 -20M-4 -25Q-2 -14 -8 -6" fill="none" stroke="#5f2f1a"/><path d="M-14 -22Q-6 -24 2 -22" fill="none" stroke="#c98250" stroke-width="2.6"/><path class="r-wing" d="M12 -20C0 -40 -30 -44 -40 -34C-34 -24 -10 -18 12 -20Z" fill="#c98250" opacity=".85"/><circle cx="20" cy="-14" r="7.5" fill="#6d3a20"/><circle cx="22" cy="-16" r="2.8" fill="#fff" stroke-width="1.2"/><circle cx="22.8" cy="-16" r="1.2" fill="#120c0f" stroke="none"/></g>`;
+// her eyes, when the rest of her cannot be seen
+export const eyesOnly = '<svg viewBox="0 0 60 30" aria-hidden="true"><g class="s-peep"><ellipse cx="15" cy="15" rx="11" ry="10" fill="#f4dc4e"/><ellipse cx="45" cy="15" rx="11" ry="10" fill="#f4dc4e"/><ellipse cx="15" cy="15" rx="4" ry="8" fill="#17131c"/><ellipse cx="45" cy="15" rx="4" ry="8" fill="#17131c"/><circle cx="18" cy="10" r="2.200" fill="#fff"/><circle cx="48" cy="10" r="2.200" fill="#fff"/></g></svg>';
+const suds = l => `<g class="s-suds">${l.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fdfeff" stroke="#c4dcea" stroke-width="1.800"/><circle cx="${x - r * .3}" cy="${y - r * .35}" r="${r * .22}" fill="#d9ecf6"/>`).join('')}</g>`;
+const cucumber = (x, y, r) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#dff0bd" stroke="#6fa04e" stroke-width="3"/>${[0, 72, 144, 216, 288].map(a => `<ellipse cy="${-r * .5}" rx="1.800" ry="3.200" fill="#b4d488" transform="rotate(${a})"/>`).join('')}</g>`;
 const slumped = eyes => tail('sit') + `<g class="s-belly">${pic('slump')}</g>` + pic('slumpfront') + head(110, 62, eyes, 'smile', eyes === 'shut' ? 9 : 0);
 const onBack = (eyes, mouth) => tail('back') + `<g class="s-hind">${pic('hinda')}</g><g class="s-belly">${pic('back')}</g><g class="s-hind b">${pic('hindb')}</g>` + head(50, 122, eyes, mouth, -24) + `<g class="s-paws">${pic('curled')}</g>`;
 const seated = (eyes, mouth) => tail('sit') + `<g class="s-body">${pic('sit')}</g>` + pic('paws') + head(110, 60, eyes, mouth);
@@ -76,6 +80,13 @@ export const CATS = {
   // with music on: nodding along, and up on her back legs
   catbop: { say: '', draw: () => `<g class="s-groove">${seated('happy', 'smile')}</g>` + notes },
   catjive: { say: '', draw: () => `<g class="s-jive" transform="translate(-46 -128) scale(1.62)">${held('hang')}${held('face')}</g>` + notes },
+  // singing along, bath time, and what she steals
+  cathowl: { say: 'AWOOOO', draw: () => tail('sit') + `<g class="s-body">${pic('sit')}</g>` + pic('paws') + `<g class="s-howl">${head(110, 56, 'shut', 'yip', -14)}</g>` + notes },
+  catfoam: { say: '...', out: true, draw: () => seated('flat', 'flat') + suds([[92, 14, 15], [112, 6, 18], [132, 14, 14], [104, -8, 12], [122, -10, 9], [76, 128, 16], [98, 136, 14], [140, 130, 17], [160, 138, 12], [110, 92, 13], [96, 96, 9], [124, 98, 10]]) },
+  cattub: { say: '', out: true, draw: () => `<g transform="translate(0 24)">${head(110, 60, 'flat', 'flat')}${suds([[92, 12, 13], [112, 4, 16], [132, 12, 13], [112, -10, 10]])}</g>` },
+  catpuff: { say: '', out: true, draw: () => `<g transform="translate(110 160) scale(1.240 1.160) translate(-110 -160)">${seated('happy', 'smile')}</g>` + [[20, 40], [216, 30], [226, 104], [4, 104]].map(([x, y], i) => `<g class="s-up d${i % 3}"><path transform="translate(${x} ${y}) scale(1.500)" d="M0-10Q1-1 10 0Q1 1 0 10Q-1 1-10 0Q-1-1 0-10Z" fill="#f3c767"/></g>`).join('') },
+  catspa: { say: '', out: true, draw: () => `<g class="s-body">${pic('dome')}</g><g class="s-tail wrap">${pic('tailwrap')}</g><g class="s-body">${head(84, 92, 'shut', 'smile')}${cucumber(65, 93, 14)}${cucumber(103, 93, 14)}</g>` },
+  catcuke: { say: '', out: true, draw: () => speed(cucumber(186, 104, 15)) },
   catblep: { say: 'blep', draw: () => seated('silly', 'blep') },
 };
 for (const c of Object.values(CATS)) c.cat = true;

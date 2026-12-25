@@ -136,6 +136,18 @@ export const POSES = {
   kite: { say: '', out: true, eyes: 'open', mouth: 'open' },
   bags: { say: '', out: true, eyes: 'open', mouth: 'wobble' },
   brolly: { say: '', out: true, two: true, eyes: 'happy', mouth: 'smile', first: { eyes: 'open', mouth: 'smile' } },
+  // singing, the evenings at home, and strawberries
+  sing: { say: 'la la laa', out: true, eyes: 'happy', mouth: 'open' },
+  high: { say: 'LAAAAA', out: true, eyes: 'strain', mouth: 'big' },
+  candle: { say: '', out: true, eyes: 'open', mouth: 'small' },
+  puppet: { say: '', out: true, eyes: 'happy', mouth: 'open' },
+  mask: { say: '', out: true, eyes: 'shut', mouth: 'smile' },
+  masked: { say: '', out: true, eyes: 'open', mouth: 'tiny' },
+  maskone: { say: '', out: true, eyes: 'shut', mouth: 'smile' },
+  pillow: { say: '', out: true, eyes: 'happy', mouth: 'smile' },
+  swing: { say: '', out: true, eyes: 'cross', mouth: 'open' },
+  berry: { say: 'yum', out: true, eyes: 'happy', mouth: 'small' },
+  basket: { say: '', out: true, eyes: 'open', mouth: 'smile' },
   cocoa: { say: '', out: true, two: true, eyes: 'happy', mouth: 'smile', first: { eyes: 'shut', mouth: 'smile' } },
   ...CATS,
 };
@@ -188,7 +200,7 @@ const arm = (side, c, skin, sleeve = 'full', size = 0, tool = '') => {
     + (sleeve === 'none' ? '' : sleeve === 'puff' ? `<ellipse cx="${x + s * 2.5}" cy="${y + 3}" rx="${thick * .72}" ry="${thick * .66}" fill="${c}" stroke="${INK}" stroke-width="1.5"/>${line(`M${x - thick * .3} ${y + 9}q${thick * .3} 3 ${thick * .7} 0`, dark(c, .84), 1.4)}` : `<path d="${half}" stroke="${sleeve === 'short' ? INK : c}" stroke-width="${sleeve === 'short' ? thick + .6 : thin}"/>${sleeve === 'short' ? `<path d="${half}" stroke="${c}" stroke-width="${thin + .6}"/>` : ''}`) + '</g>';
 };
 
-const HELD = ['love', 'boba', 'plush', 'guitar', 'snack', 'give', 'note', 'map', 'carry', 'cradle', 'waltz']; // things in their hands are drawn between the body and the arms
+const HELD = ['love', 'boba', 'plush', 'guitar', 'snack', 'give', 'note', 'map', 'carry', 'cradle', 'waltz', 'pillow', 'basket']; // things in their hands are drawn between the body and the arms
 const puff = (x, y, s, c = '#c9d27a') => `<path transform="translate(${x} ${y}) scale(${s})" d="M-15 8C-26 8-25-7-14-7C-13-19 5-20 8-10C20-13 26 4 14 8C10 15-8 15-15 8Z" fill="${c}" stroke="#7f8a3a" stroke-width="${2.6 / s}"/>`;
 const drop = (x, y, c = '#9ccbe6') => P(`M${x} ${y}Q${x - 6} ${y + 10} ${x} ${y + 13}Q${x + 6} ${y + 10} ${x} ${y}Z`, c);
 const TEAR = '#9ccbe6', ha = (x, y, i, say = 'ha') => `<text class="c-up d${i}" x="${x}" y="${y}" font-size="26" fill="#b9607a">${say}</text>`;
@@ -203,7 +215,11 @@ const TOOL = {
 };
 // a picture in a hand, drawn upright around the hand
 const held_ = (n, w, h, y = 0) => `<image href="${new URL('art/dates/' + n + '.webp', import.meta.url).href}" x="${-w / 2}" y="${y - h}" width="${w}" height="${h}"/>`;
-Object.assign(TOOL, { vape: `<rect x="-6" y="-14" width="12" height="32" rx="5" fill="#c9b6e8" ${edge}/><rect x="-3.500" y="-22" width="7" height="9" rx="3" fill="#5f474d"/><circle cx="0" cy="4" r="2.500" fill="#fff6d8"/>`, satay: held_('stick', 26, 52, 20), apam: held_('apam', 46, 33, 8), sandwich: held_('sandwich', 44, 32, 8) });
+Object.assign(TOOL, { vape: `<rect x="-6" y="-14" width="12" height="32" rx="5" fill="#c9b6e8" ${edge}/><rect x="-3.500" y="-22" width="7" height="9" rx="3" fill="#5f474d"/><circle cx="0" cy="4" r="2.500" fill="#fff6d8"/>`, satay: held_('stick', 26, 52, 20), apam: held_('apam', 46, 33, 8), sandwich: held_('sandwich', 44, 32, 8), berry: held_('berry', 34, 38, 14),
+  mic: stroke2('M1 18L0-2', '#4b4550', 7) + `<circle cx="0" cy="-12" r="10.500" fill="#d5dbe0" ${edge}/>` + line('M-7-16Q0-10 7-16M-9-10Q0-4 9-10M0-22V-2', '#8d99a3', 1.600) + `<circle cx="0" cy="3" r="3" fill="#ee7d98"/>`, candle: `<path class="c-flame" d="M0-46Q-10-32 0-24Q10-32 0-46Z" fill="#f7a850"/><path d="M0-38Q-5-31 0-26Q5-31 0-38Z" fill="#fff6d8"/>` + line('M0-24V-20', INK, 2) + `<rect x="-7" y="-20" width="14" height="34" rx="3" fill="#fff6e6" ${edge}/>` });
+// a paper face mask with holes for the eyes and the mouth, and slices of cucumber to go on top
+const SHEET = '<path fill-rule="evenodd" d="M38 92C40 66 64 58 100 58S160 66 162 92C163 122 144 138 118 139H82C56 138 37 122 38 92ZM38 98A24 21 0 1 0 86 98A24 21 0 1 0 38 98ZM114 98A24 21 0 1 0 162 98A24 21 0 1 0 114 98ZM85 122A15 9 0 1 0 115 122A15 9 0 1 0 85 122Z" fill="#e2f4ea" stroke="#a9cdbb" stroke-width="1.800"/>', SLICE = x => `<g transform="translate(${x} 98)"><circle r="21" fill="#dff0bd" stroke="#6fa04e" stroke-width="4"/>${[0, 60, 120, 180, 240, 300].map(a => `<ellipse cx="0" cy="-10" rx="2.600" ry="5" fill="#b4d488" transform="rotate(${a})"/>`).join('')}</g>`;
+const housed = (n, x, y, w, h) => `<image href="${new URL('art/house/' + n + '.webp', import.meta.url).href}" x="${x}" y="${y}" width="${w}" height="${h}"/>`, dated = (n, x, y, w, h) => housed(n, x, y, w, h).replace('art/house', 'art/dates');
 const bag = (x, f) => `<g transform="translate(${x} 176)">${line('M-9 0Q-7-15 0-15T9 0', '#a87c5d', 2.500)}<rect x="-14" y="0" width="28" height="30" rx="3" fill="${f}" ${edge}/>${heart(0, 16, .7, '#fff8ee')}</g>`;
 const HEAD = 'M34 90C34 52 62 34 100 34S166 52 166 90C166 123 146 140 119 141H81C54 140 34 123 34 90Z';
 const tunes = l => l.map(([x, y, i]) => `<g class="c-up d${i}">${line(`M${x} ${y}V${y - 20}L${x + 12} ${y - 24}V${y - 5}`, '#b9607a', 3)}<ellipse cx="${x - 4}" cy="${y}" rx="5" ry="4" fill="#b9607a"/><ellipse cx="${x + 8}" cy="${y - 4}" rx="5" ry="4" fill="#b9607a"/></g>`).join('');
@@ -243,6 +259,9 @@ const PROPS = {
   vomit: { head: `<ellipse class="c-sick" cx="100" cy="114" rx="62" ry="24" fill="#a8c25a" opacity=".45"/><g class="c-spew"><path d="M90 118C92 150 84 178 74 208H128C118 178 109 150 110 118Q100 112 90 118Z" fill="#b9cf52" stroke="#76862e" stroke-width="3"/>${line('M97 126Q98 165 92 200M106 130Q106 168 112 200', '#dbe78f', 3)}${dots([[95, 150], [104, 172], [92, 188]], 3.6, '#e58a4e')}${dots([[103, 142], [98, 180], [112, 194]], 3, '#8fa53a')}</g>`, front: `<g class="c-puddle"><path d="M44 210C46 198 74 202 84 199C104 194 122 202 138 200C158 200 160 214 146 217C120 224 70 224 54 219C46 217 43 214 44 210Z" fill="#b9cf52" stroke="#76862e" stroke-width="3"/>${dots([[70, 210], [126, 211]], 4, '#e58a4e')}${dots([[96, 214], [142, 208]], 3, '#8fa53a')}</g>` },
   map: { front: `<g class="c-toy"><rect x="80" y="142" width="40" height="58" rx="7" fill="#4b4550" ${edge}/><rect x="84" y="148" width="32" height="46" rx="3" fill="#dff0dc"/>${line('M88 190L98 172L108 176L112 152', '#7fb2cf', 5)}${heart(111, 156, .55)}</g>` },
   shy: { front: `<g class="c-up">${heart(152, 44, 1)}</g>` }, cross: { front: `<g class="c-puff">${line('M156 44Q166 34 162 26M168 52Q180 46 180 36', '#d98a9a', 4)}</g>` },
+  sing: { R: TOOL.mic, front: tunes([[6, 40, 0], [186, 34, 1]]) }, high: { R: TOOL.mic, front: tunes([[4, 40, 0], [188, 30, 1], [176, 0, 2]]) + `<g class="c-toot2">${line('M30 34L16 20M172 34L186 20M100 2V-14', '#f3a03c', 5)}</g>` },
+  candle: { R: TOOL.candle, back: '<circle class="c-glow" cx="150" cy="96" r="80" fill="#ffd98a" opacity=".3"/>' }, puppet: { }, mask: { head: SHEET + SLICE(62) + SLICE(138) }, masked: { head: SHEET }, maskone: { head: SHEET + SLICE(62) },
+  pillow: { front: housed('pillow', 52, 142, 96, 71) }, swing: { front: `<g class="c-swung">${housed('pillow', 44, -34, 112, 83)}</g>` }, berry: { R: TOOL.berry }, basket: { front: dated('basket', 60, 138, 80, 71) },
   vape: { R: TOOL.vape }, satay: { R: TOOL.satay }, apam: { R: TOOL.apam }, sandwich: { R: TOOL.sandwich }, kite: { }, bags: { front: bag(38, '#ee8fa6') + bag(162, '#a9c6ea') + bag(24, '#f7dd97') },
   cough: { front: `<g class="c-spray">${puff(40, 128, 1, '#fffdf9')}${puff(20, 118, .7, '#fffdf9')}${puff(160, 126, .9, '#fffdf9')}</g>` },
   hot: { head: `<g class="c-hot"><ellipse cx="54" cy="118" rx="20" ry="15" fill="#f0503c" opacity=".5"/><ellipse cx="146" cy="118" rx="20" ry="15" fill="#f0503c" opacity=".5"/><ellipse cx="100" cy="106" rx="9" ry="7" fill="#f0503c" opacity=".5"/></g>`, front: `<g class="c-spray">${P('M96 136Q84 150 96 162Q92 150 104 148Q112 158 106 166Q124 154 112 136Z', '#f59a3c')}</g><g class="c-plip">${dots([[30, 60], [170, 60], [22, 84], [178, 84]], 4.500, TEAR)}</g>` },

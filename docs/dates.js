@@ -3,14 +3,15 @@
 import { S, el, pill, saveSettings } from './app.js';
 import { chibi, SKINS } from './chibi.js';
 import { isCalm } from './fx.js';
-import { A, C, PAIR, hold as pause, nudge, walk, hop, pose, face, together, apart, hearts, crumbs, puffs, down, tag, fill, sizes, node, X, Y, W, far, HALF, pickOne, maybe, horizon, door, startMusic, clearing } from './garden.js';
-import { everyone, folk, goHome, mill, tells } from './crowd.js';
+import { A, C, PAIR, hold as pause, nudge, walk, hop, pose, face, together, apart, hearts, crumbs, down, tag, fill, sizes, looks, dress, node, X, Y, W, far, HALF, pickOne, maybe, horizon, door, startMusic, clearing } from './garden.js';
+import { everyone, folk, goHome, mill } from './crowd.js';
+import { FILMS } from './films.js';
+import { mall, sings, cameron, upTheHill } from './outings.js';
 import { INDOORS, MOST, SOUVENIRS } from './kept.js';
-import { SHOWS } from './shows.js';
 import { START, WAY, CHATS, REST, VAPE, HOME, ROAD, RIDE, SAMBAL, oneOf, guessing, lines } from './talk.js';
 
 const art = n => `art/dates/${n}.webp`, img = (n, cls = '') => `<img class="${cls}" src="${art(n)}" alt="">`, SKIP = Symbol('skip'), $ = s => document.querySelector('#garden .trip ' + s);
-let to = 'pasar', scene = null, skipping = false, chatting = false, veil = [], bring = true, props = [];
+let to = 'pasar', scene = null, late = false, skipping = false, chatting = false, veil = [], bring = true, props = [];
 const wait = async s => { if (skipping) throw SKIP; await pause(s); if (skipping) throw SKIP; };
 
 /* sitting down: he is on the left, because the wheel is on the right of the car and we look in from the front */
@@ -18,7 +19,7 @@ function seat(kind, top, back, front, more = '', row) {
   clear(); scene = 'seat'; $('.tset').innerHTML = `<div class="seat ${kind}"><div class="spanel">${top}</div><div class="scab"><div class="sin">${img(back, 'sback')}${row ? img(row, 'sback srow') : ''}<div class="rider rc"></div><div class="rider r1"></div><div class="rider r0"></div><div class="sfront">${img(front)}${more}</div><div class="bub b1"></div><div class="bub b0"></div></div></div></div>`;
   for (const a of [...A, PAIR, C]) { a.el.hidden = true; a.to = null; } ride(0); ride(1); if (bring) puss('catsit'); fit();
 }
-function ride(who, name = 'chat') { const r = $('.r' + who); if (r && r.dataset.now !== name) { r.dataset.now = name; r.innerHTML = chibi(name, who, S.us, '', sizes()); } }
+function ride(who, name = 'chat') { const r = $('.r' + who); if (r && r.dataset.now !== name) { r.dataset.now = name; r.innerHTML = chibi(name, who, looks(), '', sizes()); } }
 function puss(name, say = '') { const r = $('.rc'); if (bring && r) r.innerHTML = chibi(name, 3, S.us, say); }
 const cosy = on => $('.seat')?.classList.toggle('cosy', on), hush = () => ['.b0', '.b1'].forEach(b => $(b)?.classList.remove('on', 'old'));
 // One line after another. A tap goes on to the next one.
@@ -38,11 +39,11 @@ async function shout(secs, ...all) { hush(); for (const [w, words, p] of all) { 
 
 /* the car */
 const strip = n => `<div class="${n}" style="background-image:url(${art(n)})"></div>`, tiny = (who, name = 'chat') => `<div class="tiny m${who}">${chibi(name, who, S.us, '', sizes())}</div>`;
-function car() {
+function car(hill) {
   const hand = (x, f) => `<circle cx="${x}" cy="34" r="12" fill="${f}" stroke="#4a3b43" stroke-width="2.500"/>`, skin = SKINS[S.us[1].skin];
-  seat('car', `<div class="rsky"></div><div class="rnight"></div>${strip('road-far')}${strip('road-near')}<img class="wayside" src="art/stickers/monkey.webp" alt=""><div class="tar"></div><div class="rshade"></div><div class="bezza"><div class="beam"></div>${bring ? tiny(3, 'catwatch') : ''}${tiny(0)}${tiny(1)}${img('car', 'body')}${img('wheel', 'wh a')}${img('wheel', 'wh b')}</div>`, 'cabin', 'dash',
+  seat('car', `<div class="rsky"></div><div class="rnight"></div>${strip(hill ? 'road-peaks' : 'road-far')}${strip(hill ? 'road-tea' : 'road-near')}<img class="wayside" src="art/stickers/monkey.webp" alt=""><div class="tar"></div><div class="rshade"></div><div class="bezza"><div class="beam"></div>${bring ? tiny(3, 'catwatch') : ''}${tiny(0)}${tiny(1)}${img('car', 'body')}${img('wheel', 'wh a')}${img('wheel', 'wh b')}</div>`, 'cabin', 'dash',
     `<div class="stereo"><i></i><span></span></div><svg class="steer" viewBox="0 0 130 130"><circle cx="65" cy="65" r="52" fill="none" stroke="#1f1c22" stroke-width="17"/><circle cx="65" cy="65" r="52" fill="none" stroke="#4b4550" stroke-width="10"/><path d="M16 62H114M65 66V114" stroke="#37323b" stroke-width="13" stroke-linecap="round"/><rect x="42" y="46" width="46" height="34" rx="14" fill="#4b4550" stroke="#1f1c22" stroke-width="3"/><circle cx="65" cy="63" r="6" fill="#d5dbe0"/>${hand(24, skin)}<g class="hand2">${hand(106, skin)}</g></svg><div class="phone"><b></b></div>`);
-  $('.sin').insertAdjacentHTML('afterbegin', `<div class="rear"><div class="rsky"></div><div class="rnight"></div>${strip('road-near')}<div class="rshade"></div></div>`); song(); hide($('.wayside'), 'bye bye!');
+  $('.sin').insertAdjacentHTML('afterbegin', `<div class="rear"><div class="rsky"></div><div class="rnight"></div>${strip(hill ? 'road-tea' : 'road-near')}<div class="rshade"></div></div>`); if (hill) $('.seat').classList.add('hill'); if (hill) $('.spanel').insertAdjacentHTML('beforeend', `<div class="fog">${img('mist')}${img('mist')}${img('mist')}</div>`); $('.seat').classList.toggle('late', late); song(); hide($('.wayside'), 'bye bye!');
   const s = el('button', { className: 'pill skip', textContent: 'skip the drive', onclick: e => { e.stopPropagation(); skipping = true; nudge(); } }); $('.seat').append(s);
 }
 // What is on, on the screen in the middle of the dashboard.
@@ -81,20 +82,23 @@ const RIDES = [
   async () => { await talk(RIDE.crunch); ride(0, 'snack'); ride(1, 'snack'); puss('catyip'); await wait(3); await talk(RIDE.mess); puss('catsit'); },
 ];
 let trips = 0;
-async function drive(home) {
-  car(); skipping = false;
-  try {
+// One part of a drive. Gives back false if she skipped it.
+async function leg(go, hill) { car(hill); skipping = false; try { await go(); return true; } catch (e) { if (e !== SKIP) throw e; return false; } finally { skipping = false; $('.skip')?.remove(); } } // a skip after the end would skip the date itself
+const drive = home => leg(async () => {
     if (home) { await talk(oneOf(HOME)); if (trips++ % 2) await pickOne([() => talk(oneOf(CHATS)), () => sight(oneOf(ROAD)), oneOf(RIDES)])(); else await talk(guessing()); hearts($('.r0'), 6); hearts($('.r1'), 6); await wait(1.6); puss('catloaf'); await talk(oneOf(REST), true); await wait(3); }
     else { await talk(oneOf(START)); await talk(oneOf(WAY)); $('.phone').classList.add('on'); await wait(1.2); puss(pickOne(['catmew', 'catblep', 'catmeh'])); await talk(oneOf(CHATS)); hearts($('.r0'), 5); await wait(1); await sight(oneOf(ROAD)); await wait(1.2); await oneOf(RIDES)(); await said(`D: ${pickOne(["we're here!", 'and... parked. perfectly', "wake up, we're here"])}\nL: yay!! | jump`); }
-  } catch (e) { if (e !== SKIP) throw e; } finally { skipping = false; }
-}
+});
 
 /* A place to walk about in. It is wider than the screen, and the view goes along with the two of them. What is far away goes by more slowly. */
 export let wide = 1; // in screens
-let cam = 0, far_ = 1, at = 0, prints = 0; // cam: how far along we are looking. far_: how wide the background is. at: where on the way this moment happens; every x below is counted from there
+let cam = 0, far_ = 1, at = 0, prints = 0, low = 0; // cam: how far along we are looking. far_: how wide the background is. at: where on the way this moment happens; every x below is counted from there
 function stroll(n, w, b, floor = n) {
-  clear(); scene = 'walk'; wide = w; far_ = b; cam = at = prints = 0; $('.tset').innerHTML = `<div class="tback">${img('back-' + n)}</div><div class="tground">${Array.from({ length: Math.ceil(w) }, (_, i) => img('floor-' + floor, i % 2 ? 'tfloor flip' : 'tfloor')).join('')}</div>`; fit();
+  clear(); scene = 'walk'; wide = w; far_ = b; cam = at = prints = low = 0; $('.tset').innerHTML = `<div class="tback">${img('back-' + n)}</div><div class="tground">${Array.from({ length: Math.ceil(w) }, (_, i) => img('floor-' + floor, i % 2 ? 'tfloor flip' : 'tfloor')).join('')}</div>`; fit();
 }
+// A view: the painting is most of the screen, and the ground they stand on only starts at y `l`.
+function vista(kind, html, l = .5, floor = 'knoll') { clear(); scene = 'walk'; wide = far_ = 1; cam = at = prints = 0; low = l; $('.tset').innerHTML = `<div class="tback"><div class="vista ${kind}">${html}</div></div><div class="tground">${img('floor-' + floor, 'tfloor')}</div>`; fit(); return $('.vista'); }
+// A room of its own, without the two of them walking about: inside the photo booth
+function stage(html) { clear(); scene = 'room'; $('.tset').innerHTML = html; for (const a of [...A, PAIR, C]) { a.el.hidden = true; a.to = null; } }
 function pan() { const w = W(), go = (n, x) => { $(n).style.transform = x ? `translate3d(${-x * w}px,0,0)` : ''; }; go('.items', cam); if (scene !== 'walk') return; go('.tground', cam); go('.tback', wide > 1 ? cam * (far_ - 1) / (wide - 1) : 0); }
 export function follow(dt) {
   mill(dt, cam, wide); if (scene !== 'walk') return;
@@ -110,8 +114,14 @@ const extra = html => { const d = el('div', { className: 'textra', innerHTML: ht
 const gone = it => { it.d.remove(); props = props.filter(p => p !== it && p.d !== it.d); };
 function clear() { goHome(); for (const p of props) p.d.remove(); props = []; scene = null; wide = 1; cam = at = 0; sandy = false; const t = $('.tset'); if (t) { t.replaceChildren(); $('.items').replaceChildren(...[...A, PAIR, C].map(a => a.el).filter(d => d.parentNode === $('.items'))); pan(); } for (const a of [...A, PAIR, C]) { a.up = a.z = 0; a.now = ''; } }
 export function fit() {
-  const w = W(), t = horizon(); if (scene === 'walk') { const h = w * 400 / 390; $('.tback').style.cssText = `top:${Math.min(0, t + 18 - h)}px;height:${Math.max(h, t + 18)}px;width:${far_ * 100}%`; $('.tground').style.cssText = `top:${t}px`; pan(); props.forEach(p => p.w && put(p)); return; }
+  const w = W(), t = horizon(); if (scene === 'walk') { if (low) { const g = Y(low); $('.tback').style.cssText = `top:0;height:${g + 18}px;width:100%`; $('.tground').style.cssText = `top:${g}px`; props.forEach(p => p.w && put(p)); return; } const h = w * 400 / 390; $('.tback').style.cssText = `top:${Math.min(0, t + 18 - h)}px;height:${Math.max(h, t + 18)}px;width:${far_ * 100}%`; $('.tground').style.cssText = `top:${t}px`; pan(); props.forEach(p => p.w && put(p)); return; }
   const s = $('.seat'); if (!s) return; const hc = document.querySelector('#garden').clientHeight - t, u = Math.min(w / 390, hc / 400); s.style.setProperty('--t', t + 'px'); s.style.setProperty('--u', u + 'px'); s.style.setProperty('--k', Math.max(1, hc / u / 470));
+}
+
+// She picks one, and they wait for her. `list`: { name, html }. Gives back which one it was. `secs`: after that they pick by themselves.
+async function choose(title, list, kind = '', secs = 3600) {
+  let n = -1; const box = el('section', { className: 'gcard tpick ' + kind }, el('p', { className: 'gsay', textContent: title }), el('div', { className: 'tpicks' }, ...list.map((o, i) => { const b = el('button', { innerHTML: o.html ?? '', onclick: e => { e.stopPropagation(); if (n >= 0) return; n = i; o.tap?.(); nudge(); } }, el('span', { textContent: o.name })); if (!o.html) b.className = 'plain'; return b; })));
+  $('').append(box); try { while (n < 0) { await pause(secs); if (secs < 3600) break; } } finally { box.remove(); } return n < 0 ? Math.floor(Math.random() * list.length) : n;
 }
 
 /* little surprises. A tap finds them */
@@ -134,13 +144,13 @@ async function amble(to_, x0, x1, y, ...says) {
 const last = async (x, y, t, k = 'lean') => { await near(x, y, k, 4.4, t); hearts(PAIR.el, 6); together('kiss', ''); await hold(3); hearts(PAIR.el, 5); await hold(1.2); };
 const her = () => S.us[0].name, him = () => S.us[1].name;
 // trying something on
-const wear = (a, on, name, t = '') => { a.now = ''; a.el.innerHTML = chibi(name, a.who, S.us.map(p => ({ ...p, ...on })), t, sizes()); };
+const wear = (a, on, name, t = '') => { a.now = ''; a.el.innerHTML = chibi(name, a.who, looks().map(p => ({ ...p, ...on })), t, sizes()); };
 
 // throws something from one of them to a thing on the scene
 async function throws(a, t, good) { const k = far(a.y), x = X(a.x), y = Y(a.y) - 90 * k, tx = X(t.x) + (good ? -12 : 46) * k, ty = Y(t.y) - 74 * far(t.y), d = extra('<b class="hoop"></b>'); d.animate([{ transform: `translate(${x}px,${y}px) scale(1.2)` }, { transform: `translate(${(x + tx) / 2}px,${Math.min(y, ty) - 80}px) scale(1)`, offset: .5 }, { transform: `translate(${tx}px,${ty}px) scale(.7)` }], { duration: isCalm() ? 1 : 800, easing: 'ease-in-out', fill: 'forwards' }); await hold(good ? 1.4 : 1); gone({ d }); }
 const slide = (it, x, y, secs) => { it.d.classList.toggle('flip', !!it.turns && x + at < it.x); it.x = x + at; it.y = y; void it.d.offsetWidth; put(it); it.d.style.transition = isCalm() ? '' : `left ${secs}s linear,top ${secs}s linear`; };
 // somebody sitting further back, in the cinema and the restaurant. x and y are counted on the painting
-function sitting(who, x, y, w, how, ...say) { const d = el('div', { className: 'aud' }); d.style.cssText = `--x:${x};--y:${y};--w:${w}`; $('.srow').before(d); return folk(who, 0, 0, { how, say, box: d }); }
+function sitting(who, x, y, w, how, ...say) { const d = el('div', { className: 'aud' }); d.style.cssText = `--x:${x};--y:${y};--w:${w}`; ($('.srow') ?? $('.rc')).before(d); return folk(who, 0, 0, { how, say, box: d }); }
 const unseen = (n, x, y, w, words) => { const d = el('img', { className: 'aud ' + n, src: art(n), alt: '' }); d.style.cssText = `--x:${x};--y:${y};--w:${w}`; $('.srow').before(d); return hide(d, words); };
 
 export const PLACES = {
@@ -165,14 +175,14 @@ export const PLACES = {
     },
   },
   cinema: {
-    name: 'scary film', gift: 'tub', pic: 'hall', use: ['row', 'hall', 'hallrow', 'back-lobby', 'floor-lobby', 'snackbar', 'ghost'],
+    name: 'the cinema', gift: 'tub', pic: 'hall', use: ['row', 'hallrow', 'back-lobby', 'floor-lobby', 'snackbar', 'ghost'],
     async visit() {
       stroll('lobby', 1.6, 1.6); stall('snackbar', 1.1, .12, 178, 'student', 'large or large?', 'enjoy the film!');
       folk('uncle', .92, .2, { look: 1, say: ['extra butter'] }); folk('teen', .71, .2, { how: 'map' }); folk('adik', 1.33, .2, { look: -1, say: ['popcorn!'] }); const g = prop('ghost', .51, .2, 74); hide(g.d, 'shhh. one ticket'); g.d.classList.add('floats'); folk('makcik', .1, .1, { v: .06 }); folk('gamer', 1.3, .06, { v: -.07 });
-      await arrive('popcorn smell!', 'which film?'); await both(.5, .2, .4); say(A[0], 'jump', 'this one!'); say(A[1], 'stand', 'the... cat one?'); await hold(2.6); say(A[0], 'laugh', 'the GHOST one'); say(A[1], 'gasp', 'great. love it'); await hold(2.8);
+      await arrive('popcorn smell!', 'which film?'); await both(.5, .2, .4); say(A[0], 'jump', 'so many!'); say(A[1], 'love', 'you pick'); await hold(2); const film = FILMS[await choose('which film?', FILMS.map(f => ({ name: f.name, html: poster(f.art[0]) })), 'posters')]; say(A[0], 'jump', film.want[0]); say(A[1], film.want[2] ?? 'stand', film.want[1]); await hold(2.8);
       await amble(.4, .32, .64, .44, [1, 'popcorn first'], [0, 'big one!']); say(A[1], 'wave', 'one large, please'); await hold(2.2); say(A[1], 'snack', 'is this large?'); say(A[0], 'laugh', "it's a bucket"); await hold(3);
       face(A[0], 0); say(A[0], 'gasp', 'bil. who is THAT'); await hold(1.7); g.d.classList.add('fades'); await hold(.9); face(A[1], 0); say(A[1], 'stand', 'who?'); await hold(2); say(A[0], 'stand', '...never mind'); await hold(2);
-      await amble(.6, .84, .6, .3, [0, 'hall 3, hurry!'], [1, 'coming, coming']); await through(film);
+      await amble(.6, .84, .6, .3, [0, 'hall 3, hurry!'], [1, 'coming, coming']); await through(film.show);
     },
   },
   beach: {
@@ -205,26 +215,9 @@ export const PLACES = {
       slide(ducks[1], .86, .64, 3.4); await near(.5, .68, 'lap', 5, 'nap time'); hearts(PAIR.el, 3); together('lap', ''); await hold(3); if (bring) { cat(.15, .6).then(() => pose(C, 'catcurl', ''), () => {}); } together('lapb', 'my turn'); await hold(4); apart(); say(A[0], 'laugh', 'we have a duck now'); say(A[1], 'gasp', 'since WHEN'); if (bring) pose(C, 'catmeh', 'no.'); await hold(3); await near(.5, .68, 'hug', 3.4, 'I love today'); hearts(PAIR.el, 6); together('kiss', ''); await hold(2.6);
     },
   },
-  mall: {
-    name: 'the mall', gift: 'strip', pic: 'back-mall', use: ['floor-mall', 'claw', 'photobooth', 'robot', 'massage', 'dance'],
-    async visit() {
-      const turn = malls++; stroll('mall', 2.4, 2.4); yonder(594, 315, 30, 'art/house/bear.webp', 'take me home?'); const booth = prop('photobooth', 1.2, .2, 140), claw = turn % 2 ? prop('claw', 1.83, .22, 118) : prop('dance', 2.02, .24, 150);
-      folk('mama', .1, .06, { how: 'bags', say: ['where is papa?'] }); folk('adik', .22, .1, { how: 'jump', say: ['kucing!'] }); folk('teen', .58, .05, { how: 'phones' }); folk('pakcik', .96, .07, { how: 'bored', say: ['still shopping?', 'my feet...'] }); folk('student', 1.5, .06, { how: 'map' }); folk('dik', 1.6, .11, { how: 'jump', look: 1, say: ['robot!!'] }); folk('kakak', 2.06, .06, { how: 'boba', say: ['less sugar'] }); folk('gamer', 2.3, .06, { how: 'stand', look: -1 });
-      folk('aunty', .4, .01, { v: .07 }); folk('uncle', 1.4, .01, { v: -.06 }); folk('akka', 2.2, .14, { v: -.08 }); folk('anna', .8, .14, { v: .065 });
-      await arrive('air-cond!!', 'just looking, right?');
-      await both(.32, .66, .56); say(A[0], 'jump', 'ooh, SALE'); say(A[1], 'stand', 'oh no'); await hold(2); await both(.28, .64, .62); say(A[1], 'bags', 'last one?'); say(A[0], 'love', 'last one!'); await hold(2.4); say(A[0], 'jump', 'OOH, hats'); say(A[1], 'bags', '...'); await hold(2.4);
-      if (turn % 2) await perfume(); else { await amble(.34, .34, .66, .42, [0, 'one minute'], [1, "she said that at 2"]); wear(A[0], { extra: 'bunny' }, 'jump', 'cute?'); say(A[1], 'love', 'very cute'); await hold(2.8); say(A[0], 'stand', 'your turn'); wear(A[1], { extra: 'bow' }, 'bored', '...'); await hold(2.2); say(A[0], 'laugh', 'PERFECT'); await hold(2.2); for (const a of A) wear(a, { extra: 'cat' }, 'laugh', a.who ? '' : bring ? 'three cats!' : 'meow!'); if (bring) pose(C, 'catmeh', 'fakes'); hearts(A[0].el, 5); await hold(3); say(A[1], 'love', "we'll take it"); say(A[0], 'jump', 'eee!'); await hold(2.2); }
-      await (turn % 2 ? samples : massage)();
-      await amble(1, .15, .47, .36, [0, 'PHOTO BOOTH']); say(A[0], 'wave', 'photo!'); await hold(1.4); A.forEach(a => { a.el.hidden = true; }); booth.d.classList.add('busy'); const s = extra('<div class="snaps"></div>').firstChild; s.style.left = (cam + .5) * 100 + '%';
-      for (const [i, n] of ['silly', 'kiss', 'bonk', 'hug'].entries()) { await hold(i ? 1.3 : .9); booth.d.classList.remove('flash'); void booth.d.offsetWidth; booth.d.classList.add('flash'); s.insertAdjacentHTML('beforeend', `<div>${chibi(n, 2, S.us, '', sizes())}</div>`); } await hold(3.4); booth.d.classList.remove('busy', 'flash'); say(A[0], 'laugh', 'your FACE'); say(A[1], 'laugh', 'give me that'); await hold(2.8); gone({ d: s.parentNode });
-      if (turn % 2) { await both(.46, .78, .42); if (bring) { C.el.hidden = true; } say(A[1], 'cross', 'one try'); claw.d.classList.add('grab'); await hold(2.6); say(A[1], 'gasp', 'NO'); say(A[0], 'laugh', 'one more'); await hold(1.8);
-      if (bring) { hop(C, at + .82, .235, 62 * far(.22), 4); pose(C, 'catblep', 'blep'); say(A[0], 'gasp', 'wait. is that...'); await hold(2.4); say(A[1], 'gasp', 'SPOT?!'); everyone(cam, 'laugh', 'haha!'); await hold(2); say(A[0], 'laugh', 'best prize'); say(A[1], 'laugh', 'got her!'); hop(C, at + .68, .5, 0); pose(C, 'catmeh', 'what?'); hearts(C.el, 5); await hold(2.8); } else { claw.d.classList.remove('grab'); void claw.d.offsetWidth; claw.d.classList.add('grab'); await hold(2.4); say(A[1], 'plush', 'YES!'); say(A[0], 'jump', 'you did it!'); everyone(cam, 'jump', 'yay!'); hearts(A[1].el, 5); await hold(3); say(A[1], 'love', 'for you'); say(A[0], 'plush', 'eee!'); await hold(2.6); }
-      claw.d.classList.remove('grab'); } else await danceOff(claw);
-      if (turn % 2) await anything(); else { await amble(1.4, .7, .4, .4, [0, 'boba?'], [1, 'always boba']); say(A[0], 'boba', 'yum'); say(A[1], 'boba', ''); const duck = prop('robot', 1.12, .82, 96); hide(duck.d, 'beep beep. quack'); slide(duck, -.4, .84, 11); await hold(3.4); say(A[0], 'gasp', 'is that a DUCK?'); await hold(2.2); say(A[1], 'stand', 'on a hoover'); await hold(2.4); say(A[0], 'laugh', 'I love the mall'); await hold(2.4); }
-      say(A[1], 'stand', 'so. where did we park?'); say(A[0], 'stand'); await hold(2.4); say(A[1], 'stand'); say(A[0], 'gasp', 'bil. I thought YOU knew'); await hold(2.4); say(A[1], 'cry', 'P2? B2? D2??'); await hold(2.4); say(A[1], 'cry'); say(A[0], 'laugh', 'I took a photo'); await hold(2.4); say(A[0], 'love'); say(A[1], 'love', 'marry me'); hearts(A[1].el, 6); await hold(2.6);
-      await last(.42, .6, 'my feet hurt', 'piggy');
-    },
-  },
+  mall: { name: 'the mall', gift: 'strip', pic: 'back-mall', use: ['floor-mall', 'rack', 'fitting', 'curtain', 'toyshelf', 'robo', 'robocar', 'fountain', 'boothin', 'photobooth', 'claw', 'robot', 'massage', 'dance'], visit: () => mall() },
+  karaoke: { name: 'karaoke', gift: 'goldmic', pic: 'back-neon', use: ['floor-lobby', 'singroom', 'singtable'], visit: () => sings() },
+  cameron: { name: 'Cameron Highlands', gift: 'globe', pic: 'back-tea', use: ['road-peaks', 'road-tea', 'back-rest', 'floor-rest', 'hill-far', 'hill-near', 'mist', 'mist-d', 'floor-knoll', 'floor-tea', 'planter', 'berry', 'basket', 'stall-corn', 'vale-far-d', 'vale-mid-d', 'vale-near-d', 'vale-far-n', 'vale-mid-n', 'vale-near-n', 'milky', 'lantern'], late: true, drive: () => upTheHill(), visit: () => cameron() },
   gepuk: {
     name: 'ayam gepuk', gift: 'mortar', pic: 'diner', use: ['counter', 'gepuk', 'gepuk-half', 'gepuk-done', 'pestle', 'dinerrow', 'back-street', 'floor-pasar', 'hen', 'cicak'],
     async visit() {
@@ -235,59 +228,6 @@ export const PLACES = {
     },
   },
 };
-/* more for the mall */
-let malls = Math.floor(Math.random() * 2);
-async function perfume() {
-  const lady = folk('makcik', .92, .24, { look: -1 }); await amble(.34, .3, .62, .58, [0, 'ooh, testers'], [1, 'just one']); tells(lady, 'wave', 'try, dik, try!'); await hold(2.2); say(A[0], 'love', 'smells so nice'); hearts(A[0].el, 3); await hold(2.4); say(A[0], 'stand'); say(A[1], 'stand', 'me too?'); await hold(1.8);
-  tells(lady, 'laugh', 'psst psst psst'); puffs(A[1].el); await hold(.7); puffs(A[1].el); say(A[1], 'gasp', 'that is a LOT'); await hold(2.2); say(A[1], 'achoo', 'ACHOO!'); say(A[0], 'laugh', 'bless you'); await hold(2.6); say(A[0], 'achoo', 'ah... ACHOO!'); say(A[1], 'laugh', 'bless YOU'); await hold(2.6);
-  if (bring) { pose(C, 'catfreeze', 'no.'); await hold(1.2); cat(.02, .8, 'catzoom', 290).then(() => pose(C, 'catmeh', ''), () => {}); say(A[0], 'laugh', 'Spot said bye'); say(A[1], 'stand'); await hold(2.6); }
-  say(A[0], 'stand'); say(A[1], 'stand', 'what do I smell like?'); await hold(2.4); say(A[1], 'stand'); say(A[0], 'laugh', 'a whole garden'); await hold(2.4); say(A[1], 'love', 'YOUR garden?'); await hold(1.8); say(A[0], 'shy', '...yes. mine'); hearts(A[0].el, 5); await hold(2.4); Object.assign(lady, { v: -.16, look: 0, once: true }); // off to the next customer
-}
-// One each. Unless there is another man with a moustache.
-async function samples() {
-  const boss = folk('abang', .91, .26, { look: -1 }), HIM = { face: 'moustache', glasses: 'square' }; await amble(.42, .3, .68, .6, [1, 'free samples!'], [0, 'my favourite price']); tells(boss, 'wave', 'one each, boss'); await hold(2.2); say(A[0], 'eat', 'mmm!'); say(A[1], 'eat'); await hold(2.8); say(A[1], 'stand', 'one more?'); await hold(1.8); tells(boss, 'cross', 'ONE each'); await hold(2.2); say(A[1], 'stand', 'okay. bye then'); await hold(1.4);
-  await walk(A[1], { x: at - .3, y: .6 }, 'walk', 120); say(A[0], 'stand', 'where is he going?'); face(A[0], 0); await hold(2.2); say(A[0], 'stand'); const back_ = walk(A[1], { x: at + .68, y: .6 }, 'walk', 90); wear(A[1], HIM, 'walk'); await back_; wear(A[1], HIM, 'stand', 'good evening, sir'); say(A[0], 'gasp'); await hold(2.4); tells(boss, 'wave', 'welcome, sir!'); await hold(2); wear(A[1], HIM, 'eat', 'exquisite'); say(A[0], 'laugh', 'hahaha'); await hold(3);
-  say(A[0], 'laugh'); tells(boss, 'cross', 'your moustache fell'); say(A[1], 'gasp', 'uh oh'); await hold(2.4); say(A[1], 'laugh', 'worth it'); say(A[0], 'laugh'); await hold(2.4);
-}
-async function massage() {
-  const [a, b] = [.36, .66].map(x => prop('massage', x + .44, .4, 128)); await amble(.44, .36, .66, .5, [1, 'massage chairs...'], [0, 'five minutes']); A.forEach((p, i) => { hop(p, [a, b][i].x, .4, 30 * far(.4), 4); pose(p, 'sit', i ? 'ahhh' : 'so soft'); }); await hold(2.4);
-  [a, b].forEach(c => c.d.classList.add('busy')); A.forEach(p => p.el.classList.add('brr')); try { say(A[0], 'gasp', 'wo-o-o-o-oah'); say(A[1], 'sit'); await hold(2.6); say(A[0], 'sit', 'my v-v-voice'); await hold(2.4); say(A[0], 'laugh', 'ha-a-a-a-a'); say(A[1], 'nap', 'zzz'); await hold(3); say(A[0], 'stand', 'bil. he is asleep'); face(A[0], 9); await hold(2.6); say(A[0], 'laugh', 'in the MALL'); await hold(2.4); } finally { A.forEach(p => p.el.classList.remove('brr')); [a, b].forEach(c => c.d.classList.remove('busy')); }
-  say(A[0], 'sit'); say(A[1], 'gasp', 'I WAS AWAKE'); await hold(2.2); say(A[0], 'laugh', 'you snored'); say(A[1], 'shy', 'the chair snored'); await hold(2.6); A.forEach(p => hop(p, p.x, .5, 0)); await hold(.5);
-}
-async function danceOff(box) {
-  await amble(1.5, .14, .64, .52, [0, 'wait. WAIT'], [1, 'oh no']); say(A[0], 'jump', 'DANCE MACHINE'); say(A[1], 'stand'); await hold(2); say(A[0], 'jump'); say(A[1], 'stand', 'I have old knees'); await hold(2.4); say(A[0], 'love', 'please?'); await hold(1.6); say(A[1], 'love', '...one song'); await hold(1.8); box.d.classList.add('disco_');
-  const step = (n, a = '', b = '') => { A.forEach(p => { p.now = ''; }); pose(A[0], n, a); pose(A[1], n, b); }; step('steps', 'left! right!'); await hold(4.4); step('groove', '', 'I am FLYING'); await hold(3); say(A[0], 'disco', 'COMBO!'); say(A[1], 'chicken', 'what is this one'); everyone(cam, 'laugh', 'haha!', 'go go go!'); await hold(3.4); step('jump', 'ta-daa!'); everyone(cam, 'jump', 'woo!', 'yay!'); await hold(2.2); box.d.classList.remove('disco_');
-  say(A[0], 'jump', 'I got 9,800!'); say(A[1], 'stand'); await hold(2.4); say(A[0], 'stand', 'and you?'); say(A[1], 'shy', '...12'); await hold(2.4); say(A[0], 'laugh', 'bil. TWELVE'); await hold(2);
-  if (bring) { await cat(box.x - at, .34, 'catwalk', 130); pose(C, 'catjive', ''); box.d.classList.add('disco_'); say(A[0], 'gasp', 'SPOT?'); say(A[1], 'gasp'); await hold(3.4); box.d.classList.remove('disco_'); psst(box.d, 'NEW HIGH SCORE!'); pose(C, 'catmeh', 'easy.'); await hold(2.6); say(A[0], 'laugh', 'our champion'); say(A[1], 'cry', 'I lost to a cat'); await hold(2.8); }
-  else { say(A[1], 'love', 'I was watching you'); say(A[0], 'shy'); hearts(A[0].el, 5); await hold(2.8); }
-}
-// The hardest question there is.
-async function anything() {
-  await amble(1.4, .32, .62, .42, [1, 'hungry?'], [0, 'a bit']); for (const [q, no] of [['what do you want?', 'anything'], ['chicken rice?', 'not rice'], ['noodles?', 'had it yesterday'], ['burger?', 'too heavy']]) { say(A[0], 'stand'); say(A[1], 'stand', q); face(A[1], A[0].x); await hold(1.7); say(A[1], 'stand'); say(A[0], no === 'anything' ? 'love' : 'bored', no); await hold(1.9); }
-  say(A[0], 'stand'); say(A[1], 'cry', 'then WHAT, sayang'); await hold(2.4); say(A[1], 'cry'); say(A[0], 'love', 'anything!'); await hold(2); say(A[0], 'stand'); say(A[1], 'bored', '...'); await hold(2); say(A[1], 'eat', 'fine. fries for me'); await hold(2.6); say(A[0], 'jump', 'ooh, FRIES'); say(A[1], 'gasp', 'NO'); await hold(2); await near(.47, .42, 'sayah', 3.6, 'just one'); apart(); say(A[0], 'stuffed', 'so full'); say(A[1], 'gasp', 'they were MINE'); await hold(2.8); say(A[0], 'laugh', 'bil. you said anything'); say(A[1], 'laugh', 'YOU said anything'); await hold(2.8);
-}
-async function film() {
-  seat('film', `<div class="movie"><svg viewBox="0 0 100 74" preserveAspectRatio="xMidYMid slice">${SHOWS.find(s => s.scary).art}</svg></div>`, 'hall', 'row', `<img class="tubs" src="art/house/tub.webp" alt="">`, 'hallrow'); const chew = () => { ride(0, 'snack'); ride(1, 'snack'); }, screen = $('.movie');
-  sitting('uncle', 32, 92, 90, 'snack', 'munch munch'); sitting('mama', 116, 92, 90, 'snack', 'shhh!'); sitting('anna', 284, 92, 90, 'boba', 'oh no no no'); sitting('teen', 368, 92, 90, 'snack', "don't open it"); const g = unseen('ghost', 200, 96, 66, 'good film, right?');
-  const scare = async () => { screen.classList.add('scare'); puss('catfreeze'); ride(0, 'gasp'); ride(1, 'gasp'); everyone(cam, 'gasp', 'AAA!'); hush(); for (const [w, t] of [[1, 'AAAAAH!!'], [0, 'AAAAH!']]) { const b = $('.b' + w); b.textContent = t; b.classList.add('on', 'loud'); } for (let i = 0; i < 18; i++) { const p = el('i', { className: 'corn' }); p.style.cssText = `--x:${Math.random() * 260 - 130}px;--y:${-60 - Math.random() * 190}px;animation-delay:${Math.random() * .15}s`; p.onanimationend = () => p.remove(); $('.sin').append(p); if (isCalm()) p.remove(); } await hold(2.2); screen.classList.remove('scare'); ['.b0', '.b1'].forEach(b => $(b).classList.remove('loud')); hush(); };
-  await said(`L: Indonesian horror. the scariest one
-D: I'm not scared
-L: you're holding my hand
-D: for YOU | laugh`); chew(); await hold(3.4);
-  await said(`L: don't go in there...
-D: she's going in there
-L: DON'T GO IN | gasp`, true); await scare();
-  await said(`L: you screamed! | laugh
-D: that was the one behind us
-L: that seat is empty | gasp`); g.classList.add('seen'); await hold(1.2); await said('D: ...'); await hold(2.2); g.classList.remove('seen'); puss('catslump'); chew(); await hold(2.6); await said(`D: is it gone?
-L: I can't look | gasp
-D: come here | cosy
-L: tell me when it's over | cosy`, true); hearts($('.r1'), 4); await hold(2); await said(`D: okay, it's o-`, true); await scare();
-  await said(`D: hahaha! never again | laugh
-L: ...part two is out next week
-D: ...I'll book the tickets | love
-L: ${bring ? 'Spot slept the whole film' : 'I love you, scaredy cat'} | laugh`); g.classList.add('seen'); await hold(1.6);
-}
 const CHILLI = '<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M14 7Q21 10 17 20Q13 29 4 29Q11 24 9 14Q9 7 14 7Z" fill="#e0483c"/><path d="M13 8Q12 3 16 1" fill="none" stroke="#6f9a5f" stroke-width="3" stroke-linecap="round"/></svg>';
 async function supper() {
   seat('diner', `<div class="plates"><div class="heat"><b role="status"></b>${[1, 2, 3, 4, 5].map(n => `<button disabled aria-label="Sambal level ${n}">${CHILLI}<i>${n}</i></button>`).join('')}</div>${img('gepuk', 'gp pl a')}${img('gepuk', 'gp pl b')}${img('pestle', 'pound a')}${img('pestle', 'pound b')}<i class="bang">GEPUK!</i></div>`, 'diner', 'counter', `<img class="tubs pot" src="art/house/mortar.webp" alt="">${img('gepuk', 'gp dish a')}${img('gepuk', 'gp dish b')}`, 'dinerrow');
@@ -313,12 +253,12 @@ const feed = () => [0, 1].forEach(w => fill(w)); // the date was started by a ta
 const HOLD = .42; // how long the soft white takes
 async function through(next) { const v = document.querySelector('#garden .door'), go = (a, b) => veil.push(v.animate([{ opacity: a }, { opacity: b }], { duration: HOLD * 1000, fill: 'both' })); go(0, 1); await pause(HOLD); const all = next(); all.catch(() => {}); go(1, 0); await all; }
 export async function trip() {
-  const p = PLACES[to]; bring = S.outings.spot;
+  const p = PLACES[to]; bring = S.outings.spot; late = false;
   try {
     for (const n of [p.pic, ...p.use]) new Image().src = art(n); // ready by the time we get there
-    await drive(false); await through(() => p.visit()); await through(() => drive(true));
+    await (p.drive ?? (() => drive(false)))(); await through(() => p.visit()); late = !!p.late; await through(() => drive(true));
     fresh = bringHome(p.gift); setTimeout(() => door('house', null, 'gift')); await pause(3600);
-  } finally { veil.forEach(a => a.cancel()); veil = []; clear(); }
+  } finally { veil.forEach(a => a.cancel()); veil = []; for (const a of A) if (a.wears) dress(a); clear(); }
 }
 
 /* what we bring home. The first time it finds a place in the house by itself; after that it is in the drawer, under souvenirs */
@@ -339,5 +279,7 @@ export function dateCard(card, go) {
   card.querySelector('.gsay').textContent = 'where shall we go?'; card.querySelector('.gthings').replaceChildren(...Object.entries(PLACES).map(tile));
   card.querySelector('.gparts').replaceChildren(...[[true, 'Spot comes too'], [false, 'just us two']].map(([v, t]) => pill(t, () => { O.spot = v; saveSettings(); dateCard(card, go); }, O.spot === v)));
 }
+const poster = art => `<svg viewBox="0 0 100 74" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art}</svg>`, from = x => { at = x; };
+export { art, img, $, stroll, vista, stage, seat, seatIs, ride, puss, talk, said, shout, cosy, leg, wait, sight, prop, put, stall, extra, gone, hide, psst, yonder, hold, both, say, cat, near, arrive, amble, last, wear, slide, sitting, unseen, through, feed, choose, poster, from, pause, cam, at, bring };
 // A tap in the car or at the table goes on to the next thing they say.
 export const tapped = () => { if (chatting) nudge(); };

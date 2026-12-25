@@ -14,6 +14,7 @@ import { waiting, readLetter, NAMES } from './letters.js';
 import { DISHES, kitchenActs, clearMeal, placeMeal } from './kitchen.js';
 import * as Date_ from './dates.js';
 import { moments, framed, hang, lookBack, remembered } from './moments.js';
+import { nights, suds } from './nights.js';
 import * as Pond from './fishing.js';
 
 const STICKER = ['bunny', 'frog', 'snail', 'mochi', 'mushroom', 'bee'], src = n => STICKER.includes(n) ? `art/stickers/${n}.webp` : `art/${Object.hasOwn(INDOORS, n) || TREATS.includes(n) ? 'house' : 'garden'}/${n}.webp`;
@@ -28,7 +29,7 @@ const BOTH = { '-2': 'we are both starving, very dramatically', '-1': 'we are bo
 export const news = () => { const [a, b] = sizes(); return a === b ? BOTH[a] ?? 'come and see us' : mood(a && (!b || a < b) ? 0 : 1); };
 
 // What kitchen.js, dates.js and moments.js need from here.
-export { BUG, reach, within, crumbs, door, settle, here, A, C, PAIR, hold, walk, hop, pose, face, together, apart, hearts, puffs, withSpot, find, node, far, X, Y, W, pickOne, maybe, clearing, down, tag, onTV, fill, live, idle, HALF };
+export { looks, dress, sing, BUG, reach, within, crumbs, door, settle, here, A, C, PAIR, hold, walk, hop, pose, face, together, apart, hearts, puffs, withSpot, find, node, far, X, Y, W, pickOne, maybe, clearing, down, tag, onTV, fill, live, idle, HALF };
 export const horizon = () => top0, isEditing = () => editing, nudge = () => waits.filter(w => w.g === 'us' && !w.a).forEach(w => { w.t = 0; }); // nudge: on to the next bit
 let place = 'garden', view = null; // view: where the window is, and which part of the garden it shows
 let G, q, H, top0, sel = null, tab = '', part = 'us', hour = null, tagT, editing = false, taking = false, playing = false, night = 0;
@@ -83,7 +84,7 @@ function move(to, first) {
   for (const n of ['.room', '.rtint', '.rglow']) q(n).hidden = !inside() || onTrip(); q('.trip').hidden = !onTrip(); G.classList.toggle('tripping', onTrip()); G.classList.toggle('home', inside()); q('.gname b').textContent = cooking() ? 'Our kitchen' : inside() ? 'Our home' : 'Our garden'; q('.groom').hidden = !inside(); q('.groom span').textContent = cooking() ? 'living room' : 'kitchen'; q('.gback').setAttribute('aria-label', onTrip() ? 'Go home now' : cooking() ? 'Back to the living room' : inside() ? 'Back to the garden' : 'Back to all pages');
   PAIR.on = false; PAIR.el.hidden = true; for (const a of ALL3) { a.now = ''; a.up = a.z = 0; stage(inside()).append(a.el); } const [x, y] = cooking() ? [.4, .52] : inside() ? [.72, .72] : [.48, .56]; Object.assign(A[0], { x: x - .08, y }); Object.assign(A[1], { x: x + .08, y }); Object.assign(C, cooking() ? { x: .68, y: .5 } : inside() ? { x: .56, y: .47 } : { x: .3, y: .62 });
   if (place === 'house' && !S.home.been) { S.home.been = true; saveSettings(); }
-  layout(); open(''); entering = true; first ? live(first) : begin(); entering = false; cat('sit'); tuned();
+  layout(); suds(to); open(''); entering = true; first ? live(first) : begin(); entering = false; cat('sit'); tuned();
 }
 // Through a door: up to the house, a soft white moment, and there we are.
 let moving = false;
@@ -216,6 +217,8 @@ export function startMusic() { if (spot_()) return; const mine = S.songs.filter(
 const spot_ = () => Spotify.now?.playing && Spotify.now, tuneOn = () => inside() && (Tunes.now || spot_()), tuneName = () => Tunes.TUNES[Tunes.now]?.name ?? S.songs.find(s => s.id && s.id === Tunes.now)?.name ?? (spot_() ? (spot_().track ?? spot_()).title : '');
 // The music started, stopped or went on to the next tune.
 function tuned() { if (!playing) return; Date_.song(tuneOn() ? { name: tuneName(), art: Tunes.now ? '' : (spot_()?.track ?? spot_())?.art } : null); G.style.setProperty('--beat', (Tunes.beat() || .6) + 's'); G.querySelectorAll('.it.music').forEach(d => d.classList.toggle('on', !!tuneOn())); sky(); if (!q('.gsongs').hidden) songs(); }
+// Karaoke: a tune of ours by its name, or a song from the jukebox. In the tap itself, because an iPhone only lets sound start there.
+function sing(s) { if (s.uri) { Tunes.stop(); if (spot_()?.uri !== s.uri) spotify(s); } else { hush(); Tunes.play(s.id).catch(console.error); } }
 function put_on(id) { hush(); Tunes.play(id).catch(e => { console.error(e); toast('That song would not play'); }); open(''); live(pickOne(SUITS[id] ?? DANCES)); }
 // A song picked in Spotify plays, and stays in the jukebox.
 const fromSpotify = () => music(null, s => { pop.close(); if (!S.songs.some(x => x.uri === s.uri)) { if (S.songs.length < SONGS) { S.songs.push({ uri: s.uri, title: s.title, artist: s.artist, art: s.art }); saveSettings(); } else toast('The jukebox is full, so this one is not kept. Take one off first'); } playSpotify(s); });
@@ -272,8 +275,11 @@ const hold = (s, g = 'us') => new Promise((ok, no) => waits.push({ t: s, g, ok, 
 const reach = (a, s = 9, g = 'us') => new Promise((ok, no) => waits.push({ t: s, a, g, ok, no }));
 function stop(g = 'us') { const w = waits.filter(x => x.g === g); waits = waits.filter(x => x.g !== g); for (const a of g === 'cat' ? [C] : C.busy ? [...A, C] : A) a.to = null; w.forEach(x => x.no(OVER)); }
 const withSpot = act => async (...x) => { stop('cat'); const me = C.busy = Symbol(); try { await act(...x); } finally { if (C.busy === me) { C.busy = false; if (playing) cat('sit'); } } };
+// `wears`: something other than their own clothes, for a while
+const looks = () => S.us.map((p, i) => A[i].wears ? { ...p, ...A[i].wears } : p);
+const dress = (a, on) => { a.wears = on ?? null; a.now = PAIR.now = ''; };
 function pose(a, name, say = POSES[name].cat ? undefined : '') {
-  const key = [name, say, a === C ? '' : sizes()].join(); if (a.now !== key) { a.now = key; a.as = [name, say]; a.el.innerHTML = chibi(name, a.who, S.us, say, sizes()); a.el.style.setProperty('--d', 0); }
+  const key = [name, say, a === C ? '' : sizes()].join(); if (a.now !== key) { a.now = key; a.as = [name, say]; a.el.innerHTML = chibi(name, a.who, looks(), say, sizes()); a.el.style.setProperty('--d', 0); }
   if (a !== PAIR) a.el.hidden = false; stand(a); if (say) queueMicrotask(() => { onScreen(a.el.querySelector('.c-say')); if (onTrip() && a !== PAIR && a !== C) under(a); });
 }
 // On a date they talk over each other: whoever speaks last has their words one line lower.
@@ -477,7 +483,7 @@ async function zoom(g, seen = () => {}) {
   for (let i = 0; i < 7; i++) { side = !side; const to = { x: side ? .82 + Math.random() * .1 : .08 + Math.random() * .1, y: .24 + Math.random() * .58 }, high = i === 3 && inside() && find('couch'); if (high) { await walk(C, { x: high.x, y: within(high.y + .06, 0, 1, .5) }, 'catzoom', 290); hop(C, high.x, high.y, nodes.get(high).offsetHeight * .3, 4); seen(i); await hold(.35, g); } else { const run = walk(C, to, 'catzoom', 290); seen(i); await run; } }
   pose(C, 'catfreeze', '...'); await hold(2.6, g); pose(C, ...pickOne([['catmeh', 'what?'], ['catblep', 'blep'], ['catsit', '']])); await hold(2.4, g);
 }
-const KITCH = kitchenActs(); Object.assign(ACTS, moments(), { cook: KITCH.cook, dine: KITCH.dine, trip: withSpot(Date_.trip), gift: Date_.gift });
+const KITCH = kitchenActs(); Object.assign(ACTS, moments(), nights(), { cook: KITCH.cook, dine: KITCH.dine, trip: withSpot(Date_.trip), gift: Date_.gift });
 const ALONE = ['crazy', 'robot', 'guitar', 'hula', 'boba', 'phones', 'phones', 'groove', 'wiggle'], MOVES = ['groove', 'groove', 'wiggle', 'chicken', 'disco'];
 // which dances go with which tune
 const DANCES = ['goofy', 'match', 'spotdance', 'slowdance'], SUITS = { rain: ['slowdance', 'listen'], box: ['slowdance', 'spotdance'], waltz: ['slowdance'], hop: ['goofy', 'match', 'spotdance'], beach: ['match', 'goofy', 'spotdance'], disco: ['goofy', 'match'] };
@@ -485,16 +491,16 @@ const ASK = {
   us: { hug: 'a long hug', sneak: 'sneak up, BOO!', bored: 'so bored', lap: 'rest on a lap', tickle: 'tickle', silly: 'crazy face', spin: 'spin around', starve: 'cry for food', roam: 'just wander' },
   dance: { slowdance: 'slow dance', goofy: 'silly dances', match: 'the same steps', spotdance: 'dance with Spot', listen: 'headphones' },
   spot: { zoom: 'zoomies!', carry: 'carry Spot', rub: "rub Spot's belly", snub: 'pet Spot', ice: 'Spot wants ice' },
-  here: { date: 'go on a date', cook: 'cook together', dine: 'eat together', fish: 'go fishing', brolly: 'share an umbrella', puddle: 'jump in puddles', cocoa: 'cocoa and a blanket', look: 'look at our photos', thisday: 'on this day', sofa: 'sit on the couch', tv: 'watch TV', sleep: 'go to sleep', tag: 'play tag', gaze: 'look at the sky', peek: 'look at the floor' },
+  here: { date: 'go on a date', cook: 'cook together', dine: 'eat together', fish: 'go fishing', brolly: 'share an umbrella', puddle: 'jump in puddles', cocoa: 'cocoa and a blanket', look: 'look at our photos', thisday: 'on this day', blackout: 'the lights go out', bath: "Spot's bath day", pillows: 'pillow fight', masks: 'face mask night', sofa: 'sit on the couch', tv: 'watch TV', sleep: 'go to sleep', tag: 'play tag', gaze: 'look at the sky', peek: 'look at the floor' },
 };
 // What there is to do here: the house needs the couch, the TV and the bed for theirs, and running and lying on the grass are for outside.
-const raining = () => garden().weather === 'rain' && garden().scene !== 'snow', can = a => ({ fish: () => !inside() && here().items.some(i => i.n === 'pond'), brolly: () => !inside() && raining(), puddle: () => !inside() && raining(), cocoa: () => place === 'house' && find('couch'), look: () => here().items.some(i => nodes.get(i)?.shots?.length), thisday: () => !!remembered(), cook: () => cooking() && find('cook'), dine: () => cooking() && KITCH.waiting(), lap: () => !cooking() && (!inside() || find('couch')), sofa: () => inside() && find('couch'), tv: () => inside() && find('couch') && find('tv'), sleep: () => inside() && find('bed'), tag: () => !inside(), gaze: () => !inside(), peek: () => !inside() })[a]?.() ?? !['sofa', 'tv', 'sleep', 'cook', 'lap'].includes(a);
+const raining = () => garden().weather === 'rain' && garden().scene !== 'snow', can = a => ({ fish: () => !inside() && here().items.some(i => i.n === 'pond'), brolly: () => !inside() && raining(), puddle: () => !inside() && raining(), cocoa: () => place === 'house' && find('couch'), look: () => here().items.some(i => nodes.get(i)?.shots?.length), thisday: () => !!remembered(), cook: () => cooking() && find('cook'), dine: () => cooking() && KITCH.waiting(), lap: () => !cooking() && (!inside() || find('couch')), sofa: () => inside() && find('couch'), tv: () => inside() && find('couch') && find('tv'), sleep: () => inside() && find('bed'), blackout: () => place === 'house', bath: () => place === 'house', pillows: () => place === 'house', masks: () => place === 'house', tag: () => !inside(), gaze: () => !inside(), peek: () => !inside() })[a]?.() ?? !['sofa', 'tv', 'sleep', 'cook', 'lap'].includes(a);
 function next() {
   if (waiting()) return 'letter';
   if (sizes().includes(-2)) return 'starve';
   if (before !== 'roam') return 'roam';
   if (inside() && !onTrip() && Date.now() > S.outings.roach) return 'lipas';
-  const dry = garden().weather !== 'rain', late = night > .6, list = ['silly', 'spin', 'play', 'play', 'rub', 'snub', 'ice', 'tickle', 'hug', 'sneak', 'sneak', 'bored', 'lap', 'lap', 'carry', 'carry', 'listen', 'listen', ...Array(tuneOn() ? 5 : 1).fill(['slowdance', 'goofy', 'match', 'spotdance']).flat(), ...(cooking() ? KITCH.waiting() ? Array(30).fill('dine') : ['cook', 'cook', 'cook', 'cook', 'cook', 'cook'] : inside() ? ['sofa', 'sofa', 'tv', 'tv', 'tv', ...(late ? ['sleep', 'sleep', 'sleep', 'sleep'] : [])] : ['peek', ...(isCalm() ? [] : ['tag']), ...(dry ? late ? ['gaze', 'gaze', 'gaze'] : ['gaze'] : [])])];
+  const dry = garden().weather !== 'rain', late = night > .6, list = ['silly', 'spin', 'play', 'play', 'rub', 'snub', 'ice', 'tickle', 'hug', 'sneak', 'sneak', 'bored', 'lap', 'lap', 'carry', 'carry', 'listen', 'listen', ...Array(tuneOn() ? 5 : 1).fill(['slowdance', 'goofy', 'match', 'spotdance']).flat(), ...(cooking() ? KITCH.waiting() ? Array(30).fill('dine') : ['cook', 'cook', 'cook', 'cook', 'cook', 'cook'] : inside() ? ['pillows', 'masks', ...(night > .6 ? ['blackout', 'masks'] : []), 'sofa', 'sofa', 'tv', 'tv', 'tv', ...(late ? ['sleep', 'sleep', 'sleep', 'sleep'] : [])] : ['peek', ...(isCalm() ? [] : ['tag']), ...(dry ? late ? ['gaze', 'gaze', 'gaze'] : ['gaze'] : [])])];
   list.push('look', 'look', ...(raining() ? Array(6).fill(inside() ? 'cocoa' : ['brolly', 'puddle']).flat() : []));
   return pickOne(list.filter(a => a !== lastAct && can(a)));
 }
