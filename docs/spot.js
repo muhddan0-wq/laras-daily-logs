@@ -37,6 +37,8 @@ const zed = ['z', 'z', 'Z'].map((z, i) => `<text class="s-up d${i}" x="${178 + i
 const heart = (x, y, s, i) => `<g class="s-up d${i}"><path transform="translate(${x} ${y}) scale(${s})" d="M0 9C-13 0-12-9-6-10C-3-10.5-1-9 0-6C1-9 3-10.5 6-10C12-9 13 0 0 9Z" fill="#ee7d98"/></g>`;
 const notes = [[30, 60], [214, 40]].map(([x, y], i) => `<g class="s-up d${i}">${line(`M${x} ${y}V${y - 24}l14-5V${y - 7}`, '#b9607a', 4)}<ellipse cx="${x - 5}" cy="${y}" rx="6" ry="5" fill="#b9607a"/><ellipse cx="${x + 9}" cy="${y - 6}" rx="6" ry="5" fill="#b9607a"/></g>`).join('');
 const ice = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-14-10L0-16L14-10V8L0 15L-14 8Z" fill="#c4e6f5" stroke="#7fb2cf" stroke-width="2.5" stroke-linejoin="round"/><path d="M-14-10L0-4L14-10M0-4V15" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></g>`;
+// A cockroach, looking to the right. The ground is at y 0.
+export const roach = `<g stroke="${INK}" stroke-width="2" stroke-linejoin="round"><g fill="none" stroke-width="2.6">${[-15, -9, -3, 3, 9, 15].map((x, i) => `<path class="r-leg" d="M${x} -8l${x < 0 ? -4 : 4} ${i % 2 ? 9 : 7}"/>`).join('')}</g><g fill="none"><path class="r-feel" d="M21 -17Q30 -34 44 -32"/><path class="r-feel" d="M23 -15Q36 -26 47 -20"/></g><path d="M20 -14C20 -23 6 -27 -8 -25C-22 -23 -30 -14 -30 -9C-22 -4 8 -4 20 -14Z" fill="#8a4b2a"/><path d="M-28 -10Q-8 -12 14 -20M-4 -25Q-2 -14 -8 -6" fill="none" stroke="#5f2f1a"/><path d="M-14 -22Q-6 -24 2 -22" fill="none" stroke="#c98250" stroke-width="2.6"/><path class="r-wing" d="M12 -20C0 -40 -30 -44 -40 -34C-34 -24 -10 -18 12 -20Z" fill="#c98250" opacity=".85"/><circle cx="20" cy="-14" r="7.5" fill="#6d3a20"/><circle cx="22" cy="-16" r="2.8" fill="#fff" stroke-width="1.2"/><circle cx="22.8" cy="-16" r="1.2" fill="#120c0f" stroke="none"/></g>`;
 const slumped = eyes => tail('sit') + `<g class="s-belly">${pic('slump')}</g>` + pic('slumpfront') + head(110, 62, eyes, 'smile', eyes === 'shut' ? 9 : 0);
 const onBack = (eyes, mouth) => tail('back') + `<g class="s-hind">${pic('hinda')}</g><g class="s-belly">${pic('back')}</g><g class="s-hind b">${pic('hindb')}</g>` + head(50, 122, eyes, mouth, -24) + `<g class="s-paws">${pic('curled')}</g>`;
 const seated = (eyes, mouth) => tail('sit') + `<g class="s-body">${pic('sit')}</g>` + pic('paws') + head(110, 60, eyes, mouth);
@@ -53,6 +55,8 @@ export const CATS = {
   catmew: { say: 'mrrp!', draw: () => seated('open', 'yip') },
   catyip: { say: 'yip! yip!', draw: () => seated('open', 'yip') + `<g class="s-want"><circle cx="172" cy="42" r="4" fill="#fffdf9"/><circle cx="184" cy="28" r="6" fill="#fffdf9"/><ellipse cx="214" cy="2" rx="32" ry="25" fill="#fffdf9" stroke="#cdbcb6" stroke-width="2"/>${ice(214, 2)}</g>` },
   catice: { say: 'crunch crunch', draw: () => tail('sit') + pic('dome') + head(110, 84, 'happy', 'lick') + ice(110, 144, 1.15) + pic('paws') },
+  // holding a cockroach down, for as long as it takes
+  catpin: { say: '', out: true, draw: () => tail('sit') + pic('dome') + head(110, 84, 'flat', 'flat') + `<g transform="translate(112 164) scale(1.5)">${roach}</g>` + pic('paws') },
   catflop: { say: 'hm.', draw: () => tail('flop') + pic('hindside') + pic('dome') + pic('reach') + head(80, 90, 'flat', 'flat', -4) },
   catroll: { say: 'wheee', draw: () => `<g class="s-rock">${onBack('happy', 'smile')}</g>` },
   catrub: { say: 'prrrrr', draw: () => onBack('happy', 'smile') + heart(120, 40, 1.3, 0) + heart(156, 30, 1, 1) + heart(92, 34, .9, 2) },

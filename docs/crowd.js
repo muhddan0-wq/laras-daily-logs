@@ -24,6 +24,8 @@ export const goHome = () => { all.forEach(p => p.box ? 0 : p.el.remove()); all =
 const near = (p, cam, by) => p.box || p.x > cam - by && p.x < cam + 1 + by;
 // Everyone we can see does something together: they cheer, or they jump.
 export const everyone = (cam, name, ...says) => all.filter(p => near(p, cam, 0) && !p.v).forEach((p, i) => { p.said = 2.4 + i * .1; draw(p, name, says[i] ?? ''); });
+// One of them says something to us.
+export const tells = (p, name, words) => { p.said = 2.4; draw(p, name, words); };
 export function mill(dt, cam, wide) {
   hush -= dt;
   for (const p of [...all]) {

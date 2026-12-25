@@ -1,7 +1,9 @@
 // Little moments that come from outside the garden: her own photos on the wall, a page from this day some time ago, and rain.
 import { el, picSrc, pagesNow, showPage, S, saveSettings } from './app.js';
 import { THINGS, thisDay, ago } from './kept.js';
-import { A, C, PAIR, hold, walk, hop, pose, face, together, apart, hearts, crumbs, withSpot, down, tag, find, node, within, clearing, HALF, X, Y, W, far, pickOne, maybe, settle, isEditing, here } from './garden.js';
+import { isCalm } from './fx.js';
+import { roach } from './spot.js';
+import { A, BUG, C, PAIR, reach, hold, walk, hop, pose, face, together, apart, hearts, crumbs, withSpot, down, tag, find, node, within, clearing, HALF, X, Y, W, far, pickOne, maybe, settle, isEditing, here } from './garden.js';
 
 /* her photos in the frames. Where the holes are, in parts of the drawing: across, down, wide, high */
 const HOLES = { frames: [[13, 17, 46, 60], [84, 10, 50, 38], [90, 67, 36, 24]].map(([x, y, w, h]) => [x / 150, y / 100, w / 150, h / 100]), bigframe: [[22 / 120, 22 / 140, 76 / 120, 82 / 140]] };
@@ -24,7 +26,45 @@ let memory = null; export const remembered = () => memory;
 export const lookBack = async () => { memory = thisDay(await pagesNow()) ?? null; const d = new Date().toDateString(); if (!memory || S.outings.day === d) return false; S.outings.day = d; saveSettings(); return true; }; // true: not told yet today
 
 const wetCat = async () => { const home = here().items.find(i => Object.hasOwn(THINGS.homes, i.n)) ?? { x: .1, y: .1 }; pose(C, 'catfreeze', 'wet.'); await hold(1); await walk(C, { x: within(home.x, .1, .9, .5), y: within(home.y + .04, 0, 1, .2) }, 'catzoom', 290); pose(C, 'catmeh', 'no.'); };
+/* about once an hour there is a cockroach in the house. Spot is the only one who stays calm */
+const CORNERS = [[.12, .26], [.88, .3], [.86, .84], [.14, .82]], AFTER = 36e5; // an hour, more or less
+const crawl = (to, v) => { BUG.to = to; BUG.v = v; return reach(BUG, 6); };
+const rattle = () => { const d = node(pickOne(here().items)); if (d) { d.classList.remove('hop'); void d.offsetWidth; d.classList.add('hop'); } };
+// They run from corner to corner with it behind them. `who`: whoever is running, each a corner apart.
+async function chased(who, laps, pace, says) {
+  for (let i = 0; i < laps; i++) {
+    const runs = who.map((a, j) => { const [x, y] = CORNERS[(i + j * 2) % 4], go = walk(a, { x, y }, 'flee', pace); if (says[i]?.[j]) pose(a, 'flee', says[i][j]); return go; });
+    crawl(who[i % who.length], pace * .8).catch(() => {}); rattle(); await Promise.all(isCalm() ? [...runs, hold(1.6)] : runs); // with movement off they are there at once
+  }
+}
+async function lipas() {
+  S.outings.roach = Date.now() + AFTER * (.7 + Math.random() * .6); saveSettings();
+  const [L, D] = A, look = (...who) => who.forEach(a => face(a, BUG.x)), rest = clearing(.3, .7); BUG.el?.remove(); BUG.el = el('div', { className: 'actor bug', innerHTML: `<svg viewBox="-34 -46 84 50" aria-label="a cockroach" role="img">${roach}</svg>` });
+  try {
+    await Promise.all([walk(L, clearing()), walk(D, clearing()), walk(C, rest, 'catwalk', 60)]); pose(L, 'stand', ''); pose(D, 'whistle', 'la la la'); pose(C, 'catloaf', '');
+    const side = L.x > .5 ? 0 : 1; Object.assign(BUG, { x: side, y: L.y, up: 0, z: 0, on: true, to: null }); document.querySelector('#garden .room .items').append(BUG.el); await crawl({ x: L.x + (side ? .2 : -.2), y: within(L.y + .02, 0, 1, .5) }, 90);
+    pose(L, 'stand', 'hm?'); look(L); await hold(1.6); pose(L, 'stand', 'what is th-'); look(L); await hold(1.3); pose(L, 'gasp', 'LIPAS!!!'); pose(D, 'gasp', 'WHERE'); await hold(1.3);
+    // Lara first, and he thinks it is funny
+    pose(D, 'laugh', 'it likes you!'); await chased([L], 4, 165, [['AAAAAH!!'], ["it's following ME"], ['DO SOMETHING'], ['FREAKING BILLIANA!!']]);
+    BUG.to = null; pose(L, 'gasp', '...it stopped'); pose(D, 'laugh', 'hahaha'); face(BUG, D.x); await hold(1.8); pose(L, 'stand', ''); look(L); crawl(D, 60).catch(() => {}); pose(D, 'stand', 'why is it looking at me'); look(D); await hold(2); pose(C, 'catmeh', '');
+    await chased([D, L], 5, 175, [['NO NO NO NO', 'hahaha- AAAH'], ['SHOO!', 'not THIS way'], ['', 'AAAAAH!!'], ['get the slipper!', ''], ['YOU get it!', 'I am NOT stopping']]);
+    BUG.to = null; pose(L, 'gasp', 'bil. are those WINGS'); pose(D, 'gasp', 'no. no no no'); await hold(2); BUG.el.classList.add('flies'); BUG.up = 84;
+    await chased([L, D], 5, 195, [['IT FLIES!!', 'IT FLIES!!'], ['WHY DOES IT FLY', ''], ['', 'every man for himself'], ['AAAAAH!!', 'AAAAAH!!'], ['SPOOOT!', 'SPOT HELP']]);
+    // it lands next to the wrong cat
+    const m = C.x > .5 ? -1 : 1; let safe; for (let i = 0; i < 30; i++) { safe = clearing(); if (Math.abs(safe.x - C.x) > .28) break; } const h = HALF(safe.y); crawl({ x: within(C.x + m * .3, .06, .94, .5), y: C.y }, 120).catch(() => {}); await Promise.all(A.map((a, i) => walk(a, { x: safe.x + (i ? h : -h), y: safe.y }, 'flee', 190))); together('hug', 'hold me'); BUG.el.classList.remove('flies'); BUG.up = 0; await hold(2.4);
+    await crawl({ x: C.x + m * .1, y: C.y }, 40); await hold(1.6); BUG.on = false; BUG.el.hidden = true; pose(C, 'catpin', ''); C.el.style.setProperty('--tw', '.12s'); together('hug', '...Spot?'); await hold(2.6);
+    apart(); pose(L, 'jump', 'SPOT!!'); pose(D, 'love', 'our hero'); hearts(C.el, 6); await hold(2.6); pose(L, 'love', 'we are safe'); pose(D, 'stuffed', 'my heart...'); await hold(2.6);
+    // she only puts her paws on it, and it takes a very long time
+    const by = i => ({ x: within(C.x + (i ? 1 : -1) * 104 * far(C.y) / W(), .1, .9, .5), y: within(C.y + .01, 0, 1, .5) }), watch = async (tw, a, b, secs = 3.2) => { if (tw) C.el.style.setProperty('--tw', tw); pose(L, ...a); pose(D, ...b); face(L, C.x); face(D, C.x); await hold(secs); };
+    await Promise.all(A.map((a, i) => walk(a, by(i), 'walk', 70))); await watch('.2s', ['stand', ''], ['stand', 'is it dead?']); await watch('', ['gasp', 'the legs are moving'], ['stand', '']); await watch('.4s', ['stand', ''], ['stand', '...still moving']); await watch('', ['bored', 'bil. Spot. finish it'], ['stand', '']);
+    pose(C, 'catpin', 'no.'); await watch('.7s', ['gasp', ''], ['gasp', 'no??'], 2.6); pose(C, 'catpin', ''); await watch('', ['stand', 'she is just... holding it'], ['stand', '']); await watch('1.1s', ['stand', ''], ['gasp', 'it WAVED at me']); await watch('', ['cry', "don't look at it"], ['gasp', '']); await watch('1.8s', ['bored', '...'], ['bored', 'how long has it been']); await watch('', ['bored', 'four minutes'], ['bored', '']); await watch('3s', ['stand', ''], ['cry', 'this is a horror film']);
+    C.el.style.setProperty('--tw', '1e5s'); await watch('', ['stand', '...'], ['stand', '...'], 2.6); await watch('', ['stand', ''], ['stand', 'is it over?'], 2.4); await watch('', ['cry', 'so slow. so SLOW'], ['stand', '']); await watch('', ['stand', ''], ['cry', 'rest in peace, lipas']);
+    pose(C, 'catmeh', 'what?'); pose(L, 'pet', 'thank you, Spot'); pose(D, 'love', ''); face(L, C.x); hearts(C.el, 6); await hold(3.2); pose(L, 'love', ''); pose(D, 'love', 'scary, but thank you'); hearts(C.el, 5); await hold(3); pose(C, 'catblep', 'blep'); pose(L, 'stand', 'who cleans it up?'); pose(D, 'stand', ''); await hold(2.6); pose(L, 'laugh', 'not me!'); pose(D, 'gasp', 'not ME'); await hold(2.8);
+  } finally { BUG.on = false; BUG.to = null; BUG.el.remove(); C.el.style.removeProperty('--tw'); }
+}
+
 export const moments = () => ({
+  lipas: withSpot(lipas),
   thisday: async () => {
     const m = memory; if (!m) return; const [to, by] = A, at = clearing(undefined, undefined, [2.1]), side = at.m; let card;
     await Promise.all([walk(to, at), walk(by, { x: at.x + side * 2.1 * 62 * far(at.y) / W(), y: at.y })]); face(by, to.x); face(to, by.x); pose(by, 'note', 'remember this?'); pose(to, 'stand', 'hm?');

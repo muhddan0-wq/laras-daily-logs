@@ -60,7 +60,7 @@ export const cleanHome = h => ({
 });
 export const cleanKitchen = h => ({ wall: Object.hasOwn(WALLS, h?.wall) ? h.wall : 'tiles', floor: Object.hasOwn(FLOORS, h?.floor) ? h.floor : 'mint', items: things(h?.items, INDOORS, COOK) });
 // Dates and fishing: what we brought home, what we met in the pond, whether Spot comes along, and the last day a memory was told.
-export const cleanOutings = o => ({ gifts: Object.keys(SOUVENIRS).filter(n => o?.gifts?.includes?.(n)), fish: Object.keys(FISH).filter(n => o?.fish?.includes?.(n)), spot: o?.spot !== false, day: String(o?.day ?? '').slice(0, 20) });
+export const cleanOutings = o => ({ gifts: Object.keys(SOUVENIRS).filter(n => o?.gifts?.includes?.(n)), fish: Object.keys(FISH).filter(n => o?.fish?.includes?.(n)), spot: o?.spot !== false, day: String(o?.day ?? '').slice(0, 20), roach: within(o?.roach, 0, 8e15, 0) }); // roach: when the next cockroach comes
 export const cleanMenu = m => [...new Set(Array.isArray(m) ? m : [])].filter(s => /^(s:[a-z-]+|f:[a-z]+|m:[\w-]{36})$/.test(s)).slice(0, 60);
 export const cleanFed = f => [0, 1].map(i => ({ at: within(f?.[i]?.at, 0, 8e15, 0), n: within(f?.[i]?.n, -4, 10, 0) })); // one for each of them
 

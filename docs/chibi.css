@@ -157,18 +157,18 @@
 .p-bonk .w0{transform-origin:100px 212px;animation:c-wind 1.8s infinite}@keyframes c-wind{0%,100%{transform:rotate(-4deg)}24%{transform:rotate(-9deg)}40%,58%{transform:rotate(3deg)}}
 .c-star{transform-origin:224px 40px;animation:c-star 1.8s infinite}@keyframes c-star{0%,38%{transform:scale(0);opacity:0}48%{transform:scale(1.15);opacity:1}80%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}
 /* in the garden and the house. --d is the way they are going: 1 right, -1 left */
-:is(.p-walk,.p-run,.p-chase) .c-face{transform:translateX(calc(var(--d,0)*6px))}
+:is(.p-walk,.p-run,.p-flee,.p-chase) .c-face{transform:translateX(calc(var(--d,0)*6px))}
 .p-walk .c-all{animation:c-waddle .72s ease-in-out infinite}@keyframes c-waddle{0%,100%{transform:rotate(-3deg)}25%,75%{transform:translateY(-3px)}50%{transform:rotate(3deg)}}
 .p-walk .c-legL,.p-walk .c-armR{animation:c-stride .36s ease-in-out infinite alternate}.p-walk .c-legR,.p-walk .c-armL{animation:c-stride .36s ease-in-out infinite alternate-reverse}
 @keyframes c-stride{from{transform:rotate(-17deg)}to{transform:rotate(17deg)}}
 .p-walk .s2 .c-all{animation:c-wobbly 1.1s ease-in-out infinite}@keyframes c-wobbly{0%,100%{transform:rotate(-9deg)}25%,75%{transform:scale(1.04,.96)}50%{transform:rotate(9deg)}}
 .p-walk .s-2 .c-all{animation:c-totter 1.500s ease-in-out infinite}@keyframes c-totter{0%,100%{transform:rotate(-6deg)}30%{transform:rotate(5deg) translateY(2px)}60%{transform:rotate(-2deg)}80%{transform:rotate(7deg)}}
-:is(.p-run,.p-chase) .c-all{animation:c-dash .34s ease-in-out infinite}@keyframes c-dash{0%,100%{transform:rotate(calc(var(--d,1)*7deg))}50%{transform:translateY(-11px) rotate(calc(var(--d,1)*10deg)) scale(.98,1.03)}}
-:is(.p-run,.p-chase) .c-legL{animation:c-sprint .17s ease-in-out infinite alternate}:is(.p-run,.p-chase) .c-legR{animation:c-sprint .17s ease-in-out infinite alternate-reverse}@keyframes c-sprint{from{transform:rotate(-34deg)}to{transform:rotate(34deg)}}
-.p-run .c-armR{transform:rotate(-104deg);animation:c-flapR .34s ease-in-out infinite}.p-run .c-armL{transform:rotate(104deg);animation:c-flapL .34s ease-in-out infinite}
+:is(.p-run,.p-flee,.p-chase) .c-all{animation:c-dash .34s ease-in-out infinite}@keyframes c-dash{0%,100%{transform:rotate(calc(var(--d,1)*7deg))}50%{transform:translateY(-11px) rotate(calc(var(--d,1)*10deg)) scale(.98,1.03)}}
+:is(.p-run,.p-flee,.p-chase) .c-legL{animation:c-sprint .17s ease-in-out infinite alternate}:is(.p-run,.p-flee,.p-chase) .c-legR{animation:c-sprint .17s ease-in-out infinite alternate-reverse}@keyframes c-sprint{from{transform:rotate(-34deg)}to{transform:rotate(34deg)}}
+:is(.p-run,.p-flee) .c-armR{transform:rotate(-104deg);animation:c-flapR .34s ease-in-out infinite}:is(.p-run,.p-flee) .c-armL{transform:rotate(104deg);animation:c-flapL .34s ease-in-out infinite}
 @keyframes c-flapR{50%{transform:rotate(-128deg)}}@keyframes c-flapL{50%{transform:rotate(128deg)}}
 .p-chase .c-armR{transform:rotate(-62deg) scale(1,1.2)}.p-chase .c-armL{transform:rotate(-104deg) scale(1,1.2)}.left .p-chase .c-armL{transform:rotate(62deg) scale(1,1.2)}.left .p-chase .c-armR{transform:rotate(104deg) scale(1,1.2)}
-:is(.p-run,.p-chase) .s2 .c-all{transform-origin:100px 128px;animation:c-roll 1s linear infinite}@keyframes c-roll{to{transform:rotate(calc(var(--d,1)*360deg))}}
+:is(.p-run,.p-flee,.p-chase) .s2 .c-all{transform-origin:100px 128px;animation:c-roll 1s linear infinite}@keyframes c-roll{to{transform:rotate(calc(var(--d,1)*360deg))}}
 /* nom nom */
 .p-eat .c-cheeks{animation:c-chew .42s ease-in-out infinite}.p-eat .c-mouth{animation:c-munch .42s ease-in-out infinite}@keyframes c-munch{0%,100%{transform:scale(1.5,.5)}50%{transform:scale(1.7,2)}}
 .p-eat .c-head{animation:c-nod .84s ease-in-out infinite}.p-eat .c-armR{transform:rotate(-70deg)}.p-eat .c-armL{transform:rotate(70deg)}
@@ -204,6 +204,8 @@
 @keyframes c-kitchy{from{transform:rotate(48deg)}to{transform:rotate(68deg)}}@keyframes c-kitchyR{from{transform:rotate(-48deg)}to{transform:rotate(-68deg)}}@keyframes c-kitchy2{from{transform:rotate(88deg)}to{transform:rotate(102deg)}}@keyframes c-kitchy2R{from{transform:rotate(-88deg)}to{transform:rotate(-102deg)}}
 .p-tickle .w0 .c-armL{transform:rotate(100deg);animation:c-flapL .34s ease-in-out infinite}.p-tickled .w1 .c-armR{transform:rotate(-100deg);animation:c-flapR .34s ease-in-out infinite}
 .p-tickle .w0 .c-legL,.p-tickled .w1 .c-legR{animation:c-sprint .2s ease-in-out infinite alternate}
+/* so geli: arms in, everything shaking */
+.p-geli .c-all{--t:1;animation:c-squirm .26s ease-in-out infinite}.p-geli .c-armR{transform:rotate(52deg)}.p-geli .c-armL{transform:rotate(-52deg)}.p-geli .c-armL:not(.c-over){display:none}.p-geli .c-armL.c-over{display:inline}.p-geli .c-mouth{animation:c-howl .5s ease-in-out infinite}
 /* the crazy face, with a silly dance: sway, shimmy, squat and jump */
 :is(.p-crazy,.p-silly) .c-tongue{transform-origin:100px 124px;animation:c-tongue .3s ease-in-out infinite alternate}@keyframes c-tongue{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
 .c-roll{animation:c-roly 1.1s ease-in-out infinite alternate}@keyframes c-roly{from{transform:translateY(-4px)}to{transform:translateY(3px)}}
@@ -226,7 +228,8 @@
 .c-hand .c-all>:not(.c-over){display:none}.p-five .c-hand .c-over{display:inline}
 .c-clap{transform-origin:160px 104px;animation:c-clap 1.8s ease-out infinite}@keyframes c-clap{0%,36%{transform:scale(.2);opacity:0}43%{transform:scale(1.15);opacity:1}60%,100%{transform:scale(1.4);opacity:0}}
 /* a ride on his back */
-.p-piggy .c-both{transform-origin:160px 212px;transform:scale(.64);animation:c-gallop .5s ease-in-out infinite}@keyframes c-gallop{0%,100%{transform:scale(.64) rotate(-3deg)}50%{transform:translateY(-9px) scale(.64) rotate(3deg)}}
+/* smaller on a sticker, so both fit in the picture. In the garden and the house there is room, so they stay the size they are */
+.p-piggy{--g:.64}.actor .p-piggy{--g:1}.p-piggy .c-both{transform-origin:160px 212px;transform:scale(var(--g));animation:c-gallop .5s ease-in-out infinite}@keyframes c-gallop{0%,100%{transform:scale(var(--g)) rotate(-3deg)}50%{transform:translateY(-9px) scale(var(--g)) rotate(3deg)}}
 .p-piggy .w0{transform:translate(72px,-130px)}.p-piggy .w1{transform:translateX(-72px)}.p-piggy .w1 .c-legL{animation:c-sprint .25s ease-in-out infinite alternate}.p-piggy .w1 .c-legR{animation:c-sprint .25s ease-in-out infinite alternate-reverse}
 .p-piggy .w0 .c-armR{transform:rotate(-112deg) scale(1,1.3);animation:c-flapR .5s ease-in-out infinite}
 /* head pats */

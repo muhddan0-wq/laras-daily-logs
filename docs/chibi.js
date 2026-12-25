@@ -80,8 +80,11 @@ export const POSES = {
   starving: { say: 'feed us', two: true, eyes: 'sad', mouth: 'big' },
   peek: { say: 'look!', out: true, two: true, eyes: 'open', mouth: 'small', first: { eyes: 'open', mouth: 'smile' } },
   gaze: { say: 'stargazing', out: true, two: true, eyes: 'open', mouth: 'smile' },
-  tickle: { say: 'tickle tickle', out: true, two: true, eyes: 'open', mouth: 'smile', first: { eyes: 'happy', mouth: 'open' } },
+  // she does not laugh when she is tickled, she screams. He laughs
+  tickle: { say: 'AAAAAH!!', out: true, two: true, eyes: 'open', mouth: 'smile', first: { eyes: 'strain', mouth: 'big' } },
+  geli: { say: "it's so geli...", out: true, eyes: 'strain', mouth: 'big' },
   tickled: { say: 'tickle tickle', out: true, two: true, eyes: 'happy', mouth: 'open', first: { eyes: 'open', mouth: 'smile' } },
+  flee: { say: 'AAAAAH!!', out: true, eyes: 'wide', mouth: 'big' },
   sit: { say: '', out: true, eyes: 'open', mouth: 'tiny' },
   snack: { say: '', out: true, eyes: 'open', mouth: 'small' },
   nap: { say: '', out: true, eyes: 'shut', mouth: 'small' },
@@ -188,7 +191,7 @@ const arm = (side, c, skin, sleeve = 'full', size = 0, tool = '') => {
 const HELD = ['love', 'boba', 'plush', 'guitar', 'snack', 'give', 'note', 'map', 'carry', 'cradle', 'waltz']; // things in their hands are drawn between the body and the arms
 const puff = (x, y, s, c = '#c9d27a') => `<path transform="translate(${x} ${y}) scale(${s})" d="M-15 8C-26 8-25-7-14-7C-13-19 5-20 8-10C20-13 26 4 14 8C10 15-8 15-15 8Z" fill="${c}" stroke="#7f8a3a" stroke-width="${2.6 / s}"/>`;
 const drop = (x, y, c = '#9ccbe6') => P(`M${x} ${y}Q${x - 6} ${y + 10} ${x} ${y + 13}Q${x + 6} ${y + 10} ${x} ${y}Z`, c);
-const TEAR = '#9ccbe6', ha = (x, y, i) => `<text class="c-up d${i}" x="${x}" y="${y}" font-size="26" fill="#b9607a">ha</text>`;
+const TEAR = '#9ccbe6', ha = (x, y, i, say = 'ha') => `<text class="c-up d${i}" x="${x}" y="${y}" font-size="26" fill="#b9607a">${say}</text>`;
 const RIVER = `<g class="c-river"><path d="M50 112C42 128 42 156 40 214H60C62 164 68 132 74 112Z" fill="${TEAR}"/><path d="M150 112C158 128 158 156 160 214H140C138 164 132 132 126 112Z" fill="${TEAR}"/>${line('M60 124Q52 164 51 206M140 124Q148 164 149 206', '#e3f3fb', 3.4)}</g>`;
 // What a hand holds, drawn from the hand (0, 0). chibi.css turns it back upright. An arm in `PROPS` with `R` or `L` gets one: for two people, a list.
 const edge = `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"`, WOOD = '#c98f5a', stroke2 = (d, c, w) => line(d, INK, w + 4.5) + line(d, c, w);
@@ -219,7 +222,7 @@ const PROPS = {
   starving: { each: RIVER, back: `<g class="c-pool"><ellipse cx="160" cy="213" rx="150" ry="17" fill="${TEAR}"/><ellipse cx="146" cy="211" rx="104" ry="7" fill="#c9e6f4"/></g>`, front: `<g class="c-plip">${dots([[22, 200], [300, 202], [8, 190], [312, 190], [160, 196]], 4, TEAR)}</g>` },
   peek: { front: `<g class="c-bug" style="scale:1.3"><ellipse cx="160" cy="207" rx="10" ry="7.5" fill="#e2585f" stroke="${INK}" stroke-width="2.5"/><circle cx="151" cy="206" r="4" fill="${INK}"/>${line('M161 200V214M149 202L145 197M152 201L151 196', INK, 2)}${dots([[157, 205], [165, 204], [157, 210], [165, 210]], 1.5, INK)}</g>` },
   gaze: { back: `<g><path d="M-44 158Q-52 150-40 146L20 72Q28 66 38 67L284 67Q294 66 302 74L362 146Q372 154 362 160L330 204Q324 210 312 210L8 210Q-4 210-10 204Z" fill="#fbe3e4" stroke="#d98a9a" stroke-width="3.5"/>${line('M-6 176H328M14 96H306M2 126H320M92 70L66 208M160 69V208M228 70L254 208', '#f0b3bf', 7)}</g>`, front: `<g class="c-twinkle">${[[44, 40, 1], [160, 22, 1.3], [276, 42, .9]].map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-11Q1-1 11 0Q1 1 0 11Q-1 1-11 0Q-1-1 0-11Z" fill="#f8d98a"/>`).join('')}</g>` },
-  tickle: { front: ha(30, 40, 0) + ha(4, 84, 1) + ha(60, 14, 2) },
+  tickle: { front: ha(30, 40, 0, 'AAA') + ha(4, 84, 1, 'AAA') + ha(60, 14, 2, 'AAA') },
   tickled: { front: ha(292, 40, 0) + ha(318, 84, 1) + ha(262, 14, 2) },
   sneak: { }, shh: { front: line('M150 96q8 4 8 12M160 88q12 7 11 22', '#d98a9a', 3.5) },
   boo: { front: `<g class="c-toot2">${line('M30 40L16 26M22 66L4 62M170 40L184 26M178 66L196 62M100 8V-12', '#f3a03c', 5.5)}</g>` },

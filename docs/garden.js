@@ -28,7 +28,7 @@ const BOTH = { '-2': 'we are both starving, very dramatically', '-1': 'we are bo
 export const news = () => { const [a, b] = sizes(); return a === b ? BOTH[a] ?? 'come and see us' : mood(a && (!b || a < b) ? 0 : 1); };
 
 // What kitchen.js, dates.js and moments.js need from here.
-export { within, crumbs, door, settle, here, A, C, PAIR, hold, walk, hop, pose, face, together, apart, hearts, puffs, withSpot, find, node, far, X, Y, W, pickOne, maybe, clearing, down, tag, onTV, fill, live, idle, HALF };
+export { BUG, reach, within, crumbs, door, settle, here, A, C, PAIR, hold, walk, hop, pose, face, together, apart, hearts, puffs, withSpot, find, node, far, X, Y, W, pickOne, maybe, clearing, down, tag, onTV, fill, live, idle, HALF };
 export const horizon = () => top0, isEditing = () => editing, nudge = () => waits.filter(w => w.g === 'us' && !w.a).forEach(w => { w.t = 0; }); // nudge: on to the next bit
 let place = 'garden', view = null; // view: where the window is, and which part of the garden it shows
 let G, q, H, top0, sel = null, tab = '', part = 'us', hour = null, tagT, editing = false, taking = false, playing = false, night = 0;
@@ -56,7 +56,7 @@ function build() {
   q('.gair input').oninput = e => { hour = +e.target.value; sky(); }; q('.glive').onclick = () => { hour = null; sky(); };
   [60, 128, 26, 92, 158, 4].forEach((top, i) => { const c = el('img', { className: 'cl', src: 'art/garden/cloud.webp', alt: '' }); c.style.cssText = `top:${top}px;width:${[150, 112, 190, 170, 140, 160][i]}px;animation-duration:${[120, 160, 140, 110, 180, 150][i]}s;animation-delay:${-[30, 110, 80, 14, 60, 130][i]}s`; q('.clouds').append(c); });
   for (let i = 0; i < 38; i++) { const s = el('div', { className: 'twink' }); s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 18}%;scale:${.4 + Math.random() * .8};animation-delay:${-Math.random() * 6}s`; q('.glow').prepend(s); }
-  for (const a of ALL3) { a.el = el('div', { className: 'actor' + (a === PAIR ? ' both' : a === C ? ' puss' : '') }); a.el.onclick = () => { if (editing) open('.gacts'); else if (!q('.gfood').hidden && a !== PAIR) { eater = a.who; table(); } else if (a === C) pester(); else if (giving) live('take'); else hearts(a.el); }; stage().append(a.el); }
+  for (const a of ALL3) { a.el = el('div', { className: 'actor' + (a === PAIR ? ' both' : a === C ? ' puss' : '') }); a.el.onclick = () => { if (editing) open('.gacts'); else if (!q('.gfood').hidden && a !== PAIR) { eater = a.who; table(); } else if (a === C) pester(); else if (giving) live('take'); else if (a === A[0]) geli(); else hearts(a.el); }; stage().append(a.el); }
   G.addEventListener('click', e => { if (!['.gacts', '.gdish', '.gsongs', '.gdate'].every(c => q(c).hidden) && !e.target.closest('.gcard,.corner')) open(''); }, true); // tapping anywhere else puts the menu away
   Pond.build(q('.pondside'), () => open('')); q('.trip').onclick = Date_.tapped;
   addEventListener('resize', () => playing && layout());
@@ -266,13 +266,14 @@ async function eat(s, from) {
 const OVER = Symbol('over'), A = [{ who: 0, x: .4, y: .56, up: 0, z: 0 }, { who: 1, x: .56, y: .56, up: 0, z: 0 }], PAIR = { who: 2, x: .5, y: .56, up: 0, z: 0, on: false };
 // Spot lives her own life (cat, below) until an act needs her: then `busy` is set, and she waits with the others instead.
 const C = { who: 3, x: .3, y: .62, up: 0, z: 0, busy: false }, ALL3 = [...A, PAIR, C];
+const BUG = { who: 4, x: .5, y: .5, up: 0, z: 0, on: false }; // the cockroach in moments.js. It walks like everybody else
 let waits = [], asked = ['wave', 2], before = '';
 const hold = (s, g = 'us') => new Promise((ok, no) => waits.push({ t: s, g, ok, no }));
 const reach = (a, s = 9, g = 'us') => new Promise((ok, no) => waits.push({ t: s, a, g, ok, no }));
 function stop(g = 'us') { const w = waits.filter(x => x.g === g); waits = waits.filter(x => x.g !== g); for (const a of g === 'cat' ? [C] : C.busy ? [...A, C] : A) a.to = null; w.forEach(x => x.no(OVER)); }
 const withSpot = act => async (...x) => { stop('cat'); const me = C.busy = Symbol(); try { await act(...x); } finally { if (C.busy === me) { C.busy = false; if (playing) cat('sit'); } } };
 function pose(a, name, say = POSES[name].cat ? undefined : '') {
-  const key = [name, say, a === C ? '' : sizes()].join(); if (a.now !== key) { a.now = key; a.el.innerHTML = chibi(name, a.who, S.us, say, sizes()); a.el.style.setProperty('--d', 0); }
+  const key = [name, say, a === C ? '' : sizes()].join(); if (a.now !== key) { a.now = key; a.as = [name, say]; a.el.innerHTML = chibi(name, a.who, S.us, say, sizes()); a.el.style.setProperty('--d', 0); }
   if (a !== PAIR) a.el.hidden = false; stand(a); if (say) queueMicrotask(() => { onScreen(a.el.querySelector('.c-say')); if (onTrip() && a !== PAIR && a !== C) under(a); });
 }
 // On a date they talk over each other: whoever speaks last has their words one line lower.
@@ -282,7 +283,7 @@ function onScreen(t) {
   if (!t?.isConnected) return; const g = G.getBoundingClientRect(), out = () => { const r = t.getBoundingClientRect(); return Math.min(0, r.left - g.left - 6) || Math.max(0, r.right - g.right + 6); }, by = out(); if (!by) return;
   const x = +t.getAttribute('x'), k = by / (t.getBoundingClientRect().width / t.getBBox().width); t.setAttribute('x', x - k); if (Math.abs(out()) > Math.abs(by)) t.setAttribute('x', x + k); // the other way round when they face left
 }
-function stand(a) { const y = Y(a.y), half = (a === PAIR ? 84 : a === C ? 0 : 44) * far(a.y), x = Math.max(half, Math.min(W() * (onTrip() ? Date_.wide : 1) - half, X(a.x))); a.el.style.transform = `translate(${x}px,${y - a.up}px) scale(${far(a.y)})`; a.el.style.zIndex = Math.round(y) + a.z + (a.who === 0 ? 1 : 0); a.el.classList.toggle('behind', a.z < 0); }
+function stand(a) { const y = Y(a.y), half = (a === PAIR ? 84 : a === C || a === BUG ? 0 : 44) * far(a.y), x = Math.max(half, Math.min(W() * (onTrip() ? Date_.wide : 1) - half, X(a.x))); a.el.style.transform = `translate(${x}px,${y - a.up}px) scale(${far(a.y)})`; a.el.style.zIndex = Math.round(y) + a.z + (a.who === 0 ? 1 : 0); a.el.classList.toggle('behind', a.z < 0); }
 // Up onto the couch or the bed, and down again.
 function hop(a, x, y, up, z = 0) { Object.assign(a, { x, y, up, z }); a.el.classList.add('hopping'); stand(a); setTimeout(() => a.el.classList.remove('hopping'), 420); }
 const down = a => a.up && hop(a, a.x, within(a.y + .05, 0, 1, .5), 0);
@@ -296,12 +297,17 @@ const wet = (x, y, p) => Math.hypot((x - p.x) / p.a, (y - p.y) / p.b);
 const free = () => q('.gacts').hidden ? 1 : 1 - 200 / W();
 function spot(a = .14, b = .86, c = .22, d = .84) { if (free() < 1) { b = Math.min(b, free() - .17); a = Math.min(a, b - .1); if (inside()) [c, d] = [.2, .38]; } for (let i = 0; i < 30; i++) { const s = { x: a + Math.random() * (b - a), y: c + Math.random() * (d - c) }; if (ponds().every(p => wet(X(s.x), Y(s.y), p) > 1.25)) return s; } return { x: .3, y: .7 }; }
 const PACE = { '-2': 20, '-1': 36, 0: 46, 1: 38, 2: 26 };
-function walk(a, to, how = a === C ? 'catwalk' : 'walk', pace) { if (a.up) hop(a, a.x, within(a.y + .05, 0, 1, .5), 0); a.z = 0; pose(a, how); a.to = to; a.v = pace ?? (a === C ? 30 : PACE[size(a.who)]); return reach(a, how === 'run' || how === 'chase' ? 5 : 12, a === C && !C.busy ? 'cat' : 'us'); }
+function walk(a, to, how = a === C ? 'catwalk' : 'walk', pace) { if (a.up) hop(a, a.x, within(a.y + .05, 0, 1, .5), 0); a.z = 0; pose(a, how); a.to = to; a.v = pace ?? (a === C ? 30 : PACE[size(a.who)]); return reach(a, ['run', 'chase', 'flee'].includes(how) ? 5 : 12, a === C && !C.busy ? 'cat' : 'us'); }
 // Somewhere nothing stands in front of them. `more`: who else stands in the row, counted in steps to the side; `m` is which side.
 function clearing(a = inside() ? .2 : .28, b = inside() ? .8 : .72, more = [], side) { if (free() < 1 && more.length) a = .1; const flat = ['wall', ...FLAT], tall = t => ALL[t.n][2] === 'car' ? .17 : cooking() ? ((nodes.get(t).offsetHeight || 110) + (nodes.get(t).seats ? 44 : 0)) / deep() : ALL[t.n][1] * t.k / 420; for (let i = 0; i < 400; i++) { const s = spot(a, b, .3, .84); if (more.length) s.m = side ?? (Math.random() < .5 ? -1 : 1); const row = [s, ...more.map(n => beside(s, n))]; if (row.every(s => s.x > .07 && s.x < free() - .055) && !row.some(s => here().items.some(t => !flat.includes(ALL[t.n][2]) && Math.abs(t.x - s.x) < (more.length ? .11 : .24) + ALL[t.n][1] * t.k / 900 && t.y > s.y - .03 && t.y < s.y + tall(t)))) return s; } return cooking() ? spot(.24, .46, .46, .52) : inside() ? spot(.62, .78, .6, .84) : spot(.3, .7, .36, .8); }
 async function meet() { const s = clearing(), h = HALF(s.y); await Promise.all([walk(A[0], { x: s.x - h, y: s.y }), walk(A[1], { x: s.x + h, y: s.y })]); A[0].x = s.x - h; A[1].x = s.x + h; A[0].y = A[1].y = s.y; }
 async function pairUp(name, secs, say) { await meet(); together(name, say); await hold(secs); apart(); }
 const pickOne = l => l[Math.floor(Math.random() * l.length)], maybe = n => Math.random() < n;
+// Lara is very, very ticklish. Touch her and she screams, and then goes on with what she was doing.
+async function geli() {
+  const a = A[0], was = a.as; if (['gasp', 'geli', 'cross'].includes(was[0])) return; let now; const show = (name, say) => { pose(a, name, say); now = a.now; }, later = s => new Promise(ok => setTimeout(ok, s * 1000)), mine = () => playing && a.now === now && !a.el.hidden; // the story may have gone on in the meantime
+  show('gasp', 'AAAAAH!!'); await later(1.1); if (!mine()) return; show('geli', "it's so geli..."); await later(2.2); if (mine()) pose(a, ...was);
+}
 // Something in the house to sit on, sleep in or watch.
 const find = how => pickOne(here().items.filter(i => ALL[i.n][2] === how));
 
@@ -353,7 +359,7 @@ const ACTS = {
   },
   // Nothing to do, until somebody notices.
   bored: async () => {
-    const [a, b] = maybe(.5) ? A : [A[1], A[0]], at = clearing(undefined, undefined, [2.4]); await Promise.all([walk(a, at), walk(b, beside(at, 2.4))]); pose(b, pickOne(ALONE), ''); pose(a, 'bored', 'so bored'); await hold(4); pose(a, 'bored', '...'); await hold(1.6); pose(b, 'stand', 'hm?'); face(b, a.x); await hold(1.6);
+    const [a, b] = maybe(.5) ? A : [A[1], A[0]], at = clearing(undefined, undefined, [2.4]); await Promise.all([walk(a, at), walk(b, beside(at, 2.4))]); pose(b, pickOne(ALONE), ''); pose(a, 'bored', a.who ? 'so bored' : 'bil. so bored'); await hold(4); pose(a, 'bored', '...'); await hold(1.6); pose(b, 'stand', 'hm?'); face(b, a.x); await hold(1.6);
     await walk(b, beside(at, 1.15)); face(b, a.x); pose(b, 'love', "what's wrong?"); await hold(2); pose(b, 'love', ''); pose(a, 'bored', "I'm bored"); await hold(2); pose(a, 'bored', ''); pose(b, 'crazy', 'look at me!'); await hold(2.8); pose(a, 'bored', '...'); await hold(1); pose(a, 'bored', ''); pose(b, pickOne(['robot', 'hula', 'guitar']), 'and now?'); await hold(2.6); pose(b, 'love', ''); pose(a, 'laugh', 'okay, haha'); await hold(2.2);
     await meet(); together(a.who ? 'lean' : 'pat', a.who ? "I'm here" : 'there there'); await hold(4.5); together(pickOne(['dance', 'spin', 'piggy']), ''); hearts(PAIR.el, 4); await hold(7); together('hug', 'better?'); hearts(PAIR.el, 5); await hold(5); apart('love'); await hold(1.2);
   },
@@ -391,7 +397,7 @@ const ACTS = {
   }),
   goofy: withSpot(async () => {
     const [a, b] = maybe(.5) ? A : [A[1], A[0]], at = clearing(undefined, undefined, [1.7]), show = [['wiggle', 'wiggle!'], ['chicken', 'bawk bawk'], ['disco', 'ow!']].sort(() => Math.random() - .5); await Promise.all([walk(a, at), walk(b, beside(at, 1.7)), audience((at.x + beside(at, 1.7).x) / 2, at.y)]);
-    for (const [i, [move, say]] of show.entries()) { const [on, off] = i % 2 ? [b, a] : [a, b]; pose(off, 'stand', i ? '' : 'hm?'); face(off, on.x); pose(on, move, say); await hold(2.4); pose(off, i === 1 ? 'gasp' : 'laugh', i === 1 ? 'what is that' : 'hahaha'); pose(on, move, ''); await hold(2.8); }
+    for (const [i, [move, say]] of show.entries()) { const [on, off] = i % 2 ? [b, a] : [a, b]; pose(off, 'stand', i ? '' : 'hm?'); face(off, on.x); pose(on, move, say); await hold(2.4); pose(off, i === 1 ? 'gasp' : 'laugh', i === 1 ? (off.who ? 'what is that' : 'what the freak') : 'hahaha'); pose(on, move, ''); await hold(2.8); }
     for (const p of A) pose(p, show[1][0], p === a ? 'together!' : ''); hearts(a.el, 3); hearts(b.el, 3); await hold(6); pose(a, 'laugh', 'hahaha'); pose(b, 'laugh', ''); await hold(2.2); await meet(); together('hug', 'you goof'); await hold(3); apart();
   }),
   // side by side, the same little steps at the same time
@@ -417,7 +423,7 @@ const ACTS = {
   silly: () => pairUp('silly', 11, 'blehhh'),
   spin: () => pairUp('spin', 10.4, 'wheeee'),
   play: () => pairUp(pickOne(['five', 'piggy', 'pat', 'dance', 'kiss', 'lean', 'bonk']), 8.5),
-  tickle: async () => { await meet(); together('tickle'); await hold(4.5); together('tickled'); await hold(4.5); together('hug'); await hold(2.4); apart(); },
+  tickle: async () => { await meet(); together('tickle', 'AAAAAH!!'); await hold(2.6); together('tickle', "it's so geli..."); await hold(3); together('tickled', 'your turn!'); await hold(4.5); together('hug'); await hold(2.4); apart(); },
   tag: async () => {
     if (isCalm()) return pairUp('lean', 12);
     let [r, c] = Math.random() < .5 ? A : [A[1], A[0]];
@@ -487,6 +493,7 @@ function next() {
   if (waiting()) return 'letter';
   if (sizes().includes(-2)) return 'starve';
   if (before !== 'roam') return 'roam';
+  if (inside() && !onTrip() && Date.now() > S.outings.roach) return 'lipas';
   const dry = garden().weather !== 'rain', late = night > .6, list = ['silly', 'spin', 'play', 'play', 'rub', 'snub', 'ice', 'tickle', 'hug', 'sneak', 'sneak', 'bored', 'lap', 'lap', 'carry', 'carry', 'listen', 'listen', ...Array(tuneOn() ? 5 : 1).fill(['slowdance', 'goofy', 'match', 'spotdance']).flat(), ...(cooking() ? KITCH.waiting() ? Array(30).fill('dine') : ['cook', 'cook', 'cook', 'cook', 'cook', 'cook'] : inside() ? ['sofa', 'sofa', 'tv', 'tv', 'tv', ...(late ? ['sleep', 'sleep', 'sleep', 'sleep'] : [])] : ['peek', ...(isCalm() ? [] : ['tag']), ...(dry ? late ? ['gaze', 'gaze', 'gaze'] : ['gaze'] : [])])];
   list.push('look', 'look', ...(raining() ? Array(6).fill(inside() ? 'cocoa' : ['brolly', 'puddle']).flat() : []));
   return pickOne(list.filter(a => a !== lastAct && can(a)));
@@ -517,7 +524,7 @@ async function cat(first, it) {
 function pester() { if (begging) { begging = false; hearts(C.el, 3); waits.filter(w => w.g === 'us' && !w.a).forEach(w => { w.t = 0; }); return; } hearts(C.el, maybe(.5) ? 1 : 4); if (!C.busy) cat(pickOne(['mew', 'snob', 'roll'])); }
 
 function step(dt) {
-  for (const a of ALL3) {
+  for (const a of BUG.on ? [...ALL3, BUG] : ALL3) {
     a.el.classList.toggle('going', !!a.to); if (!a.to) continue; const t = a.to, dx = X(t.x) - X(a.x), dy = Y(t.y) - Y(a.y), l = Math.hypot(dx, dy), by = a.v * dt;
     if (l <= (t.el ? 46 * far(a.y) : by) || isCalm()) { if (!t.el) { a.x = t.x; a.y = t.y; } a.to = null; } else {
       let x = X(a.x) + dx / l * by, y = Y(a.y) + dy / l * by; const d = Math.abs(dx) < 6 ? 0 : dx > 0 ? 1 : -1; a.el.style.setProperty('--d', d); a.el.classList.toggle('left', d < 0);
